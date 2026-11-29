@@ -216,7 +216,7 @@
 
 .bp-body {
   display: grid;
-  grid-template-columns: 232px minmax(0, 1fr) 304px;
+  grid-template-columns: 200px minmax(0, 1fr) 288px;
   min-height: 0;
 }
 
@@ -224,8 +224,22 @@
 .bp-side {
   min-height: 0;
   overflow-y: auto;
-  background: var(--paper);
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   scrollbar-width: thin;
+  background: var(--paper);
+}
+
+.bp-rail::-webkit-scrollbar,
+.bp-side::-webkit-scrollbar {
+  width: 8px;
+}
+
+.bp-rail::-webkit-scrollbar-thumb,
+.bp-side::-webkit-scrollbar-thumb {
+  background: var(--ink-38);
+  border-radius: 8px;
 }
 
 .bp-rail {
@@ -515,6 +529,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-width: 0;
   padding: 7px 14px;
   border-bottom: 1px solid var(--hair);
   background: var(--paper);
@@ -535,7 +550,8 @@
 }
 
 .bp-stage__hint {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1164,6 +1180,35 @@
 
 /* ---- responsive */
 
+@media (max-width: 1320px) {
+  .bp-top {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .bp-top__left {
+    gap: 12px;
+  }
+
+  .bp-title {
+    width: min(34vw, 320px);
+    font-size: 22px;
+  }
+
+  .bp-top__actions {
+    gap: 6px;
+  }
+
+  .bp-seg button {
+    padding: 7px 10px;
+  }
+
+  .bp-btn {
+    padding: 7px 9px;
+    font-size: 10px;
+  }
+}
+
 @media (max-width: 1180px) {
   .bp-body {
     grid-template-columns: 200px minmax(0, 1fr) 268px;
@@ -1231,4 +1276,232 @@
   .bp-toast {
     animation: none;
   }
+}
+
+/* ---- materials overlay */
+
+.bp-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.bp-modal__scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: color-mix(in srgb, var(--ink) 32%, transparent);
+  backdrop-filter: blur(3px);
+  cursor: pointer;
+}
+
+.bp-modal__panel {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: min(78vh, 720px);
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+}
+
+.bp-modal__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.bp-modal__eyebrow {
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-38);
+}
+
+.bp-modal__head h2 {
+  margin-top: 4px;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.bp-modal__floor {
+  margin-top: 4px;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--ink-55);
+}
+
+.bp-modal__close {
+  flex: none;
+  border: 1px solid var(--hair);
+  background: transparent;
+  color: var(--ink-55);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.bp-modal__close:hover {
+  color: var(--ink);
+  border-color: var(--ink-38);
+}
+
+.bp-modal__body {
+  padding: 8px 20px 20px;
+  overflow-y: auto;
+}
+
+.bp-modal__body .bp-summary__list {
+  margin-top: 4px;
+}
+
+/* ---- tool wheel (React Bits OptionWheel) ---- */
+
+.bp-toolwheel {
+  position: absolute;
+  top: 150px;
+  left: 12px;
+  z-index: 55;
+  width: 280px;
+  height: 460px;
+  padding: 12px 14px;
+  border: 1px solid var(--ink-38);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.28);
+  animation: bp-toolwheel-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes bp-toolwheel-in {
+  from { opacity: 0; transform: translateX(-14px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+.bp-toolwheel__title {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-38);
+}
+
+.bp-toolwheel__close {
+  position: absolute;
+  right: 10px;
+  top: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-55);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+/* ---- rail tool button ---- */
+
+.bp-rail__tool-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  background: var(--paper-2);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.3s var(--ease), background 0.3s var(--ease), transform 0.3s var(--ease);
+}
+
+.bp-rail__tool-btn:hover,
+.bp-rail__tool-btn.is-active {
+  border-color: var(--ink);
+  background: var(--paper);
+  transform: translateY(-1px);
+}
+
+.bp-rail__tool-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 16px;
+}
+
+.bp-rail__tool-btn strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 400;
+}
+
+.bp-rail__tool-btn small {
+  display: block;
+  margin-top: 2px;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-38);
+}
+
+.bp-toolmenu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.bp-toolmenu__item {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-55);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.bp-toolmenu__item svg {
+  width: 18px;
+  height: 18px;
+}
+
+.bp-toolmenu__item small {
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-38);
+}
+
+.bp-toolmenu__item:hover,
+.bp-toolmenu__item.is-active {
+  border-color: var(--hair);
+  background: var(--paper-2);
+  color: var(--ink);
 }

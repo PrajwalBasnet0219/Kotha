@@ -4,7 +4,7 @@ import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { gsap, reducedMotion } from '../../lib/motion';
-import { openingSpan, projectOnWall, snap, validateOpening, wallAngle, wallLength } from '../../blueprint/geometry';
+import { openingSpan, projectOnWall, snap, validateOpening, wallAngle, wallLength, wallSegmentsFor, visibleWalls } from '../../blueprint/geometry';
 import type { Floor, FurnitureItem, Opening, Wall } from '../../blueprint/types';
 
 type SceneProps = {
@@ -33,21 +33,7 @@ const FURNITURE_COLOURS: Record<string, string> = {
 };
 
 function wallSegments(floor: Floor, wall: Wall): Array<[number, number]> {
-  const length = wallLength(wall);
-  const openings = floor.openings
-    .filter((opening) => opening.wallId === wall.id)
-    .sort((a, b) => a.offset - b.offset);
-  const segments: Array<[number, number]> = [];
-  let cursor = 0;
-  for (const opening of openings) {
-    const start = Math.max(0, opening.offset - opening.width / 2);
-    const end = Math.min(length, opening.offset + opening.width / 2);
-    if (start > cursor + 1) segments.push([cursor, start]);
-    cursor = Math.max(cursor, end);
-  }
-  if (cursor < length - 1) segments.push([cursor, length]);
-  if (!segments.length && length > 0) segments.push([0, length]);
-  return segments;
+  return wallSegmentsFor(floor, wall);
 }
 
 function wallPoint(wall: Wall, offset: number) {
@@ -62,11 +48,13 @@ function WallMesh({
   floor,
   height,
   colour = '#e8e4da',
+  ghost = false,
 }: {
   wall: Wall;
   floor: Floor;
   height: number;
   colour?: string;
+  ghost?: boolean;
 }) {
   const angle = wallAngle(wall);
   return (
@@ -86,7 +74,7 @@ function WallMesh({
             receiveShadow
           >
             <boxGeometry args={[length, height / 1000, wall.thickness / 1000]} />
-            <meshStandardMaterial color={colour} roughness={0.96} />
+            <meshStandardMaterial color={colour} roughness={0.96} transparent={ghost} opacity={ghost ? 0.16 : 1} depthWrite={!ghost} />
           </mesh>
         );
       })}
@@ -129,6 +117,21 @@ function OpeningMesh({
           <boxGeometry args={[width, head - sill, 0.02]} />
           <meshStandardMaterial color="#cdd5d2" transparent opacity={0.32} roughness={0.05} />
         </mesh>
+      ) : null}
+      {opening.kind === 'door' ? (
+        <>
+          {/* Hinge the leaf at the left jamb and swing it clear of the opening. */}
+          <group position={[-width / 2, 0, 0]} rotation={[0, opening.swing * 1.32, 0]}>
+            <mesh position={[width / 2, head / 2, 0]} castShadow receiveShadow>
+              <boxGeometry args={[Math.max(0.02, width - 0.02), Math.max(0.1, head - 0.02), 0.04]} />
+              <meshStandardMaterial color="#9a8a70" roughness={0.68} />
+            </mesh>
+          </group>
+          <mesh position={[0, 0.006, 0]} receiveShadow>
+            <boxGeometry args={[width, 0.012, wall.thickness / 1000]} />
+            <meshStandardMaterial color="#b3a894" roughness={0.9} />
+          </mesh>
+        </>
       ) : null}
       <mesh position={[0, head + above / 2, 0]} castShadow>
         <boxGeometry args={[width, above, wall.thickness / 1000]} />
@@ -175,7 +178,7 @@ function StairMesh({ room, height }: { room: { points: Array<{ x: number; y: num
   );
 }
 
-function RoomFloor({ floor, colour, height }: { floor: Floor; colour?: string; height: number }) {
+function RoomFloor({ floor, colour, height, ghost = false }: { floor: Floor; colour?: string; height: number; ghost?: boolean }) {
   return (
     <group>
       {floor.rooms.map((room) => {
@@ -193,9 +196,12 @@ function RoomFloor({ floor, colour, height }: { floor: Floor; colour?: string; h
                 color={room.kind === 'stair' ? '#b9b2a3' : (colour ?? '#d9d4c9')}
                 roughness={0.97}
                 side={THREE.DoubleSide}
+                transparent={ghost}
+                opacity={ghost ? 0.14 : 1}
+                depthWrite={!ghost}
               />
             </mesh>
-            {room.kind === 'stair' ? <StairMesh room={room} height={height} /> : null}
+            {room.kind === 'stair' && !ghost ? <StairMesh room={room} height={height} /> : null}
           </group>
         );
       })}
@@ -463,6 +469,8 @@ function Scene({
   >(null);
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const shown = stacked && floors && floors.length > 1 ? floors : [floor];
+  const activeDocIndex = floors ? floors.findIndex((entry) => entry.id === floor.id) : 0;
+  const lowerFloors = !stacked && floors && activeDocIndex > 0 ? floors.slice(0, activeDocIndex) : [];
   const step = wallHeight / 1000;
   const activeIndex = Math.max(0, shown.findIndex((entry) => entry.id === floor.id));
   const totalHeight = shown.length * step;
@@ -548,13 +556,22 @@ function Scene({
         position={[bounds.cx, 0, bounds.cz]}
       />
 
+      {lowerFloors.map((entry, index) => (
+        <group key={`ghost-${entry.id}`} position={[0, -(lowerFloors.length - index) * step, 0]}>
+          <RoomFloor floor={entry} colour={entry.floorColor} height={wallHeight} ghost />
+          {visibleWalls(entry).map((wall) => (
+            <WallMesh key={wall.id} wall={wall} floor={entry} height={wallHeight} colour={entry.wallColor} ghost />
+          ))}
+        </group>
+      ))}
+
       {shown.map((entry, index) => {
         const y = index * step;
         const isActive = entry.id === floor.id;
         return (
           <group key={entry.id} position={[0, y, 0]}>
             <RoomFloor floor={entry} colour={entry.floorColor} height={wallHeight} />
-            {entry.walls.map((wall) => (
+            {visibleWalls(entry).map((wall) => (
               <WallMesh key={wall.id} wall={wall} floor={entry} height={wallHeight} colour={entry.wallColor} />
             ))}
             {entry.openings.map((opening) => (

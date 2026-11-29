@@ -187,6 +187,126 @@ export function openingSpan(floor: Floor, opening: Opening) {
   return { wall, start, end };
 }
 
+/**
+ * Every opening that cuts this wall, including openings recorded against a
+ * coincident neighbour wall. Two rooms that share a boundary each keep their
+ * own wall run, so a door placed on one run must also break the other one —
+ * otherwise the doorway is covered by the neighbour's solid wall.
+ */
+export type OpeningCut = { opening: Opening; start: number; end: number };
+
+export function openingsForWall(floor: Floor, wall: Wall): OpeningCut[] {
+  const length = wallLength(wall);
+  if (length === 0) return [];
+  const dir = { x: (wall.b.x - wall.a.x) / length, y: (wall.b.y - wall.a.y) / length };
+  const cuts: OpeningCut[] = [];
+
+  for (const opening of floor.openings) {
+    if (opening.wallId === wall.id) {
+      cuts.push({
+        opening,
+        start: Math.max(0, opening.offset - opening.width / 2),
+        end: Math.min(length, opening.offset + opening.width / 2),
+      });
+      continue;
+    }
+
+    const host = floor.walls.find((entry) => entry.id === opening.wallId);
+    if (!host) continue;
+    const hostLength = wallLength(host);
+    if (hostLength === 0) continue;
+    const hostDir = { x: (host.b.x - host.a.x) / hostLength, y: (host.b.y - host.a.y) / hostLength };
+
+    // Parallel (either direction) and lying on the same line.
+    const cross = Math.abs(dir.x * hostDir.y - dir.y * hostDir.x);
+    if (cross > 0.03) continue;
+    const lateral = Math.abs((host.a.x - wall.a.x) * -dir.y + (host.a.y - wall.a.y) * dir.x);
+    if (lateral > Math.max(45, wall.thickness * 0.9)) continue;
+
+    const centre = pointOnWall(host, opening.offset);
+    const centreT = (centre.x - wall.a.x) * dir.x + (centre.y - wall.a.y) * dir.y;
+    const start = Math.max(0, centreT - opening.width / 2);
+    const end = Math.min(length, centreT + opening.width / 2);
+    if (end - start > 1) cuts.push({ opening, start, end });
+  }
+
+  return cuts.sort((a, b) => a.start - b.start);
+}
+
+/** Solid stretches of a wall after every shared opening is removed. */
+export function wallSegmentsFor(floor: Floor, wall: Wall): Array<[number, number]> {
+  const length = wallLength(wall);
+  if (length === 0) return [];
+  const cuts = openingsForWall(floor, wall);
+  const segments: Array<[number, number]> = [];
+  let cursor = 0;
+  for (const cut of cuts) {
+    if (cut.start > cursor + 1) segments.push([cursor, cut.start]);
+    cursor = Math.max(cursor, cut.end);
+  }
+  if (cursor < length - 1) segments.push([cursor, length]);
+  if (!segments.length) segments.push([0, length]);
+  return segments;
+}
+
+/** True when `cover` lies on the same line as `wall` and spans all of it. */
+function coversWall(cover: Wall, wall: Wall): boolean {
+  const coverLength = wallLength(cover);
+  const length = wallLength(wall);
+  if (coverLength < length - 1) return false;
+  if (Math.abs(cover.thickness - wall.thickness) > 2) return false;
+  const dir = { x: (wall.b.x - wall.a.x) / (length || 1), y: (wall.b.y - wall.a.y) / (length || 1) };
+  const coverDir = {
+    x: (cover.b.x - cover.a.x) / (coverLength || 1),
+    y: (cover.b.y - cover.a.y) / (coverLength || 1),
+  };
+  if (Math.abs(dir.x * coverDir.y - dir.y * coverDir.x) > 0.02) return false;
+  const lateral = Math.abs((cover.a.x - wall.a.x) * -dir.y + (cover.a.y - wall.a.y) * dir.x);
+  if (lateral > 30) return false;
+  const project = (p: Pt) => (p.x - wall.a.x) * dir.x + (p.y - wall.a.y) * dir.y;
+  const c0 = project(cover.a);
+  const c1 = project(cover.b);
+  const lo = Math.min(c0, c1);
+  const hi = Math.max(c0, c1);
+  return lo <= 1 && hi >= length - 1;
+}
+
+/**
+ * Draw one wall per shared boundary. Rooms keep their own wall runs, so an
+ * attached room leaves a redundant copy of the shared run; hiding the covered
+ * copy stops z-fighting in 3D and double ink in the plan.
+ */
+export function visibleWalls(floor: Floor): Wall[] {
+  return floor.walls.filter((wall, index) => {
+    for (let i = 0; i < floor.walls.length; i += 1) {
+      if (i === index) continue;
+      const other = floor.walls[i];
+      if (!coversWall(other, wall)) continue;
+      const otherLength = wallLength(other);
+      const length = wallLength(wall);
+      // Equal-length duplicates: keep the first in document order.
+      if (otherLength > length + 1) return false;
+      if (otherLength <= length + 1 && i < index) return false;
+    }
+    return true;
+  });
+}
+
+/** Unique wall runs, used by the material estimate so shared walls count once. */
+export function uniqueWalls(floor: Floor): Wall[] {
+  const seen = new Set<string>();
+  const out: Wall[] = [];
+  for (const wall of floor.walls) {
+    const a = `${Math.round(wall.a.x)}:${Math.round(wall.a.y)}`;
+    const b = `${Math.round(wall.b.x)}:${Math.round(wall.b.y)}`;
+    const key = [a, b].sort().join('|');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(wall);
+  }
+  return out;
+}
+
 export function validateOpening(
   floor: Floor,
   wallId: string,
@@ -299,9 +419,10 @@ export type Estimate = {
 };
 
 export function estimate(floor: Floor, wallHeight: number): Estimate {
+  const walls = uniqueWalls(floor);
   const floorAreaMm2 = floor.rooms.reduce((sum, room) => sum + Math.abs(polygonArea(room.points)), 0);
-  const wallLengthMm = floor.walls.reduce((sum, wall) => sum + wallLength(wall), 0);
-  const wallVolumeMm3 = floor.walls.reduce(
+  const wallLengthMm = walls.reduce((sum, wall) => sum + wallLength(wall), 0);
+  const wallVolumeMm3 = walls.reduce(
     (sum, wall) => sum + wallLength(wall) * wall.thickness * wallHeight,
     0,
   );

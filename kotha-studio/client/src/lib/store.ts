@@ -4,6 +4,28 @@ export type Role = 'client' | 'designer' | 'admin';
 export type ProductState = 'published' | 'draft' | 'archived';
 export type ProjectState = 'draft' | 'in-review' | 'ready';
 
+/** Public-facing detail a person can add to their account. No image uploads. */
+export type UserProfile = {
+  headline?: string;
+  studio?: string;
+  bio?: string;
+  location?: string;
+  years?: number;
+  specialties?: string[];
+  available?: boolean;
+  website?: string;
+  phone?: string;
+  /** External image URL, entered by the designer. */
+  avatarUrl?: string;
+  /** Local data URL from a picked file. Stored on this device, never uploaded. */
+  avatarData?: string;
+};
+
+/** The picture a profile should show, or null to fall back to a monogram. */
+export function profileImage(profile?: UserProfile): string | null {
+  return profile?.avatarData || profile?.avatarUrl || null;
+}
+
 export type UserRecord = {
   id: string;
   name: string;
@@ -13,6 +35,7 @@ export type UserRecord = {
   /** Local digest while the API is being built. The API will own real hashing. */
   secret: string;
   createdAt: string;
+  profile?: UserProfile;
 };
 
 export type Product = {
@@ -40,6 +63,8 @@ export type ProjectRecord = {
   rooms: number;
   area: number;
   updatedAt: string;
+  /** User ids that marked the plan with a heart. Public attention, no payments. */
+  likes?: string[];
 };
 
 export type Activity = { id: string; actor: string; action: string; at: string };
@@ -295,6 +320,22 @@ export function withActivity(db: Db, actor: string, action: string): Db {
     at: new Date().toISOString(),
   };
   return { ...db, activity: [entry, ...db.activity].slice(0, 60) };
+}
+
+/** A heart is an attention signal, not a purchase or an order. */
+export function toggleLike(projectId: string, userId: string): void {
+  mutate((current) => ({
+    ...current,
+    projects: current.projects.map((project) => {
+      if (project.id !== projectId) return project;
+      const likes = project.likes ?? [];
+      const liked = likes.includes(userId);
+      return {
+        ...project,
+        likes: liked ? likes.filter((id) => id !== userId) : [...likes, userId],
+      };
+    }),
+  }));
 }
 
 export function resetDb(): void {

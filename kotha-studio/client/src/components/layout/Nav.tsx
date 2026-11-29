@@ -133,6 +133,12 @@ export function Nav() {
                     <Link to={roleHome(user.role)} onClick={() => setAccountOpen(false)}>
                       Open workspace
                     </Link>
+                    <Link to="/profile" onClick={() => setAccountOpen(false)}>
+                      Your profile
+                    </Link>
+                    <Link to="/designers" onClick={() => setAccountOpen(false)}>
+                      Designers
+                    </Link>
                     {user.role === 'admin' ? (
                       <Link to="/admin" onClick={() => setAccountOpen(false)}>
                         Admin dashboard

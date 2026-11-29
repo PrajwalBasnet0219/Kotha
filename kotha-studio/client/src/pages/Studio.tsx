@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { useDb, mutate, withActivity, uid, roleLabel, formatDate, formatNpr, resetDb } from '../lib/store';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
+import { LikeButton } from '../components/ui/LikeButton';
+import { PublishButton } from '../components/publish/PublishButton';
 import { MiniPlan } from '../components/landing/MiniPlan';
 
 export function Studio() {
@@ -106,6 +108,12 @@ export function Studio() {
 
         <div className="shell__side-foot">
           <ThemeToggle />
+          <Link to="/profile" className="shell__side-link mono">
+            Your profile →
+          </Link>
+          <Link to="/designers" className="shell__side-link mono">
+            Designers →
+          </Link>
           <Link to="/" className="shell__side-link mono">
             ← Back to the sheet
           </Link>
@@ -176,7 +184,14 @@ export function Studio() {
                         </span>
                       </div>
                       <div className="plan-card__body">
-                        <h3>{project.name}</h3>
+                        <div className="plan-card__row">
+                          <h3>{project.name}</h3>
+                          <LikeButton
+                            projectId={project.id}
+                            likes={project.likes}
+                            userId={user?.id ?? null}
+                          />
+                        </div>
                         <p className="mono">
                           {project.rooms} room{project.rooms === 1 ? '' : 's'} · {project.area ? `${project.area.toFixed(1)} m²` : 'uncalibrated'}
                         </p>
@@ -227,6 +242,11 @@ export function Studio() {
                       ))}
                     </div>
                   </div>
+
+                  <PublishButton
+                    status={selectedProject.status}
+                    onPublish={() => setProjectStatus(selectedProject.id, 'in-review')}
+                  />
 
                   <div className="detail__actions">
                     <Link
@@ -310,6 +330,14 @@ export function Studio() {
               <p className="mono">Joined {formatDate(user.createdAt)}</p>
               <div className="account-card__actions">
                 <ThemeToggle showLabel />
+                <Link className="btn btn--solid btn--sm" to="/profile">
+                  Edit profile
+                </Link>
+                {user.role === 'designer' ? (
+                  <Link className="btn btn--sm" to={`/designers/${user.id}`}>
+                    Public card ↗
+                  </Link>
+                ) : null}
                 <button type="button" className="btn" onClick={signOut}>
                   Sign out
                 </button>
