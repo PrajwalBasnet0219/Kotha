@@ -46,8 +46,8 @@ export function BlueprintFold() {
       const timeline = gsap.timeline({
         scrollTrigger: {
           trigger: section,
-          start: 'top 78%',
-          end: 'bottom 30%',
+          start: 'top top',
+          end: 'bottom bottom',
           pin: false,
           scrub: 0.7,
           

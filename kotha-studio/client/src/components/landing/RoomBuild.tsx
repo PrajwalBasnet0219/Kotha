@@ -64,8 +64,8 @@ export function RoomBuild() {
     const attach = () => {
       const trigger = ScrollTrigger.create({
         trigger: section,
-        start: 'top 72%',
-        end: 'bottom 30%',
+        start: 'top top',
+        end: 'bottom bottom',
         pin: false,
         scrub: true,
         

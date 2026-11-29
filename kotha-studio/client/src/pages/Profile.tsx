@@ -23,6 +23,9 @@ export function Profile() {
   const [avatarUrl, setAvatarUrl] = useState(user?.profile?.avatarUrl ?? '');
   const [avatarData, setAvatarData] = useState(user?.profile?.avatarData ?? '');
   const [avatarError, setAvatarError] = useState('');
+  const [bannerUrl, setBannerUrl] = useState(user?.profile?.bannerUrl ?? '');
+  const [bannerData, setBannerData] = useState(user?.profile?.bannerData ?? '');
+  const [bannerError, setBannerError] = useState('');
   const [bio, setBio] = useState(user?.profile?.bio ?? '');
   const [available, setAvailable] = useState(user?.profile?.available ?? true);
 
@@ -63,6 +66,26 @@ export function Profile() {
     reader.readAsDataURL(file);
   };
 
+  const onBannerFile = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setBannerError('Choose an image file.');
+      return;
+    }
+    if (file.size > 2_000_000) {
+      setBannerError('Banner image must be under 2 MB (stored on this device).');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setBannerData(String(reader.result));
+      setBannerError('');
+    };
+    reader.onerror = () => setBannerError('That image could not be read.');
+    reader.readAsDataURL(file);
+  };
+
   if (!user) return null;
 
   const saveProfile = (event: React.FormEvent) => {
@@ -80,6 +103,8 @@ export function Profile() {
         phone: phone.trim(),
         avatarUrl: avatarUrl.trim(),
         avatarData,
+        bannerUrl: bannerUrl.trim(),
+        bannerData,
         bio: bio.trim(),
         available: user.role === 'designer' ? available : undefined,
       },
@@ -277,6 +302,35 @@ export function Profile() {
                 {avatarError ? (
                   <p className="profile-status profile-status--error mono" role="status">
                     {avatarError}
+                  </p>
+                ) : null}
+                <label className="field">
+                  <span className="mono">Cover banner URL</span>
+                  <input
+                    value={bannerUrl}
+                    onChange={(event) => setBannerUrl(event.target.value)}
+                    placeholder="https://…"
+                  />
+                </label>
+                <label className="field">
+                  <span className="mono">Or pick a cover image</span>
+                  <input type="file" accept="image/*" onChange={onBannerFile} />
+                </label>
+                {bannerData ? (
+                  <div className="banner-preview">
+                    <img src={bannerData} alt="Cover banner preview" />
+                    <button
+                      type="button"
+                      className="link-btn"
+                      onClick={() => setBannerData('')}
+                    >
+                      Remove banner
+                    </button>
+                  </div>
+                ) : null}
+                {bannerError ? (
+                  <p className="profile-status profile-status--error mono" role="status">
+                    {bannerError}
                   </p>
                 ) : null}
               </div>

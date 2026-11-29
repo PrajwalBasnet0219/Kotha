@@ -29,6 +29,9 @@ export type Room = {
   name: string;
   kind: 'room' | 'stair';
   points: Pt[];
+  /** Optional per-room finishes; fall back to the floor's colours when absent. */
+  wallColor?: string;
+  floorColor?: string;
 };
 
 export type FurnitureItem = {

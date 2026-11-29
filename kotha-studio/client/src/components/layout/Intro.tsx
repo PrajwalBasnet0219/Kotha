@@ -65,13 +65,6 @@ export function Intro() {
       }, 80);
     };
 
-    const skip = () => {
-      if (finished) return;
-      if (timeline) timeline.progress(1);
-      else complete();
-    };
-
-    const onKey = () => skip();
 
     const play = () => {
       if (cancelled || finished) return;
@@ -155,20 +148,12 @@ export function Intro() {
         .catch(play);
     }, 0);
 
-    window.addEventListener('pointerdown', skip);
-    window.addEventListener('wheel', skip, { passive: true });
-    window.addEventListener('touchstart', skip, { passive: true });
-    window.addEventListener('keydown', onKey);
 
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
       window.clearTimeout(fontTimer);
       timeline?.kill();
-      window.removeEventListener('pointerdown', skip);
-      window.removeEventListener('wheel', skip);
-      window.removeEventListener('touchstart', skip);
-      window.removeEventListener('keydown', onKey);
       if (!finished) unlock();
     };
   }, [playable]);
@@ -213,16 +198,9 @@ export function Intro() {
       </div>
 
       <div className="intro__foot">
-        <button
-          type="button"
-          className="intro__skip mono"
-          onClick={() => {
-            const root = rootRef.current;
-            if (root) root.dispatchEvent(new Event('intro-skip'));
-          }}
-        >
-          Click or press any key to enter
-        </button>
+        <span className="intro__skip mono" aria-hidden="true">
+          Drawing sheet A-00…
+        </span>
         <span className="intro__count mono" ref={countRef}>
           00
         </span>

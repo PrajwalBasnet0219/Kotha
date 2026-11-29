@@ -15,6 +15,9 @@ export type UserProfile = {
   available?: boolean;
   website?: string;
   phone?: string;
+  /** Cover image URL or local data URL for the public designer profile. */
+  bannerUrl?: string;
+  bannerData?: string;
   /** External image URL, entered by the designer. */
   avatarUrl?: string;
   /** Local data URL from a picked file. Stored on this device, never uploaded. */

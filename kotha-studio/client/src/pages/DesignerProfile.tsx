@@ -103,6 +103,14 @@ export function DesignerProfile() {
           </div>
         ) : (
           <>
+            <div className="profile-banner">
+              {profile.bannerData || profile.bannerUrl ? (
+                <img src={profile.bannerData || profile.bannerUrl} alt={`${designer.name} cover`} />
+              ) : (
+                <span className="mono">KOTHA STUDIO · COVER SHEET</span>
+              )}
+            </div>
+
             <div className="profile-hero">
               <div className="profile-hero__badge">
               {badge.front && badge.back ? (

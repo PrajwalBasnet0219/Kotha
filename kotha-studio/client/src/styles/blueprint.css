@@ -776,12 +776,17 @@
 
 .bp-scene {
   position: relative;
+  width: 100%;
+  height: 100%;
   min-height: 0;
+  overflow: hidden;
   background: var(--paper-2);
 }
 
 .bp-scene canvas {
   display: block;
+  width: 100% !important;
+  height: 100% !important;
   touch-action: none;
 }
 
@@ -1513,4 +1518,56 @@
   border-color: var(--hair);
   background: var(--paper-2);
   color: var(--ink);
+}
+
+/* ---- contained custom colour picker (no native overflow popup) ---- */
+
+.bp-colour {
+  position: relative;
+}
+
+.bp-colour__picker {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  width: 214px;
+  padding: 12px;
+  border: 1px solid var(--ink-38);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 0 16px 40px -18px rgba(0, 0, 0, 0.5);
+}
+
+.bp-colour__picker label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-38);
+}
+
+.bp-colour__picker input {
+  width: 110px;
+  padding: 5px 7px;
+  border: 1px solid var(--hair);
+  border-radius: 6px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.bp-colour__picker-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  margin: 10px 0;
+}
+
+.bp-colour__picker .bp-mini {
+  width: 100%;
 }
