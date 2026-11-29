@@ -68,6 +68,12 @@ export type ProjectRecord = {
   updatedAt: string;
   /** User ids that marked the plan with a heart. Public attention, no payments. */
   likes?: string[];
+  /** Marketplace listing, moderated by an admin before it goes public. */
+  listing?: {
+    price: number;
+    status: 'pending' | 'published' | 'rejected';
+    note?: string;
+  };
 };
 
 export type Activity = { id: string; actor: string; action: string; at: string };
@@ -266,6 +272,9 @@ function seed(): Db {
   };
 }
 
+const PROMOTE_KEY = 'kotha:admin-promote-done';
+const BOOTSTRAP_ADMINS = ['reikuozak96@gmail.com'];
+
 function read(): Db {
   if (typeof window === 'undefined') return seed();
   try {
@@ -273,13 +282,26 @@ function read(): Db {
     if (!raw) return seed();
     const parsed = JSON.parse(raw) as Partial<Db>;
     if (!parsed || !Array.isArray(parsed.products) || !Array.isArray(parsed.users)) return seed();
-    return {
+    const db: Db = {
       users: parsed.users,
       products: parsed.products,
       categories: parsed.categories ?? [],
       projects: parsed.projects ?? [],
       activity: parsed.activity ?? [],
     };
+
+    // One-time local bootstrap so the project owner can reach /admin.
+    if (!window.localStorage.getItem(PROMOTE_KEY)) {
+      db.users = db.users.map((entry) =>
+        BOOTSTRAP_ADMINS.includes(entry.email.trim().toLowerCase())
+          ? { ...entry, role: 'admin' }
+          : entry,
+      );
+      window.localStorage.setItem(PROMOTE_KEY, '1');
+      window.localStorage.setItem(KEY, JSON.stringify(db));
+    }
+
+    return db;
   } catch {
     return seed();
   }
@@ -341,6 +363,15 @@ export function toggleLike(projectId: string, userId: string): void {
   }));
 }
 
+export function setListing(projectId: string, listing: NonNullable<ProjectRecord['listing']>): void {
+  mutate((current) => ({
+    ...current,
+    projects: current.projects.map((project) =>
+      project.id === projectId ? { ...project, listing } : project,
+    ),
+  }));
+}
+
 export function resetDb(): void {
   cache = seed();
   try {
@@ -380,4 +411,35 @@ export function formatDate(iso: string): string {
 
 export function formatNpr(value: number): string {
   return new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(value);
+}
+
+export type UiSettings = {
+  notifications: boolean;
+  compactEditor: boolean;
+};
+
+const SETTINGS_KEY = 'kotha:settings';
+
+export function getUiSettings(): UiSettings {
+  try {
+    const raw = window.localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return { notifications: true, compactEditor: false };
+    return { notifications: true, compactEditor: false, ...JSON.parse(raw) };
+  } catch {
+    return { notifications: true, compactEditor: false };
+  }
+}
+
+export function setUiSetting<K extends keyof UiSettings>(key: K, value: UiSettings[K]): void {
+  const next = { ...getUiSettings(), [key]: value };
+  window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+  window.dispatchEvent(new CustomEvent('kotha:settings'));
+}
+
+export function pushNotice(message: string, tone: 'ok' | 'error' | 'info' = 'info'): void {
+  window.dispatchEvent(
+    new CustomEvent('kotha:notice', {
+      detail: { id: Date.now() + Math.random(), message, tone },
+    }),
+  );
 }

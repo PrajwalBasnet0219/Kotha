@@ -11,11 +11,12 @@ import {
   formatDate,
   formatNpr,
   newProduct,
+  setListing,
 } from '../lib/store';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { ProductDialog } from '../components/admin/ProductDialog';
 
-type Tab = 'overview' | 'products' | 'categories' | 'projects' | 'people';
+type Tab = 'overview' | 'products' | 'categories' | 'projects' | 'people' | 'market';
 
 export function Admin() {
   const { user, signOut } = useAuth();
@@ -186,7 +187,7 @@ export function Admin() {
         </Link>
 
         <nav className="shell__nav" aria-label="Admin">
-          {(['overview', 'products', 'categories', 'projects', 'people'] as Tab[]).map((item, index) => (
+          {(['overview', 'products', 'categories', 'projects', 'people', 'market'] as Tab[]).map((item, index) => (
             <button
               key={item}
               type="button"
@@ -202,7 +203,9 @@ export function Admin() {
                     ? 'Categories'
                     : item === 'projects'
                       ? 'Projects'
-                      : 'People'}
+                      : item === 'market'
+                        ? 'Market'
+                        : 'People'}
             </button>
           ))}
         </nav>
@@ -240,7 +243,9 @@ export function Admin() {
                     ? 'Categories.'
                     : tab === 'projects'
                       ? 'Projects in the studio.'
-                      : 'People and roles.'}
+                      : tab === 'market'
+                        ? 'Market approvals.'
+                        : 'People and roles.'}
             </h1>
           </div>
           <div className="shell__user">
@@ -570,6 +575,61 @@ export function Admin() {
               </tbody>
             </table>
             {db.projects.length === 0 ? <p className="mono empty-inline">No plans in the studio yet.</p> : null}
+          </div>
+        ) : null}
+
+        {tab === 'market' ? (
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Plan</th>
+                  <th>Designer</th>
+                  <th>Guide price</th>
+                  <th>Status</th>
+                  <th>Likes</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {db.projects
+                  .filter((project) => project.listing)
+                  .map((project) => (
+                    <tr key={project.id}>
+                      <td className="admin-table__name">{project.name}</td>
+                      <td>{project.owner}</td>
+                      <td className="mono">NPR {project.listing?.price.toLocaleString()}</td>
+                      <td className="mono">{project.listing?.status}</td>
+                      <td className="mono">{project.likes?.length ?? 0}</td>
+                      <td className="admin-table__actions">
+                        <button
+                          type="button"
+                          className="link-btn"
+                          onClick={() =>
+                            project.listing &&
+                            setListing(project.id, { ...project.listing, status: 'published' })
+                          }
+                        >
+                          Approve
+                        </button>
+                        <button
+                          type="button"
+                          className="link-btn"
+                          onClick={() =>
+                            project.listing &&
+                            setListing(project.id, { ...project.listing, status: 'rejected' })
+                          }
+                        >
+                          Reject
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+            {db.projects.every((project) => !project.listing) ? (
+              <p className="mono empty-inline">No listings submitted yet.</p>
+            ) : null}
           </div>
         ) : null}
 

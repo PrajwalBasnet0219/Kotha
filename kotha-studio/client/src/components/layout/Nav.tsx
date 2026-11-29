@@ -139,6 +139,9 @@ export function Nav() {
                     <Link to="/designers" onClick={() => setAccountOpen(false)}>
                       Designers
                     </Link>
+                    <Link to="/market" onClick={() => setAccountOpen(false)}>
+                      Market
+                    </Link>
                     {user.role === 'admin' ? (
                       <Link to="/admin" onClick={() => setAccountOpen(false)}>
                         Admin dashboard

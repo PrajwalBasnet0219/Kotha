@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
-import { formatDate, roleLabel } from '../lib/store';
+import { formatDate, roleLabel, getUiSettings, setUiSetting } from '../lib/store';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { Availability, Monogram } from '../components/profile/ProfileCard';
 import '../styles/profile.css';
 
-type Tab = 'profile' | 'card' | 'security';
+type Tab = 'profile' | 'card' | 'security' | 'settings';
 
 export function Profile() {
   const { user, updateProfile, changePassword, signOut } = useAuth();
@@ -34,6 +34,7 @@ export function Profile() {
   const [confirmPassword, setConfirmPassword] = useState('');
 
   const [status, setStatus] = useState<{ message: string; tone: 'ok' | 'error' } | null>(null);
+  const [ui, setUi] = useState(getUiSettings());
 
   const specialtyList = useMemo(
     () =>
@@ -160,6 +161,7 @@ export function Profile() {
               ['profile', 'Profile'],
               ['card', 'Public card'],
               ['security', 'Security'],
+              ['settings', 'Settings'],
             ] as Array<[Tab, string]>
           ).map(([id, label], index) => (
             <button
@@ -200,7 +202,9 @@ export function Profile() {
                 ? 'How you appear.'
                 : tab === 'card'
                   ? 'Your public card.'
-                  : 'Security.'}
+                  : tab === 'settings'
+                    ? 'Settings.'
+                    : 'Security.'}
             </h1>
           </div>
           <div className="shell__user">
@@ -462,6 +466,43 @@ export function Profile() {
                 </Link>
               </div>
             )}
+          </div>
+        ) : null}
+
+        {tab === 'settings' ? (
+          <div className="security-grid">
+            <section className="security-card">
+              <p className="mono profile-section__title">Notifications</p>
+              <label className="check profile-check">
+                <input
+                  type="checkbox"
+                  checked={ui.notifications}
+                  onChange={(event) => {
+                    setUiSetting('notifications', event.target.checked);
+                    setUi({ ...ui, notifications: event.target.checked });
+                  }}
+                />
+                <span>Show the studio feed in the bottom-right corner</span>
+              </label>
+              <p className="mono profile-hint">
+                The feed shows validation messages, who brought in a plan, and recent activity.
+              </p>
+            </section>
+            <section className="security-card">
+              <p className="mono profile-section__title">Editor</p>
+              <label className="check profile-check">
+                <input
+                  type="checkbox"
+                  checked={ui.compactEditor}
+                  onChange={(event) => {
+                    setUiSetting('compactEditor', event.target.checked);
+                    setUi({ ...ui, compactEditor: event.target.checked });
+                  }}
+                />
+                <span>Remember compact editor layout</span>
+              </label>
+              <ThemeToggle showLabel />
+            </section>
           </div>
         ) : null}
 

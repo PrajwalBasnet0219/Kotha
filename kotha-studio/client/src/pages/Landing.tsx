@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { Nav } from '../components/layout/Nav';
 import { Footer } from '../components/layout/Footer';
+import ColorBends from '../components/reactbits/ColorBends';
+import '../components/reactbits/ColorBends.css';
+import { useTheme } from '../lib/theme';
 import { Hero } from '../components/hero/Hero';
 import { BlueprintFold } from '../components/landing/BlueprintFold';
 import { RoomBuild } from '../components/landing/RoomBuild';
@@ -40,6 +43,7 @@ function RegisterStrip() {
 }
 
 export function Landing() {
+  const theme = useTheme();
   const barRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -66,6 +70,24 @@ export function Landing() {
   return (
     <>
       <div className="grain" aria-hidden="true" />
+      <div className="landing-bg" aria-hidden="true">
+        <ColorBends
+          colors={
+            theme === 'dark'
+              ? ['#0d0d0c', '#1b1b19', '#33322e', '#56544e']
+              : ['#f1f0ec', '#dedbd2', '#c3beb2', '#9a9487']
+          }
+          rotation={32}
+          speed={0.22}
+          scale={1.1}
+          frequency={1.3}
+          warpStrength={0.9}
+          mouseInfluence={0.2}
+          parallax={0.2}
+          noise={0.15}
+          transparent
+        />
+      </div>
       <div className="lens" aria-hidden="true" />
       <div className="rail" aria-hidden="true">
         <span ref={barRef} />

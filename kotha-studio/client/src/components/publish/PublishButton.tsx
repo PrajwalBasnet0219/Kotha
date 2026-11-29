@@ -13,27 +13,42 @@ const STEPS = [
 export function PublishButton({
   status,
   onPublish,
+  onSettled,
 }: {
   status: ProjectState;
   onPublish: () => void;
+  onSettled?: () => void;
 }) {
   const [working, setWorking] = useState(false);
   const [started, setStarted] = useState(false);
+  const [progress, setProgress] = useState(0);
   const done = useRef(false);
   const publishRef = useRef(onPublish);
+  const settledRef = useRef(onSettled);
   publishRef.current = onPublish;
+  settledRef.current = onSettled;
 
   useEffect(() => {
     if (!working) return;
     done.current = false;
+    const begun = performance.now();
+    const ticker = window.setInterval(() => {
+      setProgress(Math.min(100, ((performance.now() - begun) / 2400) * 100));
+    }, 60);
     const timer = window.setTimeout(() => {
+      setProgress(100);
       setWorking(false);
+      window.clearInterval(ticker);
       if (!done.current) {
         done.current = true;
         publishRef.current();
+        settledRef.current?.();
       }
     }, 2400);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearInterval(ticker);
+      window.clearTimeout(timer);
+    };
   }, [working]);
 
   if (status === 'in-review') {
@@ -47,14 +62,18 @@ export function PublishButton({
     <div className="publish-action">
       <button
         type="button"
-        className="btn btn--solid btn--sm"
+        className={`liquid-publish ${working ? 'is-busy' : ''}`}
         disabled={working}
         onClick={() => {
           setStarted(true);
+          setProgress(0);
           setWorking(true);
         }}
       >
-        {working ? 'Publishing…' : 'Publish design'}
+        <span className="liquid-publish__fill" style={{ width: `${progress}%` }} />
+        <span className="liquid-publish__label mono">
+          {working ? `Publishing · ${Math.round(progress)}%` : 'Publish design'}
+        </span>
       </button>
       {started ? (
         <ThoughtLine
