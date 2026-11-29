@@ -480,6 +480,7 @@ button {
   z-index: 90;
   pointer-events: none;
   mix-blend-mode: multiply;
+  overflow: hidden;
 }
 
 .grain::before {

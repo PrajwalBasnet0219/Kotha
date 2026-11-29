@@ -19,8 +19,10 @@ function ScrollToTop() {
   const location = useLocation();
   useEffect(() => {
     const lenis = getLenis();
-    if (lenis) lenis.scrollTo(0, { immediate: true });
-    else window.scrollTo(0, 0);
+    if (lenis) {
+      lenis.resize();
+      lenis.scrollTo(0, { immediate: true });
+    } else window.scrollTo(0, 0);
     const timer = window.setTimeout(() => ScrollTrigger.refresh(), 120);
     return () => window.clearTimeout(timer);
   }, [location.pathname]);
@@ -32,7 +34,15 @@ function RouteView({ children }: { children: ReactNode }) {
   return (
     <div key={location.pathname} className="route-view">
       <span className="route-view__line" aria-hidden="true" />
-      <span className="route-view__label mono" aria-hidden="true">Drawing the sheet…</span>
+      <div className="route-loader" aria-hidden="true">
+        <svg viewBox="0 0 180 70" className="route-loader__art">
+          <rect className="route-loader__sheet" x="14" y="10" width="152" height="50" rx="2" />
+          <path className="route-loader__dim" d="M14 70h152M14 66v8M166 66v8" />
+          <path className="route-loader__wall" d="M38 44h42V26h48" />
+          <path className="route-loader__cross" d="M90 4v62M4 35h172" />
+        </svg>
+        <span className="mono route-loader__label">Drafting sheet · scale 1:1</span>
+      </div>
       {children}
     </div>
   );
