@@ -1802,21 +1802,80 @@
   animation: route-sheet-line 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.route-view__label {
+.route-loader {
   position: fixed;
-  top: 10px;
-  right: 18px;
-  z-index: 200;
-  padding: 3px 8px;
+  top: 50%;
+  left: 50%;
+  z-index: 210;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 220px;
+  padding: 16px;
   border: 1px solid var(--hair);
-  border-radius: 999px;
+  border-radius: 10px;
   background: var(--paper);
-  color: var(--ink-38);
-  font-size: 8px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  transform: translate(-50%, -50%);
   pointer-events: none;
-  animation: route-sheet-label 0.95s ease-out both;
+  box-shadow: 0 20px 60px -30px rgba(0, 0, 0, 0.5);
+  animation: route-loader-in 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.route-loader__art {
+  width: 180px;
+  height: 70px;
+  overflow: visible;
+}
+
+.route-loader__sheet,
+.route-loader__dim,
+.route-loader__wall,
+.route-loader__cross {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: route-draw 0.55s ease-out forwards;
+}
+
+.route-loader__dim {
+  stroke: var(--ink-38);
+  animation-delay: 0.12s;
+}
+
+.route-loader__wall {
+  stroke-width: 2.5;
+  animation-delay: 0.22s;
+}
+
+.route-loader__cross {
+  stroke: var(--ink-38);
+  stroke-dasharray: 3 4;
+  animation: route-cross 0.8s ease-out forwards;
+}
+
+.route-loader__label {
+  font-size: 8px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-38);
+}
+
+@keyframes route-loader-in {
+  0%, 70% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.96); }
+}
+
+@keyframes route-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes route-cross {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 0.35; transform: scale(1); }
 }
 
 @keyframes route-sheet-in {
@@ -1839,11 +1898,11 @@
 @media (prefers-reduced-motion: reduce) {
   .route-view,
   .route-view__line,
-  .route-view__label {
+  .route-loader {
     animation: none;
   }
   .route-view__line,
-  .route-view__label {
+  .route-loader {
     display: none;
   }
 }

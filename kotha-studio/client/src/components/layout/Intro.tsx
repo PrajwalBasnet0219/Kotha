@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { gsap } from '../../lib/motion';
 import { INTRO_EVENT, introWillPlay } from '../../lib/intro';
-import { startScroll, stopScroll } from '../../lib/smooth';
+import { getLenis, startScroll, stopScroll } from '../../lib/smooth';
 
 /** Bernoulli lemniscate — the same infinity the hero uses, drawn across the sheet. */
 const RAIL_POINTS = Array.from({ length: 361 }, (_, index) => {
@@ -46,6 +46,8 @@ export function Intro() {
     const unlock = () => {
       document.documentElement.classList.remove('intro-lock');
       startScroll();
+      getLenis()?.resize();
+      window.setTimeout(() => getLenis()?.resize(), 120);
     };
 
     const begin = () => {

@@ -23,6 +23,10 @@ export function initSmoothScroll(): Lenis | null {
   if (!wired) {
     wired = true;
     instance.on('scroll', (event) => {
+      // The intro/locked page can leave a stale scroll limit behind. Keep
+      // Lenis in sync with the document so we never scroll past the footer.
+      const actual = document.documentElement.scrollHeight - window.innerHeight;
+      if (instance && Math.abs((instance.limit ?? 0) - actual) > 60) instance.resize();
       ScrollTrigger.update();
       // 0 → 1, used by the grain and the edge lens.
       const velocity = Math.min(1, Math.abs(event.velocity) / 45);
@@ -30,6 +34,7 @@ export function initSmoothScroll(): Lenis | null {
     });
     gsap.ticker.add((time) => instance?.raf(time * 1000));
     gsap.ticker.lagSmoothing(0);
+    window.addEventListener('load', () => instance?.resize());
   }
 
   return instance;

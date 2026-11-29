@@ -393,13 +393,14 @@ export function PlanCanvas({
     const handler = (event: WheelEvent) => {
       event.preventDefault();
       const rect = svg.getBoundingClientRect();
+      const scale = rect.width / (svg.clientWidth || rect.width || 1);
       const px = event.clientX - rect.left - rect.width / 2;
       const py = event.clientY - rect.top - rect.height / 2;
-      const before = { x: center.x + px / zoom, y: center.y + py / zoom };
+      const before = { x: center.x + px / (zoom * scale), y: center.y + py / (zoom * scale) };
       const factor = Math.exp(-event.deltaY * 0.0014);
       const nextZoom = Math.max(0.01, Math.min(2.5, zoom * factor));
       setZoom(nextZoom);
-      setCenter({ x: before.x - px / nextZoom, y: before.y - py / nextZoom });
+      setCenter({ x: before.x - px / (nextZoom * scale), y: before.y - py / (nextZoom * scale) });
     };
     svg.addEventListener('wheel', handler, { passive: false });
     return () => svg.removeEventListener('wheel', handler);
@@ -410,9 +411,10 @@ export function PlanCanvas({
       const svg = svgRef.current;
       if (!svg) return { x: 0, y: 0 };
       const rect = svg.getBoundingClientRect();
+      const scale = rect.width / (svg.clientWidth || rect.width || 1);
       return {
-        x: center.x + (event.clientX - rect.left - rect.width / 2) / zoom,
-        y: center.y + (event.clientY - rect.top - rect.height / 2) / zoom,
+        x: center.x + (event.clientX - rect.left - rect.width / 2) / (zoom * scale),
+        y: center.y + (event.clientY - rect.top - rect.height / 2) / (zoom * scale),
       };
     },
     [center, zoom],
