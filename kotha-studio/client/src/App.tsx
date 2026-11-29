@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { memo, useEffect, useState, type ReactNode } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthProvider';
 import { RequireAuth } from './auth/RequireAuth';
@@ -39,15 +39,16 @@ function RouteView({ children }: { children: ReactNode }) {
   const location = useLocation();
   const [renderedPath, setRenderedPath] = useState('');
 
-  // A different sheet reference each time; the drawing itself loops.
-  const sheet = useMemo(
-    () => `A-${Math.round(100 + Math.random() * 899)}`,
-    [location.pathname],
-  );
-
   useEffect(() => {
-    const timer = window.setTimeout(() => setRenderedPath(location.pathname), 1150);
-    return () => window.clearTimeout(timer);
+    document.body.style.overflow = 'hidden';
+    const timer = window.setTimeout(() => {
+      document.body.style.overflow = '';
+      setRenderedPath(location.pathname);
+    }, 1150);
+    return () => {
+      window.clearTimeout(timer);
+      document.body.style.overflow = '';
+    };
   }, [location.pathname]);
 
   const loading = renderedPath !== location.pathname;
@@ -73,7 +74,6 @@ function RouteView({ children }: { children: ReactNode }) {
             </div>
             </div>
           </div>
-          <span className="mono route-loader__caption">Drafting sheet {sheet} · scale 1:1</span>
         </div>
       ) : null}
       <FrozenView>{children}</FrozenView>

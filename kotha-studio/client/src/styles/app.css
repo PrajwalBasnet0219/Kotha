@@ -1807,19 +1807,17 @@
   position: fixed;
   inset: 0;
   z-index: 300;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
+  display: grid;
+  place-items: center;
   background: var(--paper);
   color: var(--ink);
   pointer-events: none;
+  overflow: hidden;
 }
 
 .route-loader__stage {
-  width: 320px;
-  height: 280px;
+  width: min(240px, 60vw);
+  height: min(210px, 46vh);
   display: grid;
   place-items: center;
   perspective: 900px;
@@ -1828,13 +1826,12 @@
 .rl-room-wrap {
   display: grid;
   place-items: center;
-  transform: translateY(-18px);
 }
 
 .rl-room {
   position: relative;
-  width: 200px;
-  height: 148px;
+  width: 150px;
+  height: 110px;
   transform-style: preserve-3d;
   animation: rl-build 3.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
@@ -1867,27 +1864,27 @@
 .rl-room-a {
   left: 8px;
   top: 8px;
-  width: 104px;
-  height: 120px;
+  width: 78px;
+  height: 88px;
 }
 
 .rl-room-b {
-  left: 118px;
+  left: 88px;
   top: 8px;
-  width: 70px;
-  height: 74px;
+  width: 52px;
+  height: 54px;
 }
 
 .rl-door {
   position: absolute;
-  left: 118px;
+  left: 88px;
   bottom: 8px;
-  width: 38px;
-  height: 38px;
+  width: 28px;
+  height: 28px;
   border: 2px solid var(--ink);
   border-right: 0;
   border-bottom: 0;
-  border-radius: 0 38px 0 0;
+  border-radius: 0 28px 0 0;
 }
 
 .rl-wall {
@@ -1901,16 +1898,16 @@
 .rl-wall--back {
   left: 0;
   top: 0;
-  width: 200px;
-  height: 84px;
+  width: 150px;
+  height: 62px;
   transform: rotateX(-90deg) translateZ(0);
 }
 
 .rl-wall--left {
   left: 0;
   top: 0;
-  width: 148px;
-  height: 84px;
+  width: 110px;
+  height: 62px;
   transform: rotateY(90deg) rotateX(-90deg);
   transform-origin: left top;
 }
@@ -1918,8 +1915,8 @@
 .rl-wall--right {
   right: 0;
   top: 0;
-  width: 148px;
-  height: 84px;
+  width: 110px;
+  height: 62px;
   transform: rotateY(-90deg) rotateX(-90deg);
   transform-origin: right top;
 }
@@ -1927,18 +1924,18 @@
 .rl-wall--front {
   left: 0;
   bottom: 0;
-  width: 200px;
-  height: 84px;
+  width: 150px;
+  height: 62px;
   transform: rotateX(90deg);
   transform-origin: bottom;
 }
 
 .rl-divider {
   position: absolute;
-  left: 116px;
+  left: 86px;
   top: 0;
-  width: 76px;
-  height: 84px;
+  width: 56px;
+  height: 62px;
   border-left: 2px solid var(--ink);
   background: color-mix(in srgb, var(--ink) 5%, transparent);
   transform: rotateX(-90deg);
