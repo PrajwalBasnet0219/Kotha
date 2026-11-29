@@ -15,6 +15,7 @@ import {
   useDb,
   withActivity,
   type Role,
+  type UserProfile,
   type UserRecord,
 } from '../lib/store';
 
@@ -38,6 +39,8 @@ type AuthValue = {
   signUp: (input: SignUpInput) => Result;
   signInWithGoogle: (email: string, name: string) => Result;
   signOut: () => void;
+  updateProfile: (patch: { name?: string; profile?: UserProfile }) => Result;
+  changePassword: (current: string, next: string) => Result;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -204,14 +207,78 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [db.users, enter],
   );
 
+  const updateProfile = useCallback(
+    (patch: { name?: string; profile?: UserProfile }): Result => {
+      if (!user) return { ok: false, error: 'Sign in to edit your profile.' };
+      const cleanName = patch.name === undefined ? user.name : patch.name.trim();
+      if (!cleanName) return { ok: false, error: 'Add your name so the studio knows who is drawing.' };
+      const cleanProfile: UserProfile = { ...user.profile, ...patch.profile };
+      if (cleanProfile.specialties) {
+        cleanProfile.specialties = cleanProfile.specialties
+          .map((entry) => entry.trim())
+          .filter(Boolean)
+          .slice(0, 8);
+      }
+      mutate((current) =>
+        withActivity(
+          {
+            ...current,
+            users: current.users.map((entry) =>
+              entry.id === user.id ? { ...entry, name: cleanName, profile: cleanProfile } : entry,
+            ),
+            projects: current.projects.map((project) =>
+              project.ownerId === user.id ? { ...project, owner: cleanName } : project,
+            ),
+          },
+          cleanName,
+          'updated their profile',
+        ),
+      );
+      return { ok: true, user: { ...user, name: cleanName, profile: cleanProfile } };
+    },
+    [user],
+  );
+
+  const changePassword = useCallback(
+    (currentPassword: string, nextPassword: string): Result => {
+      if (!user) return { ok: false, error: 'Sign in to change your password.' };
+      if (user.source === 'google') {
+        return { ok: false, error: 'This account signs in with Google, so it has no studio password.' };
+      }
+      if (user.secret !== localHash(currentPassword)) {
+        return { ok: false, error: 'That is not your current password.' };
+      }
+      if (nextPassword.length < 10 || !/[A-Za-z]/.test(nextPassword) || !/\d/.test(nextPassword)) {
+        return { ok: false, error: 'Passwords need at least 10 characters, with a letter and a number.' };
+      }
+      if (nextPassword === currentPassword) {
+        return { ok: false, error: 'Choose a password you have not used here before.' };
+      }
+      mutate((current) =>
+        withActivity(
+          {
+            ...current,
+            users: current.users.map((entry) =>
+              entry.id === user.id ? { ...entry, secret: localHash(nextPassword) } : entry,
+            ),
+          },
+          user.name,
+          'changed their password',
+        ),
+      );
+      return { ok: true, user };
+    },
+    [user],
+  );
+
   const signOut = useCallback(() => {
     setUserId(null);
     writeSession(null);
   }, []);
 
   const value = useMemo<AuthValue>(
-    () => ({ user, signIn, signUp, signInWithGoogle, signOut }),
-    [user, signIn, signUp, signInWithGoogle, signOut],
+    () => ({ user, signIn, signUp, signInWithGoogle, signOut, updateProfile, changePassword }),
+    [user, signIn, signUp, signInWithGoogle, signOut, updateProfile, changePassword],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

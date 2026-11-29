@@ -18,9 +18,14 @@ import {
   validateOpening,
   wallAngle,
   wallLength,
+  wallSegmentsFor,
+  visibleWalls,
 } from '../../blueprint/geometry';
 import type { Floor, FurnitureItem, Opening, Pt, Room, Tool, Wall } from '../../blueprint/types';
 import { uid } from '../../lib/store';
+import { useTheme } from '../../lib/theme';
+import { reducedMotion } from '../../lib/motion';
+import Crosshair from '../reactbits/Crosshair';
 
 export type Selection =
   | { kind: 'wall'; id: string }
@@ -41,20 +46,18 @@ type LayerState = {
 
 type PlanCanvasProps = {
   floor: Floor;
+  /** Floors below the active one, drawn as a faint silhouette for orientation. */
+  underlays?: Floor[];
   tool: Tool;
   selected: Selection;
   layers: LayerState;
   activeProduct: Product | null;
-  background: { src: string; width: number; height: number } | null;
-  calibrationPoints: Pt[];
-  calibrationActive: boolean;
   /** A marquee can highlight several objects while one stays selected. */
   highlight?: string[];
   onSelect: (selection: Selection) => void;
   onHighlight: (ids: string[]) => void;
   onChange: (updater: (floor: Floor) => Floor) => void;
   onStatus: (message: string, tone?: 'ok' | 'error' | 'info') => void;
-  onCalibrationPick: (p: Pt) => void;
   onRequestTool?: (tool: Tool) => void;
 };
 
@@ -85,17 +88,30 @@ function roomForPoint(floor: Floor, p: Pt): Room | null {
 }
 
 /** Snap to an existing wall endpoint so runs join instead of doubling up. */
-function snapEndpoint(floor: Floor, p: Pt, tolerance = 320): Pt {
-  let best: { p: Pt; distance: number } | null = null;
+type SnapHit = { point: Pt; kind: 'end' | 'mid' };
+
+function nearestSnap(floor: Floor, p: Pt, tolerance = 320): SnapHit | null {
+  let best: { point: Pt; kind: SnapHit['kind']; distance: number } | null = null;
   for (const wall of floor.walls) {
-    for (const endpoint of [wall.a, wall.b]) {
-      const distance = dist(p, endpoint);
-      if (distance <= tolerance && (!best || distance < best.distance)) {
-        best = { p: endpoint, distance };
+    const candidates: Array<{ point: Pt; kind: SnapHit['kind'] }> = [
+      { point: wall.a, kind: 'end' },
+      { point: wall.b, kind: 'end' },
+      { point: { x: (wall.a.x + wall.b.x) / 2, y: (wall.a.y + wall.b.y) / 2 }, kind: 'mid' },
+    ];
+    for (const candidate of candidates) {
+      const distance = dist(p, candidate.point);
+      // Endpoints win ties; they are the more useful join target.
+      const bias = candidate.kind === 'end' ? 0 : 24;
+      if (distance + bias <= tolerance && (!best || distance + bias < best.distance)) {
+        best = { ...candidate, distance: distance + bias };
       }
     }
   }
-  return best ? best.p : p;
+  return best ? { point: best.point, kind: best.kind } : null;
+}
+
+function snapEndpoint(floor: Floor, p: Pt, tolerance = 320): Pt {
+  return nearestSnap(floor, p, tolerance)?.point ?? p;
 }
 
 const samePoint = (a: Pt, b: Pt) => Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1;
@@ -108,21 +124,10 @@ function sameWall(a: Wall, b: Wall): boolean {
 }
 
 function segmentsForWall(floor: Floor, wall: Wall): Array<[Pt, Pt]> {
-  const openings = floor.openings
-    .filter((opening) => opening.wallId === wall.id)
-    .sort((a, b) => a.offset - b.offset);
-  const length = wallLength(wall);
-  const out: Array<[Pt, Pt]> = [];
-  let cursor = 0;
-  for (const opening of openings) {
-    const start = Math.max(0, opening.offset - opening.width / 2);
-    const end = Math.min(length, opening.offset + opening.width / 2);
-    if (start > cursor + 1) out.push([pointOnWall(wall, cursor), pointOnWall(wall, start)]);
-    cursor = Math.max(cursor, end);
-  }
-  if (cursor < length - 1) out.push([pointOnWall(wall, cursor), pointOnWall(wall, length)]);
-  if (out.length === 0 && length > 0) out.push([wall.a, wall.b]);
-  return out;
+  return wallSegmentsFor(floor, wall).map(([from, to]) => [
+    pointOnWall(wall, from),
+    pointOnWall(wall, to),
+  ]);
 }
 
 function outwardNormal(wall: Wall, floor: Floor): Pt {
@@ -303,21 +308,19 @@ function StairSymbol({ points }: { points: Pt[] }) {
 
 export function PlanCanvas({
   floor,
+  underlays = [],
   tool,
   selected,
   layers,
   activeProduct,
-  background,
-  calibrationPoints,
-  calibrationActive,
   highlight = [],
   onSelect,
   onHighlight,
   onChange,
   onStatus,
-  onCalibrationPick,
   onRequestTool,
 }: PlanCanvasProps) {
+  const theme = useTheme();
   const svgRef = useRef<SVGSVGElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 900, h: 620 });
@@ -565,10 +568,6 @@ export function PlanCanvas({
       event.preventDefault();
       setDrag({ kind: 'pan', startClient: { x: event.clientX, y: event.clientY }, startCenter: center });
       (event.currentTarget as Element).setPointerCapture(event.pointerId);
-      return;
-    }
-    if (calibrationActive) {
-      onCalibrationPick(snapPt(toWorld(event)));
       return;
     }
     const p = snapEndpoint(floor, snapPt(toWorld(event)));
@@ -910,6 +909,11 @@ export function PlanCanvas({
 
   const est = useMemo(() => estimate(floor, 2800), [floor]);
 
+  const hoverSnap =
+    hover && (tool === 'wall' || tool === 'room' || tool === 'door' || tool === 'window')
+      ? nearestSnap(floor, hover)
+      : null;
+
   const dragCheck =
     drag?.kind === 'furniture' ? validateFurniture(floor, drag.preview, drag.id) : null;
 
@@ -942,16 +946,82 @@ export function PlanCanvas({
           <rect x={view.x} y={view.y} width={view.w} height={view.h} fill={`url(#${zip}-grid)`} />
         ) : null}
 
-        {background ? (
-          <image
-            href={background.src}
-            x={0}
-            y={0}
-            width={background.width}
-            height={background.height}
-            opacity={0.28}
-            preserveAspectRatio="none"
-          />
+
+        {underlays.length ? (
+          <g className="plan-underlay" style={{ pointerEvents: 'none' }} aria-hidden="true">
+            {underlays.map((lower, index) => {
+              const fade = 0.16 - index * 0.03;
+              return (
+                <g key={lower.id}>
+                  {lower.rooms.map((room) => (
+                    <polygon
+                      key={room.id}
+                      points={room.points.map((p) => `${p.x},${p.y}`).join(' ')}
+                      fill="none"
+                      stroke="var(--ink)"
+                      strokeWidth={14}
+                      strokeDasharray="70 46"
+                      opacity={Math.max(0.06, fade)}
+                    />
+                  ))}
+                  {lower.walls.map((wall) => (
+                    <line
+                      key={wall.id}
+                      x1={wall.a.x}
+                      y1={wall.a.y}
+                      x2={wall.b.x}
+                      y2={wall.b.y}
+                      stroke="var(--ink)"
+                      strokeWidth={wall.thickness}
+                      opacity={Math.max(0.04, fade * 0.55)}
+                    />
+                  ))}
+                </g>
+              );
+            })}
+            <text
+              x={underlays[underlays.length - 1].rooms[0]?.points[0]?.x ?? 0}
+              y={(underlays[underlays.length - 1].rooms[0]?.points[0]?.y ?? 0) - 260}
+              fontSize={260}
+              fill="var(--ink-38)"
+              className="mono"
+              style={{ letterSpacing: '0.08em' }}
+            >
+              {underlays[underlays.length - 1].name.toUpperCase()} · BELOW
+            </text>
+          </g>
+        ) : null}
+
+        {hoverSnap ? (
+          <g style={{ pointerEvents: 'none' }} aria-hidden="true">
+            <circle
+              cx={hoverSnap.point.x}
+              cy={hoverSnap.point.y}
+              r={120}
+              fill="none"
+              stroke="var(--ink)"
+              strokeWidth={16}
+              opacity={0.85}
+            />
+            <rect
+              x={hoverSnap.point.x - 55}
+              y={hoverSnap.point.y - 55}
+              width={110}
+              height={110}
+              fill={hoverSnap.kind === 'end' ? 'var(--ink)' : 'var(--paper)'}
+              stroke="var(--ink)"
+              strokeWidth={14}
+            />
+            <text
+              x={hoverSnap.point.x + 160}
+              y={hoverSnap.point.y - 120}
+              fontSize={190}
+              className="mono"
+              fill="var(--ink-55)"
+            >
+              {hoverSnap.kind === 'end' ? 'END' : 'MID'}
+            </text>
+          </g>
         ) : null}
 
         {layers.rooms
@@ -1035,7 +1105,7 @@ export function PlanCanvas({
           : null}
 
         {layers.walls
-          ? floor.walls.map((wall) => {
+          ? visibleWalls(floor).map((wall) => {
               const shown =
                 drag?.kind === 'wall' && drag.id === wall.id
                   ? { ...wall, ...drag.preview }
@@ -1256,26 +1326,6 @@ export function PlanCanvas({
           />
         ) : null}
 
-        {calibrationPoints.map((p, i) => (
-          <g key={i} style={{ pointerEvents: 'none' }}>
-            <circle cx={p.x} cy={p.y} r={90} fill="var(--paper, #fff)" stroke="var(--ink)" strokeWidth={20} />
-            <text x={p.x} y={p.y + 30} textAnchor="middle" fontSize={small} fill="var(--ink)">
-              {i + 1}
-            </text>
-          </g>
-        ))}
-        {calibrationPoints.length === 2 ? (
-          <line
-            x1={calibrationPoints[0].x}
-            y1={calibrationPoints[0].y}
-            x2={calibrationPoints[1].x}
-            y2={calibrationPoints[1].y}
-            stroke="var(--ink)"
-            strokeWidth={18}
-            strokeDasharray="60 40"
-            style={{ pointerEvents: 'none' }}
-          />
-        ) : null}
       </svg>
 
       <div className="plan-canvas__hud mono">
@@ -1292,7 +1342,7 @@ export function PlanCanvas({
         <span>{est.floorArea.toFixed(2)} m² · {floor.rooms.length} rooms · {floor.furniture.length} pieces</span>
       </div>
 
-      {floor.rooms.length === 0 && floor.walls.length === 0 && !calibrationActive ? (
+      {floor.rooms.length === 0 && floor.walls.length === 0 ? (
         <div className="plan-empty">
           <p className="mono plan-empty__eyebrow">Blank sheet</p>
           <h2>Start with a room, or trace the walls.</h2>
@@ -1328,6 +1378,23 @@ export function PlanCanvas({
           Fit
         </button>
       </div>
+
+      {!reducedMotion() ? (
+        <Crosshair
+          containerRef={wrapRef}
+          color={theme === 'dark' ? '#f1f0ec' : '#1a1917'}
+          thickness={1}
+          gap={26}
+          opacity={0.35}
+          fade={0.55}
+          smoothing={0.35}
+          showCoordinates={false}
+          targetEffect="lock"
+          targetSelector="button, [data-crosshair-target]"
+          clickPulse
+          blendMode="normal"
+        />
+      ) : null}
     </div>
   );
 }

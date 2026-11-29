@@ -15,10 +15,7 @@ export function ThemeToggle({ className = '', showLabel = false }: ThemeTogglePr
       className={`theme-toggle ${className}`.trim()}
       aria-label={`Switch to ${next} mode`}
       title={`Switch to ${next} mode`}
-      onClick={(event) => {
-        const rect = event.currentTarget.getBoundingClientRect();
-        toggleTheme({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
-      }}
+      onClick={() => toggleTheme()}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true" className="theme-toggle__icon">
         {theme === 'dark' ? (

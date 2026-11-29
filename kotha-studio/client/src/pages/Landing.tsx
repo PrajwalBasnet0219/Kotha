@@ -4,6 +4,7 @@ import { Footer } from '../components/layout/Footer';
 import { Hero } from '../components/hero/Hero';
 import { BlueprintFold } from '../components/landing/BlueprintFold';
 import { RoomBuild } from '../components/landing/RoomBuild';
+import { Showcase } from '../components/landing/Showcase';
 import { Collection } from '../components/landing/Collection';
 import { Studio } from '../components/landing/Studio';
 import { Handover } from '../components/landing/Handover';
@@ -77,6 +78,7 @@ export function Landing() {
         <RegisterStrip />
         <BlueprintFold />
         <RoomBuild />
+        <Showcase />
         <Collection />
         <Studio />
         <Handover />

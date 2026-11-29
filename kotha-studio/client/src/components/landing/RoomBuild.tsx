@@ -61,14 +61,14 @@ export function RoomBuild() {
 
     const mm = gsap.matchMedia();
 
-    const attach = (pinned: boolean) => {
+    const attach = () => {
       const trigger = ScrollTrigger.create({
         trigger: section,
-        start: pinned ? 'top top' : 'top 72%',
-        end: pinned ? '+=185%' : 'bottom 35%',
-        pin: pinned,
+        start: 'top 72%',
+        end: 'bottom 30%',
+        pin: false,
         scrub: true,
-        anticipatePin: 1,
+        
         invalidateOnRefresh: true,
         onUpdate: (self) => paint(self.progress),
         onRefresh: (self) => paint(self.progress),
@@ -76,8 +76,8 @@ export function RoomBuild() {
       return () => trigger.kill();
     };
 
-    mm.add('(min-width: 900px)', () => attach(true));
-    mm.add('(max-width: 899px)', () => attach(false));
+    mm.add('(min-width: 900px)', () => attach());
+    mm.add('(max-width: 899px)', () => attach());
 
     return () => mm.revert();
   }, []);

@@ -428,7 +428,7 @@
 }
 
 .piece:hover {
-  background: #f7f6f2;
+  background: var(--paper-2);
 }
 
 .piece__plate {
@@ -1169,5 +1169,61 @@
   .scroll-cue__dot,
   .cursor {
     animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- showcase */
+
+.showcase {
+  position: relative;
+  padding: clamp(84px, 11vw, 168px) var(--gutter);
+  border-top: 1px solid var(--hair);
+  background: var(--paper-2);
+}
+
+.showcase__inner {
+  max-width: var(--max);
+  margin: 0 auto;
+}
+
+.showcase__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr);
+  gap: clamp(30px, 6vw, 90px);
+  align-items: end;
+  margin-bottom: 48px;
+}
+
+.showcase__note {
+  max-width: 46ch;
+  padding-left: 14px;
+  border-left: 1px solid var(--hair);
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--ink-55);
+}
+
+.showcase__stage {
+  position: relative;
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+  overflow: hidden;
+}
+
+.showcase__carousel {
+  width: 100%;
+}
+
+.showcase__hint {
+  margin-top: 18px;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-38);
+}
+
+@media (max-width: 900px) {
+  .showcase__head {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

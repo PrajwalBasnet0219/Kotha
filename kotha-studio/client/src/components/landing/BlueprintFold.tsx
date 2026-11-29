@@ -42,15 +42,15 @@ export function BlueprintFold() {
 
     const mm = gsap.matchMedia();
 
-    const build = (pinned: boolean) => {
+    const build = () => {
       const timeline = gsap.timeline({
         scrollTrigger: {
           trigger: section,
-          start: pinned ? 'top top' : 'top 78%',
-          end: pinned ? '+=165%' : 'bottom 45%',
-          pin: pinned,
+          start: 'top 78%',
+          end: 'bottom 30%',
+          pin: false,
           scrub: 0.7,
-          anticipatePin: 1,
+          
           invalidateOnRefresh: true,
         },
       });
@@ -68,8 +68,8 @@ export function BlueprintFold() {
       };
     };
 
-    mm.add('(min-width: 900px)', () => build(true));
-    mm.add('(max-width: 899px)', () => build(false));
+    mm.add('(min-width: 900px)', () => build());
+    mm.add('(max-width: 899px)', () => build());
 
     const refresh = () => ScrollTrigger.refresh();
     document.fonts?.ready.then(refresh).catch(() => undefined);

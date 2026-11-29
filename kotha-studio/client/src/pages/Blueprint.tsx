@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { useDb } from '../lib/store';
@@ -94,15 +94,10 @@ export function Blueprint() {
   });
   const [layersOpen, setLayersOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [toolWheelOpen, setToolWheelOpen] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const [productQuery, setProductQuery] = useState('');
   const [activeProductId, setActiveProductId] = useState<string | null>(null);
-  const [background, setBackground] = useState<{ src: string; width: number; height: number } | null>(null);
-  const [calibration, setCalibration] = useState<{ active: boolean; points: Array<{ x: number; y: number }>; real: string }>({
-    active: false,
-    points: [],
-    real: '',
-  });
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const notify = (message: string, tone: StatusTone = 'info') => {
     setStatus({ message, tone, id: Date.now() });
@@ -117,7 +112,6 @@ export function Blueprint() {
   useEffect(() => {
     setSelected(null);
     setHighlight([]);
-    setCalibration({ active: false, points: [], real: '' });
   }, [activeFloorId]);
 
   useEffect(() => {
@@ -141,6 +135,10 @@ export function Blueprint() {
         return;
       }
       if (key === 'escape') {
+        if (summaryOpen) {
+          setSummaryOpen(false);
+          return;
+        }
         setSelected(null);
         setTool('select');
         return;
@@ -325,55 +323,6 @@ export function Blueprint() {
     notify(`${opening.kind === 'door' ? 'Door' : 'Window'} slid to ${Math.round(offset)} mm.`, 'ok');
   };
 
-  const uploadPlan = (file: File) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const src = String(reader.result);
-      const image = new Image();
-      image.onload = () => {
-        const width = 8000;
-        const height = (image.naturalHeight / image.naturalWidth) * width;
-        setBackground({ src, width, height });
-        setCalibration({ active: true, points: [], real: '' });
-        notify('Plan photo dropped. Pick two points to calibrate the real distance.', 'info');
-      };
-      image.src = src;
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const onCalibrationPick = (point: { x: number; y: number }) => {
-    setCalibration((current) => {
-      const points = current.points.length >= 2 ? [point] : [...current.points, point];
-      return { ...current, points };
-    });
-  };
-
-  const applyCalibration = () => {
-    if (calibration.points.length !== 2 || !background) return;
-    const real = Number(calibration.real);
-    if (!real || real <= 0) {
-      notify('Enter the real distance between the two points.', 'error');
-      return;
-    }
-    const measured = Math.hypot(
-      calibration.points[0].x - calibration.points[1].x,
-      calibration.points[0].y - calibration.points[1].y,
-    );
-    if (measured < 1) {
-      notify('Pick two points further apart.', 'error');
-      return;
-    }
-    const factor = real / measured;
-    setBackground({ ...background, width: background.width * factor, height: background.height * factor });
-    setCalibration({ active: false, points: [], real: '' });
-    notify(`Scale set: ${Math.round(real)} mm across ${Math.round(measured)} mm on the sheet.`, 'ok');
-  };
-
-  const resetCalibration = () => {
-    setCalibration({ active: false, points: [], real: '' });
-    setBackground(null);
-  };
 
   const projectFloorName = floor.name;
 
@@ -449,6 +398,10 @@ export function Blueprint() {
             ) : null}
           </div>
 
+          <button type="button" className="bp-btn mono" onClick={() => setSummaryOpen(true)}>
+            Materials
+          </button>
+
           <button
             type="button"
             className="bp-btn bp-btn--solid mono"
@@ -498,34 +451,17 @@ export function Blueprint() {
 
       <div className="bp-body">
         <aside className="bp-rail">
-          <p className="mono bp-rail__title">Tools</p>
-          <div className="bp-tools">
-            {TOOLS.map((entry, index) => (
-              <Fragment key={entry.id}>
-                {index === 0 || TOOLS[index - 1].group !== entry.group ? (
-                  <p className="bp-tools__group mono">{entry.group}</p>
-                ) : null}
-                <button
-                  type="button"
-                  className={`bp-tool ${tool === entry.id || (entry.id === 'dimension' && layers.dimensions) ? 'is-active' : ''}`}
-                  onClick={() => {
-                    if (entry.id === 'dimension') {
-                      setLayers((current) => ({ ...current, dimensions: !current.dimensions }));
-                    } else {
-                      setTool(entry.id);
-                    }
-                  }}
-                  title={`${entry.label} (${entry.key})`}
-                >
-                  <svg className="bp-tool__glyph" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d={entry.icon} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  <span className="bp-tool__label">{entry.label}</span>
-                  <span className="bp-tool__key mono">{entry.key}</span>
-                </button>
-              </Fragment>
-            ))}
-          </div>
+          <button
+            type="button"
+            className={`bp-rail__tool-btn ${toolWheelOpen ? 'is-active' : ''}`}
+            onClick={() => setToolWheelOpen((v) => !v)}
+          >
+            <span className="bp-rail__tool-icon" aria-hidden="true">✣</span>
+            <span>
+              <strong>Tools</strong>
+              <small className="mono">{TOOLS.find((entry) => entry.id === tool)?.label ?? 'Select'} · grouped</small>
+            </span>
+          </button>
 
           <div className="bp-rail__block">
             <div className="bp-rail__head">
@@ -623,11 +559,6 @@ export function Blueprint() {
                           : 'Choose a piece in the catalogue'
                         : 'Dimension · toggle wall dimensions'}
             </span>
-            {calibration.active ? (
-              <span className="bp-calib mono">
-                Calibrate · click two points ({calibration.points.length}/2)
-              </span>
-            ) : null}
             <details className="bp-help">
               <summary className="mono" aria-label="Keyboard shortcuts">?</summary>
               <div className="bp-help__panel">
@@ -650,19 +581,16 @@ export function Blueprint() {
           {viewMode === '2d' ? (
             <PlanCanvas
               floor={floor}
+              underlays={doc.floors.slice(0, Math.max(0, doc.floors.findIndex((entry) => entry.id === floor.id)))}
               tool={tool}
               selected={selected}
               layers={layers}
               activeProduct={activeProduct}
-              background={background}
-              calibrationPoints={calibration.points}
-              calibrationActive={calibration.active}
               highlight={highlight}
               onSelect={setSelected}
               onHighlight={setHighlight}
               onChange={updateFloor}
               onStatus={notify}
-              onCalibrationPick={onCalibrationPick}
               onRequestTool={setTool}
             />
           ) : (
@@ -750,26 +678,6 @@ export function Blueprint() {
         </main>
 
         <aside className="bp-side">
-          <section className="bp-summary" aria-label="Material estimate">
-            <div className="bp-summary__head">
-              <p className="mono">Material estimate</p>
-              <span className="bp-summary__badge mono">not a quote</span>
-            </div>
-            <p className="bp-summary__floor">{floor.name}</p>
-            <ul className="bp-summary__list">
-              {rows.map(([label, value]) => (
-                <li key={label}>
-                  <span>{label}</span>
-                  <strong>{value}</strong>
-                </li>
-              ))}
-            </ul>
-            <p className="bp-summary__total mono">
-              {doc.floors.length} floor{doc.floors.length === 1 ? '' : 's'} ·{' '}
-              {doc.floors.reduce((sum, entry) => sum + estimate(entry, doc.wallHeight).floorArea, 0).toFixed(2)} m² total
-            </p>
-          </section>
-
           <section className="bp-inspector">
             <div className="bp-inspector__head">
               <p className="mono">{selected ? 'Selection' : 'Project'}</p>
@@ -815,51 +723,6 @@ export function Blueprint() {
                 </label>
 
                 <div className="bp-form__block">
-                  <p className="mono bp-form__label">Trace a photo</p>
-                  <input
-                    ref={fileRef}
-                    type="file"
-                    accept="image/*"
-                    hidden
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      if (file) uploadPlan(file);
-                      event.target.value = '';
-                    }}
-                  />
-                  <button type="button" className="bp-btn bp-btn--wide" onClick={() => fileRef.current?.click()}>
-                    Upload plan photo
-                  </button>
-                  {background ? (
-                    <>
-                      <button
-                        type="button"
-                        className="bp-btn bp-btn--wide"
-                        onClick={() => setCalibration({ active: true, points: [], real: '' })}
-                      >
-                        {calibration.active ? `Pick points (${calibration.points.length}/2)` : 'Recalibrate scale'}
-                      </button>
-                      {calibration.points.length === 2 ? (
-                        <div className="bp-calib__apply">
-                          <input
-                            type="number"
-                            placeholder="Real mm"
-                            value={calibration.real}
-                            onChange={(event) => setCalibration((current) => ({ ...current, real: event.target.value }))}
-                          />
-                          <button type="button" className="bp-btn bp-btn--solid" onClick={applyCalibration}>
-                            Apply
-                          </button>
-                        </div>
-                      ) : null}
-                      <button type="button" className="bp-mini" onClick={resetCalibration}>
-                        Remove photo
-                      </button>
-                    </>
-                  ) : null}
-                </div>
-
-                <div className="bp-form__block">
                   <p className="mono bp-form__label">Finishes</p>
                   <ColorChoice
                     label="Wall colour"
@@ -900,6 +763,88 @@ export function Blueprint() {
           </section>
         </aside>
       </div>
+
+      {toolWheelOpen ? (
+        <div className="bp-toolwheel" role="dialog" aria-label="Tool wheel">
+          <button
+            type="button"
+            className="bp-toolwheel__close mono"
+            onClick={() => setToolWheelOpen(false)}
+          >
+            Done
+          </button>
+          <p className="mono bp-toolwheel__title">Choose a tool</p>
+          <div className="bp-toolmenu">
+            {TOOLS.map((entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                className={`bp-toolmenu__item ${tool === entry.id ? 'is-active' : ''}`}
+                onClick={() => {
+                  if (entry.id === 'dimension') {
+                    setLayers((current) => ({ ...current, dimensions: !current.dimensions }));
+                  } else {
+                    setTool(entry.id);
+                  }
+                  setToolWheelOpen(false);
+                }}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d={entry.icon} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span>{entry.label}</span>
+                <small className="mono">{entry.group} · {entry.key}</small>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {summaryOpen ? (
+        <div className="bp-modal" role="dialog" aria-modal="true" aria-labelledby="bp-summary-title">
+          <button
+            type="button"
+            className="bp-modal__scrim"
+            aria-label="Close material estimate"
+            onClick={() => setSummaryOpen(false)}
+          />
+          <div className="bp-modal__panel">
+            <header className="bp-modal__head">
+              <div>
+                <p className="mono bp-modal__eyebrow">Estimate · not a quote</p>
+                <h2 id="bp-summary-title">Construction materials</h2>
+                <p className="mono bp-modal__floor">
+                  {floor.name} · {doc.floors.length} floor{doc.floors.length === 1 ? '' : 's'}
+                </p>
+              </div>
+              <button type="button" className="bp-modal__close mono" onClick={() => setSummaryOpen(false)}>
+                Close
+              </button>
+            </header>
+            <div className="bp-modal__body">
+              <ul className="bp-summary__list">
+                {rows.map(([label, value]) => (
+                  <li key={label}>
+                    <span>{label}</span>
+                    <strong>{value}</strong>
+                  </li>
+                ))}
+              </ul>
+              <p className="bp-summary__total mono">
+                {doc.floors.length} floor{doc.floors.length === 1 ? '' : 's'} ·{' '}
+                {doc.floors
+                  .reduce((sum, entry) => sum + estimate(entry, doc.wallHeight).floorArea, 0)
+                  .toFixed(2)}{' '}
+                m² total
+              </p>
+              <p className="bp-note mono">
+                Quantities are estimated from the walls, floors and openings on the active floor. Use the
+                floor switcher to check another floor.
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {status ? (
         <div className={`bp-toast bp-toast--${status.tone}`} role="status" key={status.id}>

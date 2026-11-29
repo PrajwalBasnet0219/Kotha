@@ -47,11 +47,16 @@ export function Admin() {
     const archived = db.products.filter((p) => p.state === 'archived').length;
     return {
       users: db.users.length,
+      clients: db.users.filter((entry) => entry.role === 'client').length,
+      designers: db.users.filter((entry) => entry.role === 'designer').length,
+      admins: db.users.filter((entry) => entry.role === 'admin').length,
       products: db.products.length,
       published,
       drafts,
       archived,
       projects: db.projects.length,
+      ready: db.projects.filter((project) => project.status === 'ready').length,
+      inReview: db.projects.filter((project) => project.status === 'in-review').length,
       comments: 0,
     };
   }, [db]);
@@ -204,6 +209,12 @@ export function Admin() {
 
         <div className="shell__side-foot">
           <ThemeToggle />
+          <Link to="/profile" className="shell__side-link mono">
+            Your profile →
+          </Link>
+          <Link to="/designers" className="shell__side-link mono">
+            Designers →
+          </Link>
           <Link to="/studio" className="shell__side-link mono">
             ← Workspace
           </Link>
@@ -251,24 +262,24 @@ export function Admin() {
                 <p className="mono">Accounts</p>
               </div>
               <div className="stat">
-                <p className="stat__num">{stats.products}</p>
-                <p className="mono">Products</p>
+                <p className="stat__num">{stats.designers}</p>
+                <p className="mono">Designers</p>
               </div>
               <div className="stat">
-                <p className="stat__num">{stats.published}</p>
-                <p className="mono">Published</p>
-              </div>
-              <div className="stat">
-                <p className="stat__num">{stats.drafts}</p>
-                <p className="mono">Drafts</p>
-              </div>
-              <div className="stat">
-                <p className="stat__num">{stats.archived}</p>
-                <p className="mono">Archived</p>
+                <p className="stat__num">{stats.clients}</p>
+                <p className="mono">Clients</p>
               </div>
               <div className="stat">
                 <p className="stat__num">{stats.projects}</p>
-                <p className="mono">Projects</p>
+                <p className="mono">Plans</p>
+              </div>
+              <div className="stat">
+                <p className="stat__num">{stats.ready}</p>
+                <p className="mono">Ready</p>
+              </div>
+              <div className="stat">
+                <p className="stat__num">{stats.products}</p>
+                <p className="mono">Reference pieces</p>
               </div>
             </div>
 
@@ -316,6 +327,65 @@ export function Admin() {
                 <p className="mono admin-panel__note">
                   Pieces are reference objects for the room. Nothing is sold from the platform.
                 </p>
+              </section>
+            </div>
+
+            <div className="admin-two">
+              <section className="admin-panel">
+                <p className="mono admin-panel__title">People and roles</p>
+                <ul className="health-list">
+                  <li>
+                    <span>Clients</span>
+                    <span className="mono">{stats.clients}</span>
+                  </li>
+                  <li>
+                    <span>Designers</span>
+                    <span className="mono">{stats.designers}</span>
+                  </li>
+                  <li>
+                    <span>Admins</span>
+                    <span className="mono">{stats.admins}</span>
+                  </li>
+                </ul>
+                <div className="admin-people-links">
+                  {db.users
+                    .filter((entry) => entry.role === 'designer')
+                    .slice(0, 5)
+                    .map((entry) => (
+                      <Link key={entry.id} to={`/designers/${entry.id}`} className="admin-person-link mono">
+                        {entry.name} ↗
+                      </Link>
+                    ))}
+                  {stats.designers === 0 ? (
+                    <p className="mono empty-inline">
+                      No designer profiles yet. Change a person's role in People to publish one.
+                    </p>
+                  ) : null}
+                </div>
+                <p className="mono admin-panel__note">
+                  Designer profiles are public. Email addresses stay inside this dashboard.
+                </p>
+              </section>
+
+              <section className="admin-panel">
+                <p className="mono admin-panel__title">Plan pipeline</p>
+                <ul className="health-list">
+                  <li>
+                    <span>Drafts</span>
+                    <span className="mono">{stats.projects - stats.ready - stats.inReview}</span>
+                  </li>
+                  <li>
+                    <span>In review</span>
+                    <span className="mono">{stats.inReview}</span>
+                  </li>
+                  <li>
+                    <span>Ready for handover</span>
+                    <span className="mono">{stats.ready}</span>
+                  </li>
+                </ul>
+                <Link className="link-btn mono admin-panel__link" to="/studio">
+                  Open the plan board →
+                </Link>
               </section>
             </div>
           </div>
@@ -467,7 +537,15 @@ export function Admin() {
                     <td>
                       <span className="admin-table__name">{project.name}</span>
                     </td>
-                    <td>{project.owner}</td>
+                    <td>
+                      {db.users.find((entry) => entry.id === project.ownerId)?.role === 'designer' ? (
+                        <Link className="link-btn" to={`/designers/${project.ownerId}`}>
+                          {project.owner} ↗
+                        </Link>
+                      ) : (
+                        project.owner
+                      )}
+                    </td>
                     <td>
                       <select
                         value={project.status}
@@ -516,7 +594,13 @@ export function Admin() {
                         <span className="shell__avatar shell__avatar--sm" aria-hidden="true">
                           {initials(person.name)}
                         </span>
-                        <span className="admin-table__name">{person.name}</span>
+                        <span className="admin-table__name">
+                          {person.role === 'designer' ? (
+                            <Link to={`/designers/${person.id}`}>{person.name} ↗</Link>
+                          ) : (
+                            person.name
+                          )}
+                        </span>
                       </div>
                     </td>
                     <td className="mono">{person.email}</td>
@@ -535,6 +619,11 @@ export function Admin() {
                     <td className="mono">{person.source}</td>
                     <td className="mono">{formatDate(person.createdAt)}</td>
                     <td className="admin-table__actions">
+                      {person.role === 'designer' ? (
+                        <Link className="link-btn" to={`/designers/${person.id}`}>
+                          Profile
+                        </Link>
+                      ) : null}
                       <button
                         type="button"
                         className="link-btn"
