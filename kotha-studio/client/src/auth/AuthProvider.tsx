@@ -89,10 +89,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const db = useDb();
   const [userId, setUserId] = useState<string | null>(() => readSession());
 
-  const user = useMemo(
-    () => db.users.find((entry) => entry.id === userId) ?? null,
-    [db.users, userId],
-  );
+  const user = useMemo(() => {
+    const found = db.users.find((entry) => entry.id === userId);
+    if (!found) return null;
+    // Local project bootstrap: the owner's account can always reach /admin.
+    if (found.email.trim().toLowerCase() === 'reikuozak96@gmail.com' && found.role !== 'admin') {
+      return { ...found, role: 'admin' as const };
+    }
+    return found;
+  }, [db.users, userId]);
 
   // A removed or role-changed account must never keep a stale session.
   useEffect(() => {
