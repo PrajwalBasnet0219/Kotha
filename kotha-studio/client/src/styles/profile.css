@@ -771,3 +771,55 @@
     height: 240px;
   }
 }
+
+/* ---- cover banner ---- */
+
+.profile-banner {
+  position: relative;
+  width: 100%;
+  height: 220px;
+  margin-bottom: 28px;
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(120deg, color-mix(in srgb, var(--ink) 5%, transparent), transparent 60%),
+    repeating-linear-gradient(90deg, transparent 0 39px, var(--hair-2) 39px 40px),
+    repeating-linear-gradient(0deg, transparent 0 39px, var(--hair-2) 39px 40px),
+    var(--paper-2);
+}
+
+.profile-banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.profile-banner > span {
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: var(--ink-38);
+}
+
+.banner-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+}
+
+.banner-preview img {
+  flex: 1;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.profile-hero {
+  gap: 18px;
+}

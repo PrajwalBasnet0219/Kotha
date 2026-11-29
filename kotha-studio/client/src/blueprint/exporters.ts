@@ -50,7 +50,7 @@ export function planSvg(doc: BlueprintDoc, floor: Floor): string {
   for (const room of floor.rooms) {
     const c = polygonCentroid(room.points);
     const area = Math.abs(polygonArea(room.points)) / 1_000_000;
-    parts.push(`<polygon points="${room.points.map((p) => `${p.x},${p.y}`).join(' ')}" fill="${room.kind === 'stair' ? '#b9b2a3' : (floor.floorColor ?? '#d9d4c9')}" fill-opacity="0.45" stroke="none"/>`);
+    parts.push(`<polygon points="${room.points.map((p) => `${p.x},${p.y}`).join(' ')}" fill="${room.kind === 'stair' ? '#b9b2a3' : (room.floorColor ?? floor.floorColor ?? '#d9d4c9')}" fill-opacity="0.45" stroke="none"/>`);
     parts.push(`<text x="${c.x}" y="${c.y - 80}" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="180" font-weight="bold" fill="#111111">${escapeXml(room.name)}</text>`);
     parts.push(`<text x="${c.x}" y="${c.y + 160}" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="130" fill="#555555">${area.toFixed(2)} m²</text>`);
   }

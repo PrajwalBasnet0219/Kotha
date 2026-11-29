@@ -6,6 +6,8 @@ import { useBlueprint } from '../blueprint/useBlueprint';
 import { PlanCanvas, type Selection } from '../components/blueprint/PlanCanvas';
 import { Scene3D } from '../components/blueprint/Scene3D';
 import {
+  DEFAULT_FLOOR_COLOR,
+  DEFAULT_WALL_COLOR,
   FLOOR_SWATCHES,
   MIN_WALL,
   WALL_SWATCHES,
@@ -19,7 +21,7 @@ import {
   wallLength,
 } from '../blueprint/geometry';
 import { download, materialCsv, planSvg, printPlan, summaryRows } from '../blueprint/exporters';
-import type { FurnitureItem, Opening, Room, Tool, Wall } from '../blueprint/types';
+import type { Floor, FurnitureItem, Opening, Room, Tool, Wall } from '../blueprint/types';
 import '../styles/blueprint.css';
 
 const TOOLS: Array<{ id: Tool; label: string; key: string; group: string; icon: string }> = [
@@ -606,7 +608,7 @@ export function Blueprint() {
                   </p>
                 </div>
               ) : (
-                <>
+                <div className="bp-scene">
                   <div className="bp-scene__orbit" role="group" aria-label="3D camera">
                     <button
                       type="button"
@@ -671,7 +673,7 @@ export function Blueprint() {
                   <p className="bp-scene__hint mono">
                     Orbit: drag · Zoom: wheel · Move furniture: drag · Select a door handle to edit it in the panel
                   </p>
-                </>
+                </div>
               )}
             </div>
           )}
@@ -701,7 +703,20 @@ export function Blueprint() {
             ) : selectedItem ? (
               <FurnitureInspector item={selectedItem} onPatch={(patch) => patchItem(selectedItem, patch)} onRotate={(delta) => rotateItem(selectedItem, delta)} onDelete={deleteSelected} />
             ) : selectedRoom ? (
-              <RoomInspector room={selectedRoom} onRename={(name) => updateFloor((current) => ({ ...current, rooms: current.rooms.map((room) => (room.id === selectedRoom.id ? { ...room, name } : room)) }))} onDelete={deleteSelected} />
+              <RoomInspector
+                room={selectedRoom}
+                floor={floor}
+                onPatch={(patch) =>
+                  updateFloor((current) => ({
+                    ...current,
+                    rooms: current.rooms.map((room) =>
+                      room.id === selectedRoom.id ? { ...room, ...patch } : room,
+                    ),
+                  }))
+                }
+                onRename={(name) => updateFloor((current) => ({ ...current, rooms: current.rooms.map((room) => (room.id === selectedRoom.id ? { ...room, name } : room)) }))}
+                onDelete={deleteSelected}
+              />
             ) : (
               <div className="bp-form">
                 <label className="bp-field">
@@ -866,6 +881,8 @@ function ColorChoice({
   swatches: string[];
   onChange: (value: string) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const [hex, setHex] = useState(value);
   return (
     <div className="bp-colour">
       <span className="mono">{label}</span>
@@ -881,11 +898,56 @@ function ColorChoice({
             onClick={() => onChange(swatch)}
           />
         ))}
-        <label className="bp-colour__custom" title="Choose a custom colour">
-          <input type="color" value={value} onChange={(event) => onChange(event.target.value)} />
+        <button
+          type="button"
+          className="bp-colour__custom"
+          title="Choose a custom colour"
+          aria-label={`Custom ${label}`}
+          onClick={() => {
+            setHex(value);
+            setOpen((current) => !current);
+          }}
+        >
           <span aria-hidden="true">＋</span>
-        </label>
+        </button>
       </div>
+      {open ? (
+        <div className="bp-colour__picker">
+          <label className="mono">
+            Hex
+            <input
+              value={hex}
+              onChange={(event) => {
+                const next = event.target.value;
+                setHex(next);
+                if (/^#[0-9a-f]{6}$/i.test(next)) onChange(next);
+              }}
+            />
+          </label>
+          <div className="bp-colour__picker-grid">
+            {[
+              '#f1ece1', '#d9d4c9', '#c9c2b4', '#a8a093', '#7c756a', '#4a463f', '#1a1917',
+              '#b9c6b4', '#9fb3a7', '#8ea2c4', '#c7a9a3', '#d7c49b', '#e2b6a0', '#a58fc0',
+            ].map((colour) => (
+              <button
+                key={colour}
+                type="button"
+                className={`bp-colour__chip ${value.toLowerCase() === colour.toLowerCase() ? 'is-active' : ''}`}
+                style={{ background: colour }}
+                title={colour}
+                aria-label={colour}
+                onClick={() => {
+                  setHex(colour);
+                  onChange(colour);
+                }}
+              />
+            ))}
+          </div>
+          <button type="button" className="bp-mini" onClick={() => setOpen(false)}>
+            Done
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -1068,10 +1130,14 @@ function FurnitureInspector({
 
 function RoomInspector({
   room,
+  floor,
+  onPatch,
   onRename,
   onDelete,
 }: {
   room: Room;
+  floor: Floor;
+  onPatch: (patch: Partial<Room>) => void;
   onRename: (name: string) => void;
   onDelete: () => void;
 }) {
@@ -1085,6 +1151,30 @@ function RoomInspector({
       <p className="mono bp-form__sub">
         {room.kind === 'stair' ? 'Stair void' : 'Floor area'} · perimeter {(polygonPerimeter(room.points) / 1000).toFixed(2)} m
       </p>
+
+      <div className="bp-form__block">
+        <p className="mono bp-form__label">This room's finishes</p>
+        <ColorChoice
+          label="Floor colour"
+          value={room.floorColor ?? floor.floorColor ?? DEFAULT_FLOOR_COLOR}
+          swatches={FLOOR_SWATCHES}
+          onChange={(floorColor) => onPatch({ floorColor })}
+        />
+        <ColorChoice
+          label="Wall colour"
+          value={room.wallColor ?? floor.wallColor ?? DEFAULT_WALL_COLOR}
+          swatches={WALL_SWATCHES}
+          onChange={(wallColor) => onPatch({ wallColor })}
+        />
+        <button
+          type="button"
+          className="bp-btn bp-btn--wide"
+          onClick={() => onPatch({ floorColor: undefined, wallColor: undefined })}
+        >
+          Use floor colours
+        </button>
+      </div>
+
       <button type="button" className="bp-btn bp-btn--wide bp-btn--danger" onClick={onDelete}>
         Remove room label
       </button>

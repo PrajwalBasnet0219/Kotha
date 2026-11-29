@@ -1038,7 +1038,11 @@ export function PlanCanvas({
                 <g key={room.id}>
                   <polygon
                     points={shownPoints.map((p) => `${p.x},${p.y}`).join(' ')}
-                    fill={room.kind === 'stair' ? `url(#${zip}-hatch)` : (floor.floorColor ?? 'var(--ink)')}
+                    fill={
+                      room.kind === 'stair'
+                        ? `url(#${zip}-hatch)`
+                        : (room.floorColor ?? floor.floorColor ?? 'var(--ink)')
+                    }
                     fillOpacity={room.kind === 'stair' ? 1 : isSelected ? 0.55 : isHighlighted ? 0.5 : 0.42}
                     stroke={isSelected || isHighlighted ? 'var(--ink)' : 'none'}
                     strokeWidth={isHighlighted ? 34 : 20}

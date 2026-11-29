@@ -193,7 +193,11 @@ function RoomFloor({ floor, colour, height, ghost = false }: { floor: Floor; col
             <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
               <shapeGeometry args={[shape]} />
               <meshStandardMaterial
-                color={room.kind === 'stair' ? '#b9b2a3' : (colour ?? '#d9d4c9')}
+                color={
+                  room.kind === 'stair'
+                    ? '#b9b2a3'
+                    : (room.floorColor ?? colour ?? '#d9d4c9')
+                }
                 roughness={0.97}
                 side={THREE.DoubleSide}
                 transparent={ghost}
