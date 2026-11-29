@@ -21,6 +21,7 @@ import {
   wallLength,
 } from '../blueprint/geometry';
 import { download, materialCsv, planSvg, printPlan, summaryRows } from '../blueprint/exporters';
+import { pushNotice } from '../lib/store';
 import type { Floor, FurnitureItem, Opening, Room, Tool, Wall } from '../blueprint/types';
 import '../styles/blueprint.css';
 
@@ -103,6 +104,7 @@ export function Blueprint() {
 
   const notify = (message: string, tone: StatusTone = 'info') => {
     setStatus({ message, tone, id: Date.now() });
+    pushNotice(message, tone);
   };
 
   useEffect(() => {

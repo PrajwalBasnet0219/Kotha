@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
-import { useDb, mutate, withActivity, uid, roleLabel, formatDate, formatNpr, resetDb } from '../lib/store';
+import { useDb, mutate, withActivity, uid, roleLabel, formatDate, formatNpr, resetDb, setListing } from '../lib/store';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { LikeButton } from '../components/ui/LikeButton';
 import { PublishButton } from '../components/publish/PublishButton';
+import { DistortionWave } from '../components/libraries/DistortionWave';
 import { MiniPlan } from '../components/landing/MiniPlan';
 
 export function Studio() {
@@ -15,6 +16,12 @@ export function Studio() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
   const [selected, setSelected] = useState<string | null>(null);
+  const [wavePlan, setWavePlan] = useState<string | null>(null);
+  const [listingPrice, setListingPrice] = useState('');
+
+  useEffect(() => {
+    setWavePlan(null);
+  }, [tab]);
 
   const projects = useMemo(() => {
     if (!user) return [];
@@ -175,7 +182,10 @@ export function Studio() {
                     <article
                       key={project.id}
                       className={`plan-card ${selected === project.id ? 'is-selected' : ''}`}
-                      onClick={() => setSelected(project.id)}
+                      onClick={() => {
+                        setSelected(project.id);
+                        setWavePlan(null);
+                      }}
                     >
                       <div className="plan-card__thumb">
                         <MiniPlan />
@@ -205,7 +215,23 @@ export function Studio() {
 
             <aside className="studio-detail">
               {selectedProject ? (
-                <div className="detail">
+                <DistortionWave
+                revealed={wavePlan === selectedProject.id}
+                type="center"
+                palette="mono"
+                reducedMotion="system"
+                revealedContent={
+                  <div className="detail detail--sent">
+                    <p className="mono detail__kicker">Sent for review</p>
+                    <h2>{selectedProject.name} is with the admin.</h2>
+                    <p className="detail__meta mono">
+                      Your blueprint and 3D preview are queued for approval. The studio will mark it
+                      ready when it passes.
+                    </p>
+                  </div>
+                }
+              >
+              <div className="detail">
                   <p className="mono detail__kicker">Selected plan</p>
                   <input
                     className="detail__name"
@@ -246,7 +272,40 @@ export function Studio() {
                   <PublishButton
                     status={selectedProject.status}
                     onPublish={() => setProjectStatus(selectedProject.id, 'in-review')}
+                    onSettled={() => setWavePlan(selectedProject.id)}
                   />
+
+                  {selectedProject.status === 'ready' ? (
+                    <div className="detail__listing">
+                      <p className="mono detail__label">Marketplace</p>
+                      <label className="field field--inline">
+                        <span className="mono">Guide price · NPR</span>
+                        <input
+                          type="number"
+                          min={0}
+                          value={listingPrice}
+                          onChange={(event) => setListingPrice(event.target.value)}
+                          placeholder="25000"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className="btn btn--sm"
+                        onClick={() => {
+                          const price = Number(listingPrice);
+                          if (!price || price <= 0) return;
+                          setListing(selectedProject.id, { price, status: 'pending' });
+                        }}
+                      >
+                        {selectedProject.listing?.status === 'pending'
+                          ? 'Pending approval'
+                          : 'Submit listing'}
+                      </button>
+                      {selectedProject.listing?.status === 'published' ? (
+                        <Link className="btn btn--sm" to="/market">View on market</Link>
+                      ) : null}
+                    </div>
+                  ) : null}
 
                   <div className="detail__actions">
                     <Link
@@ -264,6 +323,7 @@ export function Studio() {
                     </button>
                   </div>
                 </div>
+                </DistortionWave>
               ) : (
                 <div className="empty empty--detail">
                   <p className="mono">Select a plan to edit its details.</p>

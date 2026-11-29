@@ -1,9 +1,10 @@
 import { useEffect, useState, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { initials, profileImage, type UserRecord } from '../../lib/store';
 import Lanyard from '../reactbits/Lanyard';
 import '../reactbits/Lanyard.css';
 import { makeBadgeImage } from './badge';
+import BitsProfileCard from '../reactbits/ProfileCard';
 
 export function Monogram({
   user,
@@ -106,29 +107,18 @@ export function ProfileCard({ designer }: { designer: UserRecord }) {
         </button>
       </div>
 
-      <div className="designer-card__top">
-        <Monogram user={designer} avatar={avatar} size="sm" />
-        <Availability available={profile.available} />
-      </div>
-      <h2 className="designer-card__name">{designer.name}</h2>
-      <p className="designer-card__headline">{profile.headline || 'Designer at Kotha Studio'}</p>
-      <p className="mono designer-card__meta">
-        {[profile.studio, profile.location].filter(Boolean).join(' · ') || 'Kathmandu'}
-        {profile.years ? ` · ${profile.years} yr${profile.years === 1 ? '' : 's'}` : ''}
-      </p>
-      {profile.bio ? <p className="designer-card__bio">{profile.bio}</p> : null}
-      {profile.specialties?.length ? (
-        <ul className="tag-row" aria-label="Specialities">
-          {profile.specialties.slice(0, 4).map((entry) => (
-            <li key={entry} className="tag mono">
-              {entry}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <Link className="designer-card__link mono" to={`/designers/${designer.id}`}>
-        View profile →
-      </Link>
+      <BitsProfileCard
+        avatarUrl={avatar ?? '/my_pic3.png'}
+        name={designer.name}
+        title={profile.headline || 'Designer at Kotha Studio'}
+        handle={[profile.studio, profile.location].filter(Boolean).join(' · ') || 'Kotha Studio'}
+        status={profile.available === undefined ? undefined : profile.available ? 'Taking new plans' : 'Fully booked'}
+        contactText="View profile"
+        theme="dark"
+        showUserInfo
+        onContactClick={openProfile}
+        className="designer-card__bits"
+      />
     </article>
   );
 }
