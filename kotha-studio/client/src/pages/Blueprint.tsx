@@ -43,7 +43,7 @@ import {
   trimOrExtendWall,
   type Block,
 } from '../blueprint/operations';
-import { COMMANDS, type ParsedCommand } from '../blueprint/commands';
+import { COMMANDS, parseCommand, type ParsedCommand } from '../blueprint/commands';
 import { CommandLine } from '../components/blueprint/CommandLine';
 import { pushNotice } from '../lib/store';
 import type { Floor, FurnitureItem, Note, Opening, Pt, Room, Tool, Wall } from '../blueprint/types';
@@ -73,6 +73,28 @@ const LAYERS = [
   ['dimensions', 'Dimensions'],
   ['clearances', 'Door clearances'],
 ] as const;
+
+/** CAD-style operations exposed in the tool menu for people who don't use
+ *  the command line. Each entry runs the same command alias. */
+const MENU_ACTIONS: Array<{ label: string; usage: string; icon: string; hint: string }> = [
+  { label: 'Move', usage: 'move 500 0', icon: 'M5 12h14m-5-5 5 5-5 5', hint: '500 mm →' },
+  { label: 'Copy', usage: 'copy 600 600', icon: 'M8 8h11v11H8zM5 5h11v11', hint: 'duplicate' },
+  { label: 'Rotate', usage: 'rotate 90', icon: 'M4 12a8 8 0 1 1 3 6M4 12v-5m0 5h5', hint: '90°' },
+  { label: 'Mirror', usage: 'mirror v', icon: 'M12 3v18M8 7 3 12l5 5M16 7l5 5-5 5', hint: 'left / right' },
+  { label: 'Offset', usage: 'offset 300', icon: 'M4 8h16M4 16h16M8 4v4M8 16v4', hint: '300 mm' },
+  { label: 'Trim', usage: 'trim', icon: 'M4 4 20 20M4 20 20 4', hint: 'to crossing' },
+  { label: 'Extend', usage: 'extend', icon: 'M4 12h12m-4-4 4 4-4 4', hint: 'to crossing' },
+  { label: 'Scale', usage: 'scale 1.25', icon: 'M5 19 19 5M9 5h10v10', hint: '×1.25' },
+  { label: 'Array', usage: 'array 2 2 600 600', icon: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', hint: '2 × 2' },
+  { label: 'Split wall', usage: 'split 0.5', icon: 'M4 12h16M12 8v8', hint: 'at midpoint' },
+  { label: 'Join walls', usage: 'join', icon: 'M3 12h18M7 8l-4 4 4 4', hint: 'collinear runs' },
+  { label: 'Hatch room', usage: 'hatch', icon: 'M4 4h16v16H4zM4 12h16M12 4v16', hint: 'toggle' },
+  { label: 'Room area', usage: 'area', icon: 'M4 4h16v16H4zM8 16h8v-8', hint: 'report m²' },
+  { label: 'Count objects', usage: 'count', icon: 'M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z', hint: 'this floor' },
+  { label: 'Clean duplicates', usage: 'overkill', icon: 'M4 4 20 20M20 4 4 20M12 3v18', hint: 'overkill' },
+  { label: 'Save block', usage: 'block save', icon: 'M4 6h16v12H4zM8 10h8', hint: 'from selection' },
+  { label: 'Insert block', usage: 'block insert', icon: 'M4 6h16v12H4zM12 9v6M9 12h6', hint: 'click to place' },
+];
 
 export function Blueprint() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -1206,8 +1228,9 @@ export function Blueprint() {
           >
             Done
           </button>
-          <p className="mono bp-toolwheel__title">Choose a tool</p>
-          <div className="bp-toolmenu">
+          <p className="mono bp-toolwheel__title">Tools &amp; commands</p>
+          <div className="bp-toolmenu" data-lenis-prevent>
+            <p className="bp-toolmenu__group mono">Draw &amp; place</p>
             {TOOLS.map((entry) => (
               <button
                 key={entry.id}
@@ -1227,6 +1250,26 @@ export function Blueprint() {
                 </svg>
                 <span>{entry.label}</span>
                 <small className="mono">{entry.group} · {entry.key}</small>
+              </button>
+            ))}
+
+            <p className="bp-toolmenu__group mono">Modify · CADCraft</p>
+            {MENU_ACTIONS.map((entry) => (
+              <button
+                key={entry.label}
+                type="button"
+                className="bp-toolmenu__item"
+                onClick={() => {
+                  const parsed = parseCommand(entry.usage);
+                  if (parsed) runCommand(parsed);
+                  setToolWheelOpen(false);
+                }}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d={entry.icon} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span>{entry.label}</span>
+                <small className="mono">{entry.hint}</small>
               </button>
             ))}
           </div>
