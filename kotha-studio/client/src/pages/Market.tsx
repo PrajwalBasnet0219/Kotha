@@ -34,8 +34,7 @@ export function Market() {
           <BlueprintText text="THE SHELF" className="market__plate" />
         </h1>
         <p className="directory__lede">
-          Each plan here was finished by a designer, approved by the studio and marked ready for
-          handover. Prices are guide figures; the studio issues the final quote.
+          Designer plans approved by the studio. Prices are guides; the studio issues the final quote.
         </p>
 
         {plans.length ? (
@@ -64,8 +63,7 @@ export function Market() {
           <div className="directory__empty">
             <p className="directory__empty-title">The shelf is empty.</p>
             <p className="directory__empty-lede">
-              Approved plans will appear here with a guide price, a read-only preview and the
-              designer who drew them.
+              Approved plans will appear here with a guide price and a read-only preview.
             </p>
             <Link className="btn" to="/studio">Open a plan</Link>
           </div>

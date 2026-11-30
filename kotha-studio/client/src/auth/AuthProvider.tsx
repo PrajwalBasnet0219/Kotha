@@ -8,12 +8,13 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  ADMIN_INVITE_CODE,
+  hashPassword,
   isOwnerEmail,
-  localHash,
   mutate,
+  passwordIssue,
   uid,
   useDb,
+  verifyPassword,
   withActivity,
   type Role,
   type UserProfile,
@@ -36,12 +37,12 @@ type SignUpInput = {
 
 type AuthValue = {
   user: UserRecord | null;
-  signIn: (email: string, password: string, remember?: boolean) => Result;
-  signUp: (input: SignUpInput) => Result;
-  signInWithGoogle: (email: string, name: string) => Result;
+  signIn: (email: string, password: string, remember?: boolean) => Promise<Result>;
+  signUp: (input: SignUpInput) => Promise<Result>;
+  signInWithGoogle: (email: string, name: string, verified?: boolean) => Result;
   signOut: () => void;
   updateProfile: (patch: { name?: string; profile?: UserProfile }) => Result;
-  changePassword: (current: string, next: string) => Result;
+  changePassword: (current: string, next: string) => Promise<Result>;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -52,7 +53,12 @@ function readSession(): string | null {
       window.localStorage.getItem(SESSION_KEY) ??
       window.sessionStorage.getItem(SESSION_STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as { userId?: string };
+    const parsed = JSON.parse(raw) as { userId?: string; exp?: number };
+    if (parsed.exp && parsed.exp < Date.now()) {
+      window.localStorage.removeItem(SESSION_KEY);
+      window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      return null;
+    }
     return parsed.userId ?? null;
   } catch {
     return null;
@@ -64,13 +70,62 @@ function writeSession(userId: string | null, remember = true): void {
     window.localStorage.removeItem(SESSION_KEY);
     window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
     if (userId) {
-      const value = JSON.stringify({ userId });
+      const value = JSON.stringify({ userId, exp: Date.now() + 12 * 60 * 60 * 1000 });
       if (remember) window.localStorage.setItem(SESSION_KEY, value);
       else window.sessionStorage.setItem(SESSION_STORAGE_KEY, value);
     }
   } catch {
     /* session still lives in memory */
   }
+}
+
+
+const ATTEMPTS_KEY = 'kotha:auth-attempts';
+const MAX_ATTEMPTS = 5;
+
+type Attempts = Record<string, { count: number; first: number; lockedUntil?: number }>;
+
+function readAttempts(): Attempts {
+  try {
+    return JSON.parse(window.localStorage.getItem(ATTEMPTS_KEY) ?? '{}') as Attempts;
+  } catch {
+    return {};
+  }
+}
+
+/** Returns a lock message while throttled, otherwise null. */
+function readLock(email: string): string | null {
+  const entry = readAttempts()[email];
+  if (!entry) return null;
+  if (entry.lockedUntil && entry.lockedUntil > Date.now()) return 'Too many attempts. Try again in 30 minutes.';
+  if (entry.lockedUntil && entry.lockedUntil <= Date.now()) {
+    const all = readAttempts();
+    delete all[email];
+    window.localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(all));
+  }
+  return null;
+}
+
+/** Records a failed attempt; returns remaining tries, or 0 when locked. */
+function recordFailure(email: string): number {
+  const all = readAttempts();
+  const previous = all[email];
+  const expired = !previous || previous.first < Date.now() - 15 * 60 * 1000;
+  const count = expired ? 1 : previous.count + 1;
+  if (count >= MAX_ATTEMPTS) {
+    all[email] = { count, first: expired ? Date.now() : previous.first, lockedUntil: Date.now() + 30 * 60 * 1000 };
+    window.localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(all));
+    return 0;
+  }
+  all[email] = { count, first: expired ? Date.now() : previous.first };
+  window.localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(all));
+  return MAX_ATTEMPTS - count;
+}
+
+function clearFailures(email: string): void {
+  const all = readAttempts();
+  delete all[email];
+  window.localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(all));
 }
 
 function starterProject(user: UserRecord) {
@@ -115,21 +170,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = useCallback(
-    (email: string, password: string, remember = true): Result => {
+    async (email: string, password: string, remember = true): Promise<Result> => {
       const address = email.trim().toLowerCase();
       if (!address || !password) {
         return { ok: false, error: 'Enter your email and password to continue.' };
       }
+      const lock = readLock(address);
+      if (lock) return { ok: false, error: lock };
+
       const found = db.users.find((entry) => entry.email === address);
       if (!found) {
-        return { ok: false, error: 'No account uses that address. Create one to get started.' };
+        recordFailure(address);
+        return { ok: false, error: 'Those details did not match an account.' };
       }
       if (found.source === 'google') {
         return { ok: false, error: 'This account uses Google sign-in. Continue with Google instead.' };
       }
-      if (found.secret !== localHash(password)) {
-        return { ok: false, error: 'That password does not match this account.' };
+      if (!(await verifyPassword(password, found.secret))) {
+        const remaining = recordFailure(address);
+        return {
+          ok: false,
+          error: remaining
+            ? `That password does not match. ${remaining} attempt${remaining === 1 ? '' : 's'} left.`
+            : 'Too many attempts. Try again in 30 minutes.',
+        };
       }
+      clearFailures(address);
       mutate((current) => withActivity(current, found.name, 'signed in'));
       return enter(found, remember);
     },
@@ -137,28 +203,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signUp = useCallback(
-    ({ name, email, password, role, adminCode, remember = true }: SignUpInput): Result => {
+    async ({ name, email, password, role, remember = true }: SignUpInput): Promise<Result> => {
       const address = email.trim().toLowerCase();
       const cleanName = name.trim();
       if (!cleanName) return { ok: false, error: 'Add your name so the studio knows who is drawing.' };
       if (!address) return { ok: false, error: 'Add an email address for your account.' };
-      if (password.length < 10 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
-        return { ok: false, error: 'Passwords need at least 10 characters, with a letter and a number.' };
+      if (isOwnerEmail(address)) {
+        return { ok: false, error: 'That address is reserved by the studio. Use Google sign-in.' };
       }
+      const issue = passwordIssue(password);
+      if (issue) return { ok: false, error: `Password: ${issue}` };
       if (db.users.some((entry) => entry.email === address)) {
         return { ok: false, error: 'An account already exists for that address. Sign in instead.' };
       }
-      if (role === 'admin' && adminCode?.trim() !== ADMIN_INVITE_CODE) {
-        return { ok: false, error: 'That admin provisioning code is not valid. Ask Gritfeat for access.' };
-      }
+      // Admins are provisioned by Gritfeat through the invite flow on the API.
+      // This screen only creates client and designer accounts.
+      const safeRole: Role = role === 'designer' ? 'designer' : 'client';
 
       const entry: UserRecord = {
         id: uid('user'),
         name: cleanName,
         email: address,
-        role,
+        role: safeRole,
         source: 'password',
-        secret: localHash(password),
+        secret: await hashPassword(password),
         createdAt: new Date().toISOString(),
       };
       const project = starterProject(entry);
@@ -170,7 +238,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             projects: [project, ...current.projects],
           },
           entry.name,
-          `joined as a ${role}`,
+          `joined as a ${safeRole}`,
         ),
       );
       return enter(entry, remember);
@@ -179,10 +247,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signInWithGoogle = useCallback(
-    (email: string, name: string): Result => {
+    (email: string, name: string, verified = false): Result => {
       const address = email.trim().toLowerCase();
       const cleanName = name.trim();
       if (!address) return { ok: false, error: 'Choose a Google account to continue.' };
+      if (isOwnerEmail(address) && !verified) {
+        return { ok: false, error: 'The studio owner account requires a verified Google response.' };
+      }
       const existing = db.users.find((entry) => entry.email === address);
       if (existing) {
         return enter(existing, true);
@@ -246,26 +317,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const changePassword = useCallback(
-    (currentPassword: string, nextPassword: string): Result => {
+    async (currentPassword: string, nextPassword: string): Promise<Result> => {
       if (!user) return { ok: false, error: 'Sign in to change your password.' };
       if (user.source === 'google') {
         return { ok: false, error: 'This account signs in with Google, so it has no studio password.' };
       }
-      if (user.secret !== localHash(currentPassword)) {
+      if (!(await verifyPassword(currentPassword, user.secret))) {
         return { ok: false, error: 'That is not your current password.' };
       }
-      if (nextPassword.length < 10 || !/[A-Za-z]/.test(nextPassword) || !/\d/.test(nextPassword)) {
-        return { ok: false, error: 'Passwords need at least 10 characters, with a letter and a number.' };
-      }
+      const issue = passwordIssue(nextPassword);
+      if (issue) return { ok: false, error: `Password: ${issue}` };
       if (nextPassword === currentPassword) {
         return { ok: false, error: 'Choose a password you have not used here before.' };
       }
+      const secret = await hashPassword(nextPassword);
       mutate((current) =>
         withActivity(
           {
             ...current,
             users: current.users.map((entry) =>
-              entry.id === user.id ? { ...entry, secret: localHash(nextPassword) } : entry,
+              entry.id === user.id ? { ...entry, secret } : entry,
             ),
           },
           user.name,

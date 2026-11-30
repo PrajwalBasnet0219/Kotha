@@ -752,7 +752,7 @@ export function Blueprint() {
       </header>
 
       <div className="bp-body">
-        <aside className="bp-rail">
+        <aside className="bp-rail" data-lenis-prevent>
           <button
             type="button"
             className={`bp-rail__tool-btn ${toolWheelOpen ? 'is-active' : ''}`}
@@ -990,7 +990,7 @@ export function Blueprint() {
           <CommandLine onRun={runCommand} />
         </main>
 
-        <aside className="bp-side">
+        <aside className="bp-side" data-lenis-prevent>
           <section className="bp-inspector">
             <div className="bp-inspector__head">
               <p className="mono">{selected ? 'Selection' : 'Project'}</p>
@@ -1091,7 +1091,7 @@ export function Blueprint() {
                     onChange={(floorColor) => updateFloor((current) => ({ ...current, floorColor }))}
                   />
                   <p className="bp-note mono">
-                    Applies to this floor in both the plan and the 3D preview.
+                    Applies to this floor in the plan and 3D preview.
                   </p>
                 </div>
 
@@ -1110,7 +1110,7 @@ export function Blueprint() {
                 </div>
 
                 <p className="bp-note mono">
-                  Signed in as {user?.name}. Floors, walls and placements are saved on this device.
+                  Signed in as {user?.name}. Saved on this device.
                 </p>
               </div>
             )}
@@ -1175,7 +1175,7 @@ export function Blueprint() {
                 Close
               </button>
             </header>
-            <div className="bp-modal__body">
+            <div className="bp-modal__body" data-lenis-prevent>
               <ul className="bp-summary__list">
                 {rows.map(([label, value]) => (
                   <li key={label}>
@@ -1192,8 +1192,7 @@ export function Blueprint() {
                 m² total
               </p>
               <p className="bp-note mono">
-                Quantities are estimated from the walls, floors and openings on the active floor. Use the
-                floor switcher to check another floor.
+                Estimates from this floor's walls, floors and openings. Switch floors to check another.
               </p>
             </div>
           </div>

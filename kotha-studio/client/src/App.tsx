@@ -1,4 +1,4 @@
-import { memo, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthProvider';
 import { RequireAuth } from './auth/RequireAuth';
@@ -12,6 +12,7 @@ import { Admin } from './pages/Admin';
 import { Profile } from './pages/Profile';
 import { Designers } from './pages/Designers';
 import { Market } from './pages/Market';
+import { Settings } from './pages/Settings';
 import { NotificationDock } from './components/ui/NotificationDock';
 import { DesignerProfile } from './pages/DesignerProfile';
 import { getLenis } from './lib/smooth';
@@ -31,52 +32,12 @@ function ScrollToTop() {
   return null;
 }
 
-const FrozenView = memo(function FrozenView({ children }: { children: ReactNode }) {
-  return <>{children}</>;
-});
-
 function RouteView({ children }: { children: ReactNode }) {
   const location = useLocation();
-  const [renderedPath, setRenderedPath] = useState('');
-
-  useEffect(() => {
-    document.body.style.overflow = 'hidden';
-    const timer = window.setTimeout(() => {
-      document.body.style.overflow = '';
-      setRenderedPath(location.pathname);
-    }, 1150);
-    return () => {
-      window.clearTimeout(timer);
-      document.body.style.overflow = '';
-    };
-  }, [location.pathname]);
-
-  const loading = renderedPath !== location.pathname;
-
+  // No blocking loader: each route gets a short, non-blocking fade instead.
   return (
-    <div className="route-view">
-      {loading ? (
-        <div className="route-loader" aria-hidden="true">
-          <div className="route-loader__stage">
-            <div className="rl-room-wrap">
-              <div className="rl-room">
-              <div className="rl-floor">
-                <span className="rl-grid" />
-                <span className="rl-room-a" />
-                <span className="rl-room-b" />
-                <span className="rl-door" />
-              </div>
-              <div className="rl-wall rl-wall--back" />
-              <div className="rl-wall rl-wall--left" />
-              <div className="rl-wall rl-wall--right" />
-              <div className="rl-wall rl-wall--front" />
-              <div className="rl-divider" />
-            </div>
-            </div>
-          </div>
-        </div>
-      ) : null}
-      <FrozenView>{children}</FrozenView>
+    <div className="route-view" key={location.pathname}>
+      {children}
     </div>
   );
 }
@@ -126,6 +87,7 @@ export default function App() {
             />
             <Route path="/designers" element={<Designers />} />
           <Route path="/market" element={<Market />} />
+          <Route path="/settings" element={<Settings />} />
             <Route path="/designers/:designerId" element={<DesignerProfile />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

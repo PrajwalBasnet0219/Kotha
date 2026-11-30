@@ -28,7 +28,7 @@ declare global {
   }
 }
 
-export type GoogleIdentity = { email: string; name: string; picture?: string };
+export type GoogleIdentity = { email: string; name: string; picture?: string; verified: boolean };
 
 export function googleEnabled(): boolean {
   return CLIENT_ID.length > 0;
@@ -72,7 +72,7 @@ function decodeCredential(credential: string): GoogleIdentity {
   if (payload.exp && payload.exp * 1000 < Date.now()) {
     throw new Error('The Google response has expired. Try again.');
   }
-  return { email: payload.email, name: payload.name || payload.email.split('@')[0], picture: payload.picture };
+  return { email: payload.email, name: payload.name || payload.email.split('@')[0], picture: payload.picture, verified: true };
 }
 
 async function exchangeWithApi(credential: string): Promise<GoogleIdentity | null> {
@@ -88,7 +88,7 @@ async function exchangeWithApi(credential: string): Promise<GoogleIdentity | nul
   const email = data.email ?? data.user?.email;
   const name = data.name ?? data.user?.name;
   if (!email) throw new Error('The studio did not receive a Google email address.');
-  return { email, name: name || email.split('@')[0] };
+  return { email, name: name || email.split('@')[0], verified: true };
 }
 
 export async function startGoogleSignIn(): Promise<GoogleIdentity> {

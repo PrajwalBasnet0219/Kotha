@@ -1,18 +1,19 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
-import { formatDate, roleLabel, getUiSettings, setUiSetting } from '../lib/store';
+import { formatDate, roleLabel } from '../lib/store';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { Availability, Monogram } from '../components/profile/ProfileCard';
 import { ProfileBoard } from '../components/profile/ProfileBoard';
 import '../styles/profile.css';
 
-type Tab = 'dashboard' | 'profile' | 'card' | 'security' | 'settings';
+type Tab = 'dashboard' | 'profile' | 'card' | 'security';
 
 export function Profile() {
   const { user, updateProfile, changePassword, signOut } = useAuth();
 
-  const [tab, setTab] = useState<Tab>('dashboard');
+  const routeState = useLocation().state as { security?: boolean } | null;
+  const [tab, setTab] = useState<Tab>(routeState?.security ? 'security' : 'dashboard');
   const [name, setName] = useState(user?.name ?? '');
   const [headline, setHeadline] = useState(user?.profile?.headline ?? '');
   const [studio, setStudio] = useState(user?.profile?.studio ?? '');
@@ -35,8 +36,6 @@ export function Profile() {
   const [confirmPassword, setConfirmPassword] = useState('');
 
   const [status, setStatus] = useState<{ message: string; tone: 'ok' | 'error' } | null>(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [ui, setUi] = useState(getUiSettings());
 
   const specialtyList = useMemo(
     () =>
@@ -119,13 +118,13 @@ export function Profile() {
     );
   };
 
-  const savePassword = (event: React.FormEvent) => {
+  const savePassword = async (event: React.FormEvent) => {
     event.preventDefault();
     if (nextPassword !== confirmPassword) {
       setStatus({ message: 'The new passwords do not match.', tone: 'error' });
       return;
     }
-    const result = changePassword(currentPassword, nextPassword);
+    const result = await changePassword(currentPassword, nextPassword);
     if (result.ok) {
       setCurrentPassword('');
       setNextPassword('');
@@ -164,7 +163,6 @@ export function Profile() {
               ['profile', 'Profile'],
               ['card', 'Public card'],
               ['security', 'Security'],
-              ['settings', 'Settings'],
             ] as Array<[Tab, string]>
           ).map(([id, label], index) => (
             <button
@@ -207,30 +205,14 @@ export function Profile() {
                   ? 'How you appear.'
                   : tab === 'card'
                     ? 'Your public card.'
-                    : tab === 'settings'
-                      ? 'Settings.'
-                      : 'Security.'}
+                    : 'Security.'}
             </h1>
           </div>
           <div className="shell__head-actions">
-            <div className="profile-menu">
-              <button
-                type="button"
-                className="btn btn--sm"
-                aria-expanded={settingsOpen}
-                onClick={() => setSettingsOpen((value) => !value)}
-              >
-                ⚙ Settings
-              </button>
-              {settingsOpen ? (
-                <div className="profile-menu__panel">
-                  <button type="button" onClick={() => { setTab('profile'); setSettingsOpen(false); }}>Edit profile</button>
-                  <button type="button" onClick={() => { setTab('card'); setSettingsOpen(false); }}>Public card</button>
-                  <button type="button" onClick={() => { setTab('security'); setSettingsOpen(false); }}>Change password</button>
-                  <button type="button" onClick={() => { setTab('settings'); setSettingsOpen(false); }}>Notifications &amp; display</button>
-                </div>
-              ) : null}
-            </div>
+            <Link className="btn btn--sm" to="/settings" aria-label="Open settings">
+              ⚙ Settings
+            </Link>
+
 
             <div className="shell__user">
               <Monogram user={{ name }} avatar={avatarPreview} />
@@ -433,8 +415,7 @@ export function Profile() {
                 ) : null}
               </div>
               <p className="mono profile-preview__note">
-                No photographs, no uploads. A monogram, a clear headline, and the plans you have
-                actually drawn.
+                A monogram, a headline, and the plans you have drawn.
               </p>
             </aside>
           </div>
@@ -448,7 +429,7 @@ export function Profile() {
                   <div>
                     <p className="mono profile-section__title">Public profile</p>
                     <p className="profile-card-page__lede">
-                      This is what clients see in the directory and when a plan links back to you.
+                      This is what clients see in the directory.
                     </p>
                   </div>
                   <div className="profile-card-page__actions">
@@ -490,9 +471,7 @@ export function Profile() {
               <div className="profile-card-page__empty">
                 <p className="mono profile-section__title">Private by design</p>
                 <p className="profile-card-page__lede">
-                  Only designer accounts are listed publicly. Your profile still travels with your
-                  plans: the name and contact details here are used on the handover sheet, and an
-                  admin can see them when reviewing a plan.
+                  Only designers are listed publicly. Your name and contact details still appear on handover sheets.
                 </p>
                 <Link className="btn btn--solid btn--sm" to="/studio">
                   Back to the workspace
@@ -502,42 +481,6 @@ export function Profile() {
           </div>
         ) : null}
 
-        {tab === 'settings' ? (
-          <div className="security-grid">
-            <section className="security-card">
-              <p className="mono profile-section__title">Notifications</p>
-              <label className="check profile-check">
-                <input
-                  type="checkbox"
-                  checked={ui.notifications}
-                  onChange={(event) => {
-                    setUiSetting('notifications', event.target.checked);
-                    setUi({ ...ui, notifications: event.target.checked });
-                  }}
-                />
-                <span>Show the studio feed in the bottom-right corner</span>
-              </label>
-              <p className="mono profile-hint">
-                The feed shows validation messages, who brought in a plan, and recent activity.
-              </p>
-            </section>
-            <section className="security-card">
-              <p className="mono profile-section__title">Editor</p>
-              <label className="check profile-check">
-                <input
-                  type="checkbox"
-                  checked={ui.compactEditor}
-                  onChange={(event) => {
-                    setUiSetting('compactEditor', event.target.checked);
-                    setUi({ ...ui, compactEditor: event.target.checked });
-                  }}
-                />
-                <span>Remember compact editor layout</span>
-              </label>
-              <ThemeToggle showLabel />
-            </section>
-          </div>
-        ) : null}
 
         {tab === 'security' ? (
           <div className="security-grid">

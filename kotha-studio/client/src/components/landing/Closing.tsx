@@ -21,8 +21,7 @@ export function Closing() {
         <CraftText as="h2" text="Bring a plan. Leave with a room." className="closing__title" />
 
         <p className="closing__lede">
-          Kotha Studio is in closed beta while the drawing board is finished. If you have a plan in
-          a drawer — or a photograph of one — open an account and start tracing.
+          Kotha Studio is in closed beta. If you have a plan in a drawer, open an account and start drawing.
         </p>
 
         <div className="closing__actions">

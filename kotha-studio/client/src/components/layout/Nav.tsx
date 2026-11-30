@@ -140,6 +140,9 @@ export function Nav() {
                     <Link to="/profile" onClick={() => setAccountOpen(false)}>
                       Your profile
                     </Link>
+                    <Link to="/settings" onClick={() => setAccountOpen(false)}>
+                      Settings
+                    </Link>
                     <Link to="/designers" onClick={() => setAccountOpen(false)}>
                       Designers
                     </Link>

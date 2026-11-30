@@ -94,10 +94,7 @@ export function RoomBuild() {
           <CraftText as="h2" text="The plan stands up." className="feature__title blueprint-type" />
 
           <p className="feature__lede">
-            Walls extrude at the thickness you set, and the floor keeps the area the drawing
-            computed. The door you drew is cut where you drew it, with the swing you chose. Change a
-            wall and the model changes with it — there is no export step, and no second model to
-            keep in sync.
+            Walls extrude at the thickness you set. Doors and windows are cut where you drew them. Change a wall and the model changes with it.
           </p>
 
           <ol className="build-steps">
@@ -117,8 +114,7 @@ export function RoomBuild() {
           </ol>
 
           <p className="feature__note">
-            Not a render. The walls are the drawing, given height — every dimension is still
-            millimetres.
+            The walls are the drawing, given height. Every dimension stays in millimetres.
           </p>
         </div>
 

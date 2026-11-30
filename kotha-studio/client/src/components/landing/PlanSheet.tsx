@@ -249,7 +249,7 @@ export function PlanSheet() {
             <text x="88" y="631">2. Walls 120 mm, height 2800 mm. Verify one wall on site.</text>
             <text x="88" y="646">3. Scale is set from two measured points, never by eye.</text>
             <text x="88" y="661">4. Door heights 2100 mm; window sills 900 mm.</text>
-            <text x="88" y="676">5. Drawing is a specimen. Dimensions follow the traced plan.</text>
+            <text x="88" y="676">5. Drawing is a specimen. Dimensions follow the drawn plan.</text>
           </g>
 
           {/* scale bar */}

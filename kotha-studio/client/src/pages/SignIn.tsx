@@ -23,11 +23,11 @@ export function SignIn() {
 
   const from = (location.state as { from?: string } | null)?.from;
 
-  const submit = (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
     setSubmitting(true);
-    const result = signIn(email, password, remember);
+    const result = await signIn(email, password, remember);
     setSubmitting(false);
     if (!result.ok) {
       setError(result.error);
@@ -45,7 +45,7 @@ export function SignIn() {
     setError('');
     try {
       const identity = await startGoogleSignIn();
-      continueGoogle(identity.email, identity.name);
+      continueGoogle(identity.email, identity.name, identity.verified);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Google sign-in failed.');
     } finally {
@@ -53,9 +53,9 @@ export function SignIn() {
     }
   };
 
-  const continueGoogle = (googleEmail: string, googleName: string) => {
+  const continueGoogle = (googleEmail: string, googleName: string, verified = false) => {
     setGoogleOpen(false);
-    const result = signInWithGoogle(googleEmail, googleName);
+    const result = signInWithGoogle(googleEmail, googleName, verified);
     if (!result.ok) {
       setError(result.error);
       return;
@@ -193,8 +193,7 @@ export function SignIn() {
         ) : null}
 
         <p className="auth__note mono">
-          Accounts are stored on this device while the API is being connected. Nothing leaves this
-          browser.
+          Accounts are stored on this device.
         </p>
       </AuthShell>
 

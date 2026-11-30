@@ -21,9 +21,7 @@ export function Handover() {
           <CraftText as="h2" text="The drawing leaves the screen intact." className="feature__title blueprint-type" />
 
           <p className="feature__lede">
-            The plan, the room and the furniture schedule are exported together — dimensions in
-            millimetres, in the same order the drawing was made. No re-typing, no second tool, no
-            drift between the sheet and the site.
+            The plan, room and material schedule export together in millimetres. No re-typing, no second tool.
           </p>
 
           <ul className="spec-list">
@@ -46,8 +44,7 @@ export function Handover() {
           </ul>
 
           <p className="feature__note">
-            The same numbers travel from the catalogue card to the handover sheet without a rounding
-            step in between.
+            The same numbers travel from the sheet to the handover file.
           </p>
         </div>
 

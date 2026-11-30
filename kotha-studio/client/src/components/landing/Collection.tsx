@@ -53,8 +53,7 @@ export function Collection() {
             />
           </div>
           <p className="collection__note">
-            Every piece carries its real footprint. The catalogue is filtered against the room you
-            drew before a single card is shown, so nothing that will not fit is ever offered.
+            Every piece carries its real footprint. Only pieces that fit the room are shown.
           </p>
         </header>
 
