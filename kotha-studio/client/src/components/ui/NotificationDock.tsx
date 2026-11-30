@@ -53,8 +53,11 @@ export function NotificationDock() {
     <div className="notif-popups" role="status" aria-live="polite">
       {notices.map((notice) => (
         <div key={notice.id} className={`notif-popup notif-popup--${notice.tone}`}>
+          <span className="notif-popup__tag mono">
+            {notice.tone === 'error' ? 'Check' : notice.tone === 'ok' ? 'Filed' : 'Note'}
+          </span>
           <span className="notif-popup__pip" aria-hidden="true" />
-          <p>{notice.message}</p>
+          <p className="notif-popup__text">{notice.message}</p>
         </div>
       ))}
     </div>

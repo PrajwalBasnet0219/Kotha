@@ -105,7 +105,6 @@ export function Blueprint() {
   const orbit = (delta: number) =>
     setOrbitCommand((current) => ({ id: (current?.id ?? 0) + 1, delta }));
   const [stackFloors, setStackFloors] = useState(true);
-  const [status, setStatus] = useState<{ message: string; tone: StatusTone; id: number } | null>(null);
   const [layers, setLayers] = useState({
     grid: true,
     walls: true,
@@ -128,15 +127,8 @@ export function Blueprint() {
   const clipboard = useRef<string[]>([]);
 
   const notify = (message: string, tone: StatusTone = 'info') => {
-    setStatus({ message, tone, id: Date.now() });
     pushNotice(message, tone);
   };
-
-  useEffect(() => {
-    if (!status) return;
-    const timer = window.setTimeout(() => setStatus(null), 4200);
-    return () => window.clearTimeout(timer);
-  }, [status]);
 
   useEffect(() => {
     setSelected(null);
@@ -1199,11 +1191,6 @@ export function Blueprint() {
         </div>
       ) : null}
 
-      {status ? (
-        <div className={`bp-toast bp-toast--${status.tone}`} role="status" key={status.id}>
-          {status.message}
-        </div>
-      ) : null}
     </div>
   );
 }
