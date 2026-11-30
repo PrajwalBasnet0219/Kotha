@@ -22,18 +22,23 @@ import {
 } from '../blueprint/geometry';
 import { download, materialCsv, planSvg, printPlan, summaryRows } from '../blueprint/exporters';
 import {
+  arraySelection,
   copySelection,
   deleteBlock,
   insertBlock,
+  joinWalls,
   mirrorSelection,
   moveSelection,
   offsetSelection,
+  overkill,
   readBlocks,
   rotateSelection,
   saveBlock,
+  scaleSelection,
   selectedIds,
   setNoteText,
   splitSelection,
+  splitWall,
   toggleHatch,
   trimOrExtendWall,
   type Block,
@@ -54,6 +59,7 @@ const TOOLS: Array<{ id: Tool; label: string; key: string; group: string; icon: 
   { id: 'furniture', label: 'Furniture', key: 'F', group: 'Place', icon: 'M6 10V5h12v5M5 10h14v6H5zM7 16v3M17 16v3' },
   { id: 'dimension', label: 'Dimension', key: 'M', group: 'Annotate', icon: 'M4 12h16M4 8v8M20 8v8' },
   { id: 'note', label: 'Note', key: 'A', group: 'Annotate', icon: 'M5 5h14M7 5v9a4 4 0 0 0 4 4h8M15 14l4 4M19 14l-4 4' },
+  { id: 'measure', label: 'Measure', key: 'G', group: 'Annotate', icon: 'M4 12h16M4 8v8M20 8v8M8 12h8' },
 ];
 
 type StatusTone = 'ok' | 'error' | 'info';
@@ -582,6 +588,84 @@ export function Blueprint() {
       case 'view':
         setViewMode(first === '3d' ? '3d' : '2d');
         break;
+      case 'scale': {
+        const factor = number(first, 1.25);
+        const ids = splitSelection(actionIds());
+        if (!selectedIds(ids).length) {
+          notify('Select something first.', 'info');
+          return;
+        }
+        updateFloor((current) => scaleSelection(current, ids, factor));
+        notify(`Scaled selection ×${factor}.`, 'ok');
+        break;
+      }
+      case 'array': {
+        const ids = splitSelection(actionIds());
+        if (!selectedIds(ids).length) {
+          notify('Select something first.', 'info');
+          return;
+        }
+        const result = arraySelection(floor, ids, number(first, 2), number(second, 2), number(command.args[2], 600), number(command.args[3], 600));
+        updateFloor(() => result.floor);
+        setHighlight(result.ids);
+        notify(`${result.ids.length} copies placed in an array.`, 'ok');
+        break;
+      }
+      case 'split': {
+        if (!selectedWall) {
+          notify('Select a wall to split.', 'info');
+          break;
+        }
+        const result = splitWall(floor, selectedWall.id, number(first, 0.5));
+        if (!result) {
+          notify('That wall is too short to split.', 'error');
+          break;
+        }
+        updateFloor(() => result.floor);
+        setHighlight(result.ids);
+        notify('Wall split into two runs.', 'ok');
+        break;
+      }
+      case 'join': {
+        const result = joinWalls(floor, splitSelection(actionIds()));
+        if (!result.joins) {
+          notify('No collinear walls to join.', 'info');
+          break;
+        }
+        updateFloor(() => result.floor);
+        notify(`${result.joins} wall run${result.joins === 1 ? '' : 's'} joined.`, 'ok');
+        break;
+      }
+      case 'overkill': {
+        const result = overkill(floor);
+        if (!result.removed) {
+          notify('Nothing to clean up.', 'info');
+          break;
+        }
+        updateFloor(() => result.floor);
+        notify(`${result.removed} duplicate or orphan object(s) removed.`, 'ok');
+        break;
+      }
+      case 'area': {
+        if (!selectedRoom) {
+          notify('Select a room to report its area.', 'info');
+          break;
+        }
+        const area = Math.abs(polygonArea(selectedRoom.points)) / 1_000_000;
+        notify(`${selectedRoom.name}: ${area.toFixed(2)} m² · perimeter ${(polygonPerimeter(selectedRoom.points) / 1000).toFixed(2)} m.`, 'info');
+        break;
+      }
+      case 'count': {
+        notify(
+          `${floor.walls.length} walls · ${floor.openings.length} openings · ${floor.rooms.length} rooms · ${floor.furniture.length} pieces · ${(floor.notes ?? []).length} notes.`,
+          'info',
+        );
+        break;
+      }
+      case 'measure':
+        setTool('measure');
+        notify('Measure · drag across the sheet.', 'info');
+        break;
       case 'help':
         notify(COMMANDS.map((entry) => entry.usage).join(' · '), 'info');
         break;
@@ -853,7 +937,9 @@ export function Blueprint() {
                           : 'Choose a piece in the catalogue'
                         : tool === 'note'
                           ? 'Note · click the sheet, then type the annotation'
-                          : tool === 'block'
+                          : tool === 'measure'
+                            ? 'Measure · drag across the sheet to read a distance'
+                            : tool === 'block'
                             ? `Block · click the sheet to place “${pendingBlock?.name ?? 'saved block'}”`
                             : 'Dimension · toggle wall dimensions'}
             </span>
@@ -869,11 +955,12 @@ export function Blueprint() {
                   <li><kbd>D</kbd> / <kbd>N</kbd> Door / window</li>
                   <li><kbd>F</kbd> Furniture · place from catalogue</li>
                   <li><kbd>A</kbd> Note · pin an annotation</li>
+                  <li><kbd>G</kbd> Measure · drag a distance on the sheet</li>
                   <li><kbd>M</kbd> Dimensions on / off</li>
                   <li><kbd>Space</kbd> + drag to pan · wheel to zoom</li>
                   <li><kbd>Ctrl</kbd> <kbd>Z</kbd> Undo · <kbd>Del</kbd> Delete</li>
                   <li><kbd>Ctrl</kbd> <kbd>C</kbd> / <kbd>V</kbd> Copy · paste offset</li>
-                  <li>Command line: <kbd>move</kbd>, <kbd>rotate</kbd>, <kbd>mirror</kbd>, <kbd>offset</kbd>, <kbd>trim</kbd>, <kbd>extend</kbd>, <kbd>hatch</kbd>, <kbd>block</kbd></li>
+                  <li>Commands: <kbd>scale</kbd>, <kbd>array</kbd>, <kbd>split</kbd>, <kbd>join</kbd>, <kbd>overkill</kbd>, <kbd>area</kbd>, <kbd>count</kbd> and more — type <kbd>help</kbd></li>
                 </ul>
               </div>
             </details>

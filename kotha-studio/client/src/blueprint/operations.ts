@@ -398,3 +398,173 @@ export function insertBlock(floor: Floor, block: Block, at: Pt): CopyResult {
     ids: newIds,
   };
 }
+
+/** Scale the selection about its own centre. Wall thickness is unchanged. */
+export function scaleSelection(floor: Floor, ids: SelectionIds, factor: number): Floor {
+  const centre = selectionCentre(floor, ids);
+  if (!centre || !Number.isFinite(factor) || factor <= 0) return floor;
+  const scale = (p: Pt): Pt => ({
+    x: centre.x + (p.x - centre.x) * factor,
+    y: centre.y + (p.y - centre.y) * factor,
+  });
+  return {
+    ...floor,
+    walls: floor.walls.map((w) => (ids.walls.has(w.id) ? { ...w, a: scale(w.a), b: scale(w.b) } : w)),
+    rooms: floor.rooms.map((r) => (ids.rooms.has(r.id) ? { ...r, points: r.points.map(scale) } : r)),
+    furniture: floor.furniture.map((f) =>
+      ids.furniture.has(f.id)
+        ? {
+            ...f,
+            ...scale({ x: f.x, y: f.y }),
+            w: f.w * factor,
+            d: f.d * factor,
+            h: f.h * factor,
+          }
+        : f,
+    ),
+    notes: (floor.notes ?? []).map((n) => (ids.notes.has(n.id) ? { ...n, ...scale(n) } : n)),
+  };
+}
+
+/** Rectangular array: repeat the selection across rows and columns. */
+export function arraySelection(
+  floor: Floor,
+  ids: SelectionIds,
+  rows: number,
+  cols: number,
+  dx: number,
+  dy: number,
+): { floor: Floor; ids: string[] } {
+  let current = floor;
+  const created: string[] = [];
+  const limit = Math.max(1, Math.min(20, rows)) * Math.max(1, Math.min(20, cols));
+  for (let row = 0; row < Math.max(1, Math.min(20, rows)); row++) {
+    for (let col = 0; col < Math.max(1, Math.min(20, cols)); col++) {
+      if (row === 0 && col === 0) continue;
+      const result = copySelection(current, ids, col * dx, row * dy);
+      current = result.floor;
+      created.push(...result.ids);
+      if (created.length > limit * 8) break;
+    }
+  }
+  return { floor: current, ids: created };
+}
+
+/** Split a wall at a fraction of its length; openings are reassigned. */
+export function splitWall(floor: Floor, wallId: string, at = 0.5): { floor: Floor; ids: string[] } | null {
+  const wall = floor.walls.find((w) => w.id === wallId);
+  if (!wall) return null;
+  const length = wallLength(wall);
+  if (length < 600) return null;
+  const t = Math.max(0.15, Math.min(0.85, at));
+  const point = {
+    x: wall.a.x + (wall.b.x - wall.a.x) * t,
+    y: wall.a.y + (wall.b.y - wall.a.y) * t,
+  };
+  const firstLength = length * t;
+  const firstId = uid('wall');
+  const secondId = uid('wall');
+  const first = { ...wall, id: firstId, b: point };
+  const second = { ...wall, id: secondId, a: point };
+
+  const openings = floor.openings.flatMap((opening) => {
+    if (opening.wallId !== wallId) return [opening];
+    const start = opening.offset - opening.width / 2;
+    const end = opening.offset + opening.width / 2;
+    if (end <= firstLength) return [opening];
+    if (start >= firstLength) {
+      return [{ ...opening, wallId: secondId, offset: opening.offset - firstLength }];
+    }
+    // An opening straddling the cut cannot be assigned to one wall.
+    return [];
+  });
+
+  return {
+    floor: {
+      ...floor,
+      walls: floor.walls.flatMap((w) => (w.id === wallId ? [first, second] : [w])),
+      openings,
+    },
+    ids: [firstId, secondId],
+  };
+}
+
+function sameDirection(a: Wall, b: Wall): boolean {
+  const angleA = wallAngle(a);
+  const angleB = wallAngle(b);
+  const diff = Math.abs(Math.atan2(Math.sin(angleA - angleB), Math.cos(angleA - angleB)));
+  if (Math.min(diff, Math.PI - diff) > 0.02) return false;
+  const ab = { x: b.a.x - a.a.x, y: b.a.y - a.a.y };
+  const length = wallLength(a) || 1;
+  const cross = ((b.b.x - b.a.x) * (b.a.y - a.a.y) - (b.b.y - b.a.y) * (b.a.x - a.a.x));
+  return Math.abs(cross) < length * 0.05 && Number.isFinite(ab.x);
+}
+
+const near = (a: Pt, b: Pt) => Math.abs(a.x - b.x) < 2 && Math.abs(a.y - b.y) < 2;
+
+/** Join collinear selected walls that meet end-to-end into single runs. */
+export function joinWalls(floor: Floor, ids: SelectionIds): { floor: Floor; joins: number } {
+  let walls = [...floor.walls];
+  let openings = [...floor.openings];
+  let joins = 0;
+
+  for (let i = 0; i < walls.length; i++) {
+    for (let j = 0; j < walls.length; j++) {
+      if (i === j) continue;
+      const a = walls[i];
+      const b = walls[j];
+      if (!ids.walls.has(a.id) || !ids.walls.has(b.id)) continue;
+      if (!sameDirection(a, b)) continue;
+      let head = a;
+      let tail = b;
+      let shift = wallLength(a);
+      if (near(a.a, b.b)) {
+        head = b;
+        tail = a;
+        shift = wallLength(b);
+      } else if (!near(a.b, b.a)) {
+        continue;
+      }
+      const merged: Wall = {
+        ...head,
+        id: uid('wall'),
+        b: { ...tail.b },
+        thickness: Math.max(head.thickness, tail.thickness),
+      };
+      openings = openings.map((opening) =>
+        opening.wallId === tail.id ? { ...opening, wallId: merged.id, offset: opening.offset + shift } : opening,
+      );
+      walls = walls.filter((wall) => wall.id !== a.id && wall.id !== b.id);
+      walls.push(merged);
+      joins++;
+      i = -1;
+      break;
+    }
+  }
+  return { floor: { ...floor, walls, openings }, joins };
+}
+
+/** Remove duplicate walls, orphan openings and identical room labels. */
+export function overkill(floor: Floor): { floor: Floor; removed: number } {
+  const seenWalls = new Set<string>();
+  const walls = floor.walls.filter((wall) => {
+    const key = [wall.a.x, wall.a.y, wall.b.x, wall.b.y]
+      .map((n) => Math.round(n))
+      .sort()
+      .join(':');
+    if (seenWalls.has(key)) return false;
+    seenWalls.add(key);
+    return true;
+  });
+  const wallIds = new Set(walls.map((wall) => wall.id));
+  const openings = floor.openings.filter((opening) => wallIds.has(opening.wallId));
+  const seenRooms = new Set<string>();
+  const rooms = floor.rooms.filter((room) => {
+    const key = room.points.map((p) => `${Math.round(p.x)},${Math.round(p.y)}`).sort().join('|');
+    if (seenRooms.has(key)) return false;
+    seenRooms.add(key);
+    return true;
+  });
+  const removed = floor.walls.length - walls.length + (floor.openings.length - openings.length) + (floor.rooms.length - rooms.length);
+  return { floor: { ...floor, walls, openings, rooms }, removed };
+}

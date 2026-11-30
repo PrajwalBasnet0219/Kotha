@@ -91,6 +91,7 @@ export type Tool =
   | 'furniture'
   | 'dimension'
   | 'note'
-  | 'block';
+  | 'block'
+  | 'measure';
 
 export type Validation = { ok: true } | { ok: false; reason: string };

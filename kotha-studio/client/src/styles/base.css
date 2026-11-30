@@ -889,3 +889,15 @@ summary:focus-visible {
     transition-duration: 0.01ms;
   }
 }
+
+/* Native select menus inherit the sheet colours in both themes. */
+select {
+  color-scheme: light;
+}
+
+[data-theme='dark'] select,
+[data-theme='dark'] select option {
+  color-scheme: dark;
+  background: #151512;
+  color: #f2f0e9;
+}
