@@ -34,6 +34,14 @@ export const COMMANDS: CommandDef[] = [
   { name: 'layers', aliases: ['la'], usage: 'layers', description: 'Open the layer menu' },
   { name: 'materials', aliases: ['mat', 'summary'], usage: 'materials', description: 'Open the material estimate' },
   { name: 'view', aliases: ['3d', 'plan'], usage: 'view 2d|3d', description: 'Switch plan / 3D room' },
+  { name: 'scale', aliases: ['sc'], usage: 'scale <factor>', description: 'Scale the selection about its centre' },
+  { name: 'array', aliases: ['ar'], usage: 'array <rows> <cols> <dx> <dy>', description: 'Rectangular copy array' },
+  { name: 'split', aliases: ['br', 'break'], usage: 'split [0.5]', description: 'Split a wall at a fraction' },
+  { name: 'join', aliases: ['j'], usage: 'join', description: 'Join collinear walls' },
+  { name: 'overkill', aliases: ['ovk'], usage: 'overkill', description: 'Remove duplicates and orphan data' },
+  { name: 'area', aliases: ['aa'], usage: 'area', description: 'Report the selected room area' },
+  { name: 'count', aliases: ['cnt'], usage: 'count', description: 'Count objects on this floor' },
+  { name: 'measure', aliases: ['di', 'dist'], usage: 'measure', description: 'Measure between two clicks' },
   { name: 'help', aliases: ['?'], usage: 'help', description: 'List the commands' },
 ];
 

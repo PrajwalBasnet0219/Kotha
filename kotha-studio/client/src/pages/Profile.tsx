@@ -5,6 +5,7 @@ import { formatDate, roleLabel } from '../lib/store';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { Availability, Monogram } from '../components/profile/ProfileCard';
 import { ProfileBoard } from '../components/profile/ProfileBoard';
+import { ImagePickerDialog } from '../components/profile/ImagePickerDialog';
 import '../styles/profile.css';
 
 type Tab = 'dashboard' | 'profile' | 'card' | 'security';
@@ -24,10 +25,8 @@ export function Profile() {
   const [phone, setPhone] = useState(user?.profile?.phone ?? '');
   const [avatarUrl, setAvatarUrl] = useState(user?.profile?.avatarUrl ?? '');
   const [avatarData, setAvatarData] = useState(user?.profile?.avatarData ?? '');
-  const [avatarError, setAvatarError] = useState('');
   const [bannerUrl, setBannerUrl] = useState(user?.profile?.bannerUrl ?? '');
   const [bannerData, setBannerData] = useState(user?.profile?.bannerData ?? '');
-  const [bannerError, setBannerError] = useState('');
   const [bio, setBio] = useState(user?.profile?.bio ?? '');
   const [available, setAvailable] = useState(user?.profile?.available ?? true);
 
@@ -36,6 +35,7 @@ export function Profile() {
   const [confirmPassword, setConfirmPassword] = useState('');
 
   const [status, setStatus] = useState<{ message: string; tone: 'ok' | 'error' } | null>(null);
+  const [picker, setPicker] = useState<'avatar' | 'banner' | null>(null);
 
   const specialtyList = useMemo(
     () =>
@@ -47,46 +47,7 @@ export function Profile() {
   );
 
   const avatarPreview = avatarData || avatarUrl.trim() || null;
-
-  const onAvatarFile = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setAvatarError('Choose an image file (PNG, JPG, WebP or SVG).');
-      return;
-    }
-    if (file.size > 1_500_000) {
-      setAvatarError('That file is over 1.5 MB. Pick a smaller image — it is stored on this device.');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      setAvatarData(String(reader.result));
-      setAvatarError('');
-    };
-    reader.onerror = () => setAvatarError('That file could not be read. Try another image.');
-    reader.readAsDataURL(file);
-  };
-
-  const onBannerFile = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setBannerError('Choose an image file.');
-      return;
-    }
-    if (file.size > 2_000_000) {
-      setBannerError('Banner image must be under 2 MB (stored on this device).');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      setBannerData(String(reader.result));
-      setBannerError('');
-    };
-    reader.onerror = () => setBannerError('That image could not be read.');
-    reader.readAsDataURL(file);
-  };
+  const bannerPreview = bannerData || bannerUrl.trim() || null;
 
   if (!user) return null;
 
@@ -288,70 +249,29 @@ export function Profile() {
                   <span className="mono">Phone</span>
                   <input value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+977 …" />
                 </label>
-                <label className="field">
-                  <span className="mono">Photo URL · optional</span>
-                  <input
-                    value={avatarUrl}
-                    onChange={(event) => setAvatarUrl(event.target.value)}
-                    placeholder="https://…"
-                  />
-                </label>
-                <label className="field">
-                  <span className="mono">Or pick a photo from this device</span>
-                  <input type="file" accept="image/*" onChange={onAvatarFile} />
-                </label>
-                {avatarPreview ? (
-                  <div className="avatar-preview">
-                    <img src={avatarPreview} alt="Your profile photo preview" />
-                    <div>
-                      <p className="mono">Profile photo</p>
-                      <button
-                        type="button"
-                        className="link-btn"
-                        onClick={() => {
-                          setAvatarData('');
-                          setAvatarUrl('');
-                        }}
-                      >
-                        Remove photo
-                      </button>
-                    </div>
-                  </div>
-                ) : null}
-                {avatarError ? (
-                  <p className="profile-status profile-status--error mono" role="status">
-                    {avatarError}
-                  </p>
-                ) : null}
-                <label className="field">
-                  <span className="mono">Cover banner URL</span>
-                  <input
-                    value={bannerUrl}
-                    onChange={(event) => setBannerUrl(event.target.value)}
-                    placeholder="https://…"
-                  />
-                </label>
-                <label className="field">
-                  <span className="mono">Or pick a cover image</span>
-                  <input type="file" accept="image/*" onChange={onBannerFile} />
-                </label>
-                {bannerData ? (
-                  <div className="banner-preview">
-                    <img src={bannerData} alt="Cover banner preview" />
-                    <button
-                      type="button"
-                      className="link-btn"
-                      onClick={() => setBannerData('')}
-                    >
-                      Remove banner
-                    </button>
-                  </div>
-                ) : null}
-                {bannerError ? (
-                  <p className="profile-status profile-status--error mono" role="status">
-                    {bannerError}
-                  </p>
-                ) : null}
+                <div className="profile-image-fields">
+                  <button
+                    type="button"
+                    className="image-tile image-tile--avatar"
+                    onClick={() => setPicker('avatar')}
+                  >
+                    <Monogram user={{ name }} avatar={avatarPreview} size="lg" />
+                    <span className="image-tile__pen mono" aria-hidden="true">✎</span>
+                    <span className="mono">Profile photo</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="image-tile image-tile--banner"
+                    onClick={() => setPicker('banner')}
+                  >
+                    {bannerPreview ? (
+                      <img src={bannerPreview} alt="Cover banner preview" />
+                    ) : (
+                      <span className="mono">Cover sheet · click to set</span>
+                    )}
+                    <span className="image-tile__pen mono" aria-hidden="true">✎</span>
+                  </button>
+                </div>
               </div>
 
               <label className="field">
@@ -578,6 +498,20 @@ export function Profile() {
           </div>
         ) : null}
       </div>
+      <ImagePickerDialog
+        open={picker !== null}
+        kind={picker ?? 'avatar'}
+        value={picker === 'avatar' ? avatarPreview ?? '' : bannerPreview ?? ''}
+        onClose={() => setPicker(null)}
+        onApply={(value) => {
+          if (picker === 'avatar') {
+            if (value.startsWith('data:')) { setAvatarData(value); setAvatarUrl(''); }
+            else { setAvatarUrl(value); setAvatarData(''); }
+          } else if (value.startsWith('data:')) { setBannerData(value); setBannerUrl(''); }
+          else { setBannerUrl(value); setBannerData(''); }
+          setPicker(null);
+        }}
+      />
     </div>
   );
 }

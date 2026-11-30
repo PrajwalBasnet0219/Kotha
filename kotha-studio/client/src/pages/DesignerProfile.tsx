@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { useDb, profileImage } from '../lib/store';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { Availability } from '../components/profile/ProfileCard';
+import { ImagePickerDialog } from '../components/profile/ImagePickerDialog';
 import { ProfileBoard } from '../components/profile/ProfileBoard';
 import { makeBadgeImage } from '../components/profile/badge';
 import Lanyard from '../components/reactbits/Lanyard';
@@ -13,7 +14,7 @@ import '../styles/profile.css';
 export function DesignerProfile() {
   const { designerId } = useParams();
   const db = useDb();
-  const { user } = useAuth();
+  const { user, updateProfile } = useAuth();
 
   const designer = db.users.find((entry) => entry.id === designerId && entry.role === 'designer');
   const profile = designer?.profile ?? {};
@@ -25,6 +26,7 @@ export function DesignerProfile() {
 
   const [searchParams] = useSearchParams();
   const [profileOpen, setProfileOpen] = useState(searchParams.get('expand') === '1');
+  const [picker, setPicker] = useState<'avatar' | 'banner' | null>(null);
 
   const avatar = profileImage(profile) ?? '/my_pic3.png';
   const [badge, setBadge] = useState({ front: '', back: '' });
@@ -102,6 +104,15 @@ export function DesignerProfile() {
                 ) : (
                   <span className="mono">KOTHA STUDIO · COVER SHEET</span>
                 )}
+                {user?.id === designer.id ? (
+                  <button
+                    type="button"
+                    className="profile-cover__edit mono"
+                    onClick={() => setPicker('banner')}
+                  >
+                    ✎ Edit cover
+                  </button>
+                ) : null}
               </div>
 
               <div className="profile-hero">
@@ -134,6 +145,16 @@ export function DesignerProfile() {
                 >
                   Click the badge · open full profile
                 </button>
+                {user?.id === designer.id ? (
+                  <button
+                    type="button"
+                    className="profile-photo__edit mono"
+                    onClick={() => setPicker('avatar')}
+                    aria-label="Edit profile photo"
+                  >
+                    ✎
+                  </button>
+                ) : null}
               </div>
               <div className="profile-hero__identity">
                 <div>
@@ -194,6 +215,25 @@ export function DesignerProfile() {
           </>
         )}
       </main>
+      <ImagePickerDialog
+        open={picker !== null}
+        kind={picker ?? 'avatar'}
+        value={
+          picker === 'avatar'
+            ? profile.avatarData || profile.avatarUrl || ''
+            : profile.bannerData || profile.bannerUrl || ''
+        }
+        onClose={() => setPicker(null)}
+        onApply={(value) => {
+          const isData = value.startsWith('data:');
+          const patch =
+            picker === 'avatar'
+              ? { avatarData: isData ? value : '', avatarUrl: isData ? '' : value }
+              : { bannerData: isData ? value : '', bannerUrl: isData ? '' : value };
+          updateProfile({ profile: { ...profile, ...patch } });
+          setPicker(null);
+        }}
+      />
     </div>
   );
 }

@@ -361,6 +361,8 @@ export function PlanCanvas({
   const [draft, setDraft] = useState<Pt[]>([]);
   const [hover, setHover] = useState<Pt | null>(null);
   const [rectStart, setRectStart] = useState<Pt | null>(null);
+  const [measureStart, setMeasureStart] = useState<Pt | null>(null);
+  const [measureEnd, setMeasureEnd] = useState<Pt | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const space = useRef(false);
   const didFit = useRef(false);
@@ -645,6 +647,12 @@ export function PlanCanvas({
       setHover(p);
       return;
     }
+    if (tool === 'measure') {
+      setMeasureStart(p);
+      setMeasureEnd(p);
+      (event.currentTarget as Element).setPointerCapture(event.pointerId);
+      return;
+    }
     if (tool === 'door') return placeOpening(toWorld(event), 'door');
     if (tool === 'window') return placeOpening(toWorld(event), 'window');
     if (tool === 'furniture') return placeFurniture(snapPt(toWorld(event)));
@@ -660,6 +668,9 @@ export function PlanCanvas({
   const onPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
     const p = toWorld(event);
     setHover(p);
+    if (tool === 'measure' && measureStart) {
+      setMeasureEnd(snapPt(p));
+    }
     if (drag?.kind === 'pan') {
       const dx = (event.clientX - drag.startClient.x) / zoom;
       const dy = (event.clientY - drag.startClient.y) / zoom;
@@ -756,6 +767,19 @@ export function PlanCanvas({
   };
 
   const onPointerUp = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (tool === 'measure' && measureStart) {
+      const end = snapPt(toWorld(event));
+      const length = dist(measureStart, end);
+      onStatus(
+        length > 0
+          ? `Measured ${Math.round(length)} mm · ${(length / 1000).toFixed(2)} m.`
+          : 'Click and drag across the sheet to measure.',
+        'info',
+      );
+      setMeasureStart(null);
+      setMeasureEnd(null);
+      return;
+    }
     if (drag?.kind === 'pan') {
       setDrag(null);
       return;
@@ -1466,6 +1490,31 @@ export function PlanCanvas({
             {draft.map((p, i) => (
               <circle key={i} cx={p.x} cy={p.y} r={60} fill="var(--ink)" />
             ))}
+          </g>
+        ) : null}
+
+        {measureStart && measureEnd ? (
+          <g style={{ pointerEvents: 'none' }}>
+            <line
+              x1={measureStart.x}
+              y1={measureStart.y}
+              x2={measureEnd.x}
+              y2={measureEnd.y}
+              stroke="var(--ink)"
+              strokeWidth={20}
+              strokeDasharray="80 50"
+            />
+            <circle cx={measureStart.x} cy={measureStart.y} r={60} fill="var(--ink)" />
+            <circle cx={measureEnd.x} cy={measureEnd.y} r={60} fill="var(--ink)" />
+            <text
+              x={(measureStart.x + measureEnd.x) / 2}
+              y={(measureStart.y + measureEnd.y) / 2 - text * 0.8}
+              textAnchor="middle"
+              fontSize={text * 1.3}
+              fill="var(--ink)"
+            >
+              {Math.round(dist(measureStart, measureEnd))} mm
+            </text>
           </g>
         ) : null}
 
