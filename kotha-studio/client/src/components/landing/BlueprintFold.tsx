@@ -89,9 +89,7 @@ export function BlueprintFold() {
           <CraftText as="h2" text="The plan is the product." className="feature__title blueprint-type" />
 
           <p className="feature__lede">
-            You do not need a CAD file. Start from a blank sheet and draw the walls at real scale.
-            The board carries the tools a plan actually needs: wall runs at 120 mm, door swings,
-            window sills, and a grid that snaps at one hundred millimetres.
+            No CAD file needed. Draw walls at real scale on a 100 mm grid, with door swings and window sills.
           </p>
 
           <ul className="spec-list">
@@ -114,8 +112,7 @@ export function BlueprintFold() {
           </ul>
 
           <p className="feature__note">
-            The moment the scale is set, every dimension on the sheet is real — and the room is
-            ready to stand up.
+            Set the scale once and every dimension is real.
           </p>
         </div>
 
@@ -143,7 +140,7 @@ export function BlueprintFold() {
           </div>
 
           <div className="hud hud--bl mono">
-            <span>Trace</span>
+            <span>Draw</span>
             <span>Snap</span>
             <span>Scale</span>
             <span>Extrude</span>

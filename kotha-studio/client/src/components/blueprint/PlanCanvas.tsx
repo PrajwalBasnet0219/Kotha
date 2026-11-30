@@ -1503,7 +1503,7 @@ export function PlanCanvas({
       {floor.rooms.length === 0 && floor.walls.length === 0 ? (
         <div className="plan-empty">
           <p className="mono plan-empty__eyebrow">Blank sheet</p>
-          <h2>Start with a room, or trace the walls.</h2>
+          <h2>Start with a room, or draw the walls.</h2>
           <p>
             A room rectangle is the quickest way in. Once a room closes, its floor, walls and 3D
             preview appear automatically.

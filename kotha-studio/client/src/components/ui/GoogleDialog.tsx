@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 type GoogleDialogProps = {
   open: boolean;
   onClose: () => void;
-  onContinue: (email: string, name: string) => void;
+  onContinue: (email: string, name: string, verified?: boolean) => void;
 };
 
 export function GoogleDialog({ open, onClose, onContinue }: GoogleDialogProps) {
@@ -37,7 +37,7 @@ export function GoogleDialog({ open, onClose, onContinue }: GoogleDialogProps) {
       setError('Enter the Google address you want to use.');
       return;
     }
-    onContinue(email, name);
+    onContinue(email, name.trim(), false);
   };
 
   return createPortal(
@@ -58,8 +58,7 @@ export function GoogleDialog({ open, onClose, onContinue }: GoogleDialogProps) {
           Use your Google account.
         </h2>
         <p className="dialog__lede">
-          The API will verify the Google ID token when it is connected. For now, confirm the
-          address and name you want attached to this workspace.
+          Confirm the Google address and name you want attached to this workspace.
         </p>
 
         <form className="form" onSubmit={submit}>

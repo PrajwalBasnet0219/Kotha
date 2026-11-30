@@ -5,6 +5,7 @@ import { AuthShell } from '../components/auth/AuthShell';
 import { GoogleDialog } from '../components/ui/GoogleDialog';
 import { googleEnabled, startGoogleSignIn } from '../lib/googleAuth';
 import type { Role } from '../lib/store';
+import { passwordIssue } from '../lib/store';
 
 export function SignUp() {
   const navigate = useNavigate();
@@ -15,7 +16,6 @@ export function SignUp() {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [role, setRole] = useState<Role>('client');
-  const [adminCode, setAdminCode] = useState('');
   const [terms, setTerms] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -23,9 +23,10 @@ export function SignUp() {
   const [googleOpen, setGoogleOpen] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
 
-  const validPassword = password.length >= 10 && /[A-Za-z]/.test(password) && /\d/.test(password);
+  const passwordMessage = passwordIssue(password);
+  const validPassword = passwordMessage === null;
 
-  const submit = (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
 
@@ -34,15 +35,11 @@ export function SignUp() {
       return;
     }
     if (!validPassword) {
-      setError('Passwords need at least 10 characters, with a letter and a number.');
+      setError(`Password: ${passwordMessage}`);
       return;
     }
     if (password !== confirm) {
       setError('The two passwords do not match.');
-      return;
-    }
-    if (role === 'admin' && !adminCode.trim()) {
-      setError('Admin accounts need the provisioning code issued by Gritfeat.');
       return;
     }
     if (!terms) {
@@ -51,7 +48,7 @@ export function SignUp() {
     }
 
     setSubmitting(true);
-    const result = signUp({ name, email, password, role, adminCode, remember: true });
+    const result = await signUp({ name, email, password, role, remember: true });
     setSubmitting(false);
     if (!result.ok) {
       setError(result.error);
@@ -69,7 +66,7 @@ export function SignUp() {
     setError('');
     try {
       const identity = await startGoogleSignIn();
-      continueGoogle(identity.email, identity.name);
+      continueGoogle(identity.email, identity.name, identity.verified);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Google sign-in failed.');
     } finally {
@@ -77,9 +74,9 @@ export function SignUp() {
     }
   };
 
-  const continueGoogle = (googleEmail: string, googleName: string) => {
+  const continueGoogle = (googleEmail: string, googleName: string, verified = false) => {
     setGoogleOpen(false);
-    const result = signInWithGoogle(googleEmail, googleName);
+    const result = signInWithGoogle(googleEmail, googleName, verified);
     if (!result.ok) {
       setError(result.error);
       return;
@@ -158,34 +155,8 @@ export function SignUp() {
             </p>
           ) : null}
 
-          <details className="admin-provision">
-            <summary className="mono">Have a Gritfeat admin code?</summary>
-            <div className="admin-provision__body">
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={role === 'admin'}
-                  onChange={(event) => setRole(event.target.checked ? 'admin' : 'client')}
-                />
-                <span>Create this account as an admin.</span>
-              </label>
-              {role === 'admin' ? (
-                <label className="field">
-                  <span className="mono">Provisioning code</span>
-                  <input
-                    type="text"
-                    value={adminCode}
-                    autoComplete="off"
-                    placeholder="Issued by Gritfeat"
-                    onChange={(event) => {
-                      setAdminCode(event.target.value);
-                      setError('');
-                    }}
-                  />
-                </label>
-              ) : null}
-            </div>
-          </details>
+          <p className="field__hint mono">Admin accounts are issued by Gritfeat, not created here.</p>
+
 
           <label className="field">
             <span className="mono">Password</span>
@@ -194,7 +165,7 @@ export function SignUp() {
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 autoComplete="new-password"
-                placeholder="At least 10 characters"
+                placeholder="12+ characters, a number and a symbol"
                 onChange={(event) => {
                   setPassword(event.target.value);
                   setError('');
@@ -209,7 +180,7 @@ export function SignUp() {
               </button>
             </div>
             <span className="field__hint mono">
-              {validPassword ? 'Strong enough.' : 'Letter + number, 10 characters minimum.'}
+              {validPassword ? 'Strong enough.' : passwordMessage}
             </span>
           </label>
 

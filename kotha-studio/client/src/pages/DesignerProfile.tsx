@@ -184,8 +184,7 @@ export function DesignerProfile() {
               <div className="profile-collapsed">
                 <p className="mono profile-section__title">Profile is folded</p>
                 <p className="profile-collapsed__lede">
-                  The badge above is the designer's card. Click it — or the button beside it — to
-                  unfold their bio, specialities and plans ready for handover.
+                  Click the badge to unfold the designer's bio and plans.
                 </p>
                 <button type="button" className="btn btn--solid btn--sm" onClick={() => setProfileOpen(true)}>
                   Unfold full profile

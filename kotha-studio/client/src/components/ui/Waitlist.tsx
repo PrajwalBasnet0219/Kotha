@@ -86,8 +86,7 @@ export function Waitlist({ open, onClose }: WaitlistProps) {
               Leave an address. We will send a key.
             </h2>
             <p className="dialog__lede">
-              Plans, rooms and ordering are being finished behind this page. No newsletter, no
-              drip sequence — one message when your account can open.
+              Plans and rooms are being finished. No newsletter — one message when your account can open.
             </p>
             <form className="dialog__form" onSubmit={submit}>
               <label className="field">

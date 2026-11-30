@@ -9,7 +9,7 @@ export function Footer() {
           <p className="mono">A blueprint becomes a room.</p>
           <p className="footer__blurb">
             Built in Kathmandu for people who already have a plan — on paper, in a drawer, or in a
-            photograph someone sent at midnight.
+            plan someone sketched at midnight.
           </p>
         </div>
 

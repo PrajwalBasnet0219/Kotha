@@ -54,9 +54,7 @@ export function Studio() {
           <CraftText as="h2" text="Two people, one drawing." className="feature__title blueprint-type" />
 
           <p className="feature__lede">
-            Share the sheet and a designer joins the same document, not a thread beside it. Cursors,
-            pinned notes and the version rail are part of the drawing. Every save becomes a version;
-            restoring one copies it forward instead of erasing the ones after it.
+            A plan carries notes, versions and designer credits. Restoring a version copies it forward without erasing later ones.
           </p>
 
           <ul className="spec-list">
@@ -79,8 +77,7 @@ export function Studio() {
           </ul>
 
           <p className="feature__note">
-            The door moves on both screens through one socket room. No refresh, no merge step, no
-            “which file is current?”.
+            Every version is kept on the sheet.
           </p>
         </div>
       </div>

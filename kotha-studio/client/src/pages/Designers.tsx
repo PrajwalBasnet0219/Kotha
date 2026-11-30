@@ -80,8 +80,7 @@ export function Designers() {
         <p className="mono directory__kicker">The people behind the drawings</p>
         <h1 className="directory__title">Designers on the board.</h1>
         <p className="directory__lede">
-          Every plan on Kotha is drawn by a person, not generated. Read how each designer works,
-          what they specialise in, and the plans they have marked ready for handover.
+          Every plan is drawn by a person. See how each designer works and which plans are ready.
         </p>
 
         <div className="directory__toolbar">
@@ -124,7 +123,7 @@ export function Designers() {
             <p className="directory__empty-lede">
               {designers.length
                 ? 'Try a broader search, or clear the speciality filter.'
-                : 'Designer accounts appear here as soon as they publish a profile. Clients can open a plan and be matched with a designer.'}
+                : 'Designer accounts appear here once they publish a profile.'}
             </p>
             <Link className="btn btn--solid" to="/signup">
               Open a plan

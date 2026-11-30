@@ -288,8 +288,7 @@ export function Hero() {
           <span className="wordmark__rule" />
         </div>
         <p className="hero__lede">
-          Trace the plan you already have. Stand in the room before it is built. Furnish only what
-          fits.
+          Draw the plan. Stand in the room before it is built. Keep only what fits.
         </p>
       </div>
 

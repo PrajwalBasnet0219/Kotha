@@ -782,7 +782,7 @@
   position: relative;
   width: 100%;
   height: 250px;
-  margin-top: 50px;
+  margin-top: 16px;
   margin-bottom: 0;
   border: 1px solid var(--hair);
   border-radius: 14px;
@@ -1253,7 +1253,7 @@
     grid-template-columns: 1fr;
   }
   .profile-banner {
-    margin-top: 40px;
+    margin-top: 16px;
     height: 230px;
   }
   .profile-hero {

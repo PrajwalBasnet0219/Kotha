@@ -33,8 +33,7 @@ export function AuthShell({ eyebrow, title, lede, children, foot }: AuthShellPro
           <p className="mono auth__art-kicker">Draw first. Furnish second.</p>
           <h2 className="auth__art-title">Every room begins as a line.</h2>
           <p className="auth__art-lede">
-            Set the scale once. Trace the walls. The room that stands up later is the same room you
-            drew — down to the millimetre.
+            Set the scale. Draw the walls. The room that stands up later is the same room you drew.
           </p>
 
           <svg className="auth__plan" viewBox="0 0 320 200" fill="none" aria-hidden="true">

@@ -170,7 +170,7 @@ export function Studio() {
                 <div className="empty">
                   <p className="empty__title">No plans yet.</p>
                   <p className="empty__lede">
-                    Open a blank sheet and calibrate it against a photograph or a drawing.
+                    Open a blank sheet and set the scale.
                   </p>
                   <button type="button" className="btn" onClick={createPlan}>
                     Open a plan
@@ -407,8 +407,7 @@ export function Studio() {
             <div className="account-card">
               <p className="mono account-card__kicker">Demo data</p>
               <p className="account-card__lede">
-                The studio runs on a local store while the API is being built. Resetting restores
-                the seeded catalogue, projects and accounts.
+                Resetting restores the catalogue and projects on this device.
               </p>
               <button
                 type="button"

@@ -103,8 +103,8 @@ export function uid(prefix: string): string {
 }
 
 /**
- * A stable, non-reversible-enough digest for the local store. Passwords are
- * never written to localStorage in clear text; the real API replaces this.
+ * Local-only digest used for accounts created before PBKDF2 was added.
+ * The API replaces all of this with Argon2id/bcrypt on the server.
  */
 export function localHash(value: string): string {
   let hash = 0x811c9dc5;
@@ -114,6 +114,55 @@ export function localHash(value: string): string {
     hash = Math.imul(hash, 0x01000193) >>> 0;
   }
   return hash.toString(16).padStart(8, '0');
+}
+
+const encoder = new TextEncoder();
+const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+const fromBase64 = (value: string) =>
+  new Uint8Array(atob(value).split('').map((char) => char.charCodeAt(0)));
+
+/** Salted, 150k-iteration PBKDF2 for the device-level account store. */
+export async function hashPassword(value: string): Promise<string> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', encoder.encode(value), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations: 150_000, hash: 'SHA-256' },
+    key,
+    256,
+  );
+  return `pbkdf2$150000$${toBase64(salt)}$${toBase64(new Uint8Array(bits))}`;
+}
+
+export async function verifyPassword(value: string, stored: string): Promise<boolean> {
+  if (!stored.startsWith('pbkdf2$')) return stored === localHash(value);
+  const [, iterations, saltText, hashText] = stored.split('$');
+  try {
+    const key = await crypto.subtle.importKey('raw', encoder.encode(value), 'PBKDF2', false, ['deriveBits']);
+    const bits = new Uint8Array(
+      await crypto.subtle.deriveBits(
+        { name: 'PBKDF2', salt: fromBase64(saltText), iterations: Number(iterations), hash: 'SHA-256' },
+        key,
+        256,
+      ),
+    );
+    const expected = fromBase64(hashText);
+    if (bits.length !== expected.length) return false;
+    let diff = 0;
+    for (let i = 0; i < bits.length; i++) diff |= bits[i] ^ expected[i];
+    return diff === 0;
+  } catch {
+    return false;
+  }
+}
+
+/** Returns an error message, or null when the password is acceptable. */
+export function passwordIssue(value: string): string | null {
+  if (value.length < 12) return 'Use at least 12 characters.';
+  if (!/[a-z]/.test(value) || !/[A-Z]/.test(value)) return 'Mix upper and lower case letters.';
+  if (!/\d/.test(value)) return 'Include at least one number.';
+  if (!/[^A-Za-z0-9]/.test(value)) return 'Include one symbol, such as ! or #.';
+  if (/\s/.test(value)) return 'Avoid spaces in the password.';
+  return null;
 }
 
 /**
@@ -456,4 +505,15 @@ export function pushNotice(message: string, tone: 'ok' | 'error' | 'info' = 'inf
       detail: { id: Date.now() + Math.random(), message, tone },
     }),
   );
+}
+
+/** Clear local sessions and throttling counters on this device. */
+export function signOutAll(): void {
+  try {
+    window.localStorage.removeItem('kotha:session');
+    window.sessionStorage.removeItem('kotha:session');
+    window.localStorage.removeItem('kotha:auth-attempts');
+  } catch {
+    /* nothing to clear */
+  }
 }
