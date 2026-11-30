@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { useDb } from '../lib/store';
@@ -21,8 +21,27 @@ import {
   wallLength,
 } from '../blueprint/geometry';
 import { download, materialCsv, planSvg, printPlan, summaryRows } from '../blueprint/exporters';
+import {
+  copySelection,
+  deleteBlock,
+  insertBlock,
+  mirrorSelection,
+  moveSelection,
+  offsetSelection,
+  readBlocks,
+  rotateSelection,
+  saveBlock,
+  selectedIds,
+  setNoteText,
+  splitSelection,
+  toggleHatch,
+  trimOrExtendWall,
+  type Block,
+} from '../blueprint/operations';
+import { COMMANDS, type ParsedCommand } from '../blueprint/commands';
+import { CommandLine } from '../components/blueprint/CommandLine';
 import { pushNotice } from '../lib/store';
-import type { Floor, FurnitureItem, Opening, Room, Tool, Wall } from '../blueprint/types';
+import type { Floor, FurnitureItem, Note, Opening, Pt, Room, Tool, Wall } from '../blueprint/types';
 import '../styles/blueprint.css';
 
 const TOOLS: Array<{ id: Tool; label: string; key: string; group: string; icon: string }> = [
@@ -34,6 +53,7 @@ const TOOLS: Array<{ id: Tool; label: string; key: string; group: string; icon: 
   { id: 'window', label: 'Window', key: 'N', group: 'Openings', icon: 'M4 6h16v12H4zM12 6v12' },
   { id: 'furniture', label: 'Furniture', key: 'F', group: 'Place', icon: 'M6 10V5h12v5M5 10h14v6H5zM7 16v3M17 16v3' },
   { id: 'dimension', label: 'Dimension', key: 'M', group: 'Annotate', icon: 'M4 12h16M4 8v8M20 8v8' },
+  { id: 'note', label: 'Note', key: 'A', group: 'Annotate', icon: 'M5 5h14M7 5v9a4 4 0 0 0 4 4h8M15 14l4 4M19 14l-4 4' },
 ];
 
 type StatusTone = 'ok' | 'error' | 'info';
@@ -97,10 +117,15 @@ export function Blueprint() {
   });
   const [layersOpen, setLayersOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [toolWheelOpen, setToolWheelOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [productQuery, setProductQuery] = useState('');
   const [activeProductId, setActiveProductId] = useState<string | null>(null);
+  const [fitSignal, setFitSignal] = useState(0);
+  const [pendingBlock, setPendingBlock] = useState<Block | null>(null);
+  const [blocks, setBlocks] = useState<Block[]>(() => readBlocks());
+  const clipboard = useRef<string[]>([]);
 
   const notify = (message: string, tone: StatusTone = 'info') => {
     setStatus({ message, tone, id: Date.now() });
@@ -133,6 +158,23 @@ export function Blueprint() {
         redo();
         return;
       }
+      if ((event.metaKey || event.ctrlKey) && key === 'c') {
+        event.preventDefault();
+        clipboard.current = actionIds();
+        if (clipboard.current.length) notify(`${clipboard.current.length} object(s) copied. Paste with Ctrl+V.`, 'info');
+        return;
+      }
+      if ((event.metaKey || event.ctrlKey) && key === 'v') {
+        event.preventDefault();
+        const ids = splitSelection(clipboard.current);
+        if (selectedIds(ids).length) {
+          const result = copySelection(floor, ids, 400, 400);
+          updateFloor(() => result.floor);
+          setHighlight(result.ids);
+          notify(`${result.ids.length} object(s) pasted.`, 'ok');
+        }
+        return;
+      }
       if (key === 'delete' || key === 'backspace') {
         event.preventDefault();
         deleteSelected();
@@ -143,6 +185,7 @@ export function Blueprint() {
           setSummaryOpen(false);
           return;
         }
+        setPendingBlock(null);
         setSelected(null);
         setTool('select');
         return;
@@ -177,6 +220,7 @@ export function Blueprint() {
   const selectedOpening = selected?.kind === 'opening' ? floor.openings.find((o) => o.id === selected.id) ?? null : null;
   const selectedRoom = selected?.kind === 'room' ? floor.rooms.find((r) => r.id === selected.id) ?? null : null;
   const selectedItem = selected?.kind === 'furniture' ? floor.furniture.find((f) => f.id === selected.id) ?? null : null;
+  const selectedNote = selected?.kind === 'note' ? (floor.notes ?? []).find((n) => n.id === selected.id) ?? null : null;
 
   const est = estimate(floor, doc.wallHeight);
   const rows = summaryRows(doc, floor);
@@ -193,6 +237,7 @@ export function Blueprint() {
         ),
         furniture: current.furniture.filter((item) => !ids.has(item.id)),
         rooms: current.rooms.filter((room) => !ids.has(room.id)),
+        notes: (current.notes ?? []).filter((note) => !ids.has(note.id)),
       }));
       notify(`${ids.size} objects removed.`, 'ok');
       setHighlight([]);
@@ -216,6 +261,12 @@ export function Blueprint() {
     } else if (selected.kind === 'room') {
       updateFloor((current) => ({ ...current, rooms: current.rooms.filter((r) => r.id !== selected.id) }));
       notify('Room label removed. Its walls remain.', 'ok');
+    } else if (selected.kind === 'note') {
+      updateFloor((current) => ({
+        ...current,
+        notes: (current.notes ?? []).filter((note) => note.id !== selected.id),
+      }));
+      notify('Annotation removed.', 'ok');
     }
     setSelected(null);
   };
@@ -328,8 +379,226 @@ export function Blueprint() {
   };
 
 
-  const projectFloorName = floor.name;
+  const actionIds = () => (highlight.length ? highlight : selected ? [selected.id] : []);
 
+  const runCopy = (dx = 600, dy = 600) => {
+    const ids = splitSelection(actionIds());
+    if (!selectedIds(ids).length) {
+      notify('Select something first.', 'info');
+      return;
+    }
+    const result = copySelection(floor, ids, dx, dy);
+    updateFloor(() => result.floor);
+    setHighlight(result.ids);
+    setSelected(null);
+    notify(`${result.ids.length} object${result.ids.length === 1 ? '' : 's'} copied.`, 'ok');
+  };
+
+  const runMove = (dx: number, dy: number) => {
+    const ids = splitSelection(actionIds());
+    if (!selectedIds(ids).length) {
+      notify('Select something first.', 'info');
+      return;
+    }
+    updateFloor((current) => moveSelection(current, ids, dx, dy));
+    notify(`Moved ${dx} mm across, ${dy} mm down.`, 'ok');
+  };
+
+  const runRotate = (degrees: number) => {
+    const ids = splitSelection(actionIds());
+    if (!selectedIds(ids).length) {
+      notify('Select something first.', 'info');
+      return;
+    }
+    updateFloor((current) => rotateSelection(current, ids, degrees));
+    notify(`Rotated ${degrees}° about the selection centre.`, 'ok');
+  };
+
+  const runMirror = (axis: 'h' | 'v') => {
+    const ids = splitSelection(actionIds());
+    if (!selectedIds(ids).length) {
+      notify('Select something first.', 'info');
+      return;
+    }
+    updateFloor((current) => mirrorSelection(current, ids, axis));
+    notify(axis === 'v' ? 'Mirrored left to right.' : 'Mirrored top to bottom.', 'ok');
+  };
+
+  const runOffset = (distance: number) => {
+    const ids = splitSelection(actionIds());
+    if (!ids.walls.size) {
+      notify('Offset works on walls — select a wall run first.', 'info');
+      return;
+    }
+    updateFloor((current) => offsetSelection(current, ids, distance));
+    notify(`Offset wall run created ${distance} mm to the side.`, 'ok');
+  };
+
+  const runTrim = (mode: 'trim' | 'extend', end: 'a' | 'b') => {
+    if (!selectedWall) {
+      notify('Select a wall to trim or extend.', 'info');
+      return;
+    }
+    const result = trimOrExtendWall(floor, selectedWall.id, end, mode);
+    if (!result) {
+      notify(`No crossing wall found to ${mode} against.`, 'error');
+      return;
+    }
+    updateFloor(() => result.floor);
+    notify(
+      `${mode === 'trim' ? 'Trimmed' : 'Extended'} wall to ${Math.round(result.length)} mm.`,
+      'ok',
+    );
+  };
+
+  const runHatch = () => {
+    const ids = splitSelection(actionIds());
+    if (!ids.rooms.size) {
+      notify('Select a room to hatch.', 'info');
+      return;
+    }
+    updateFloor((current) => toggleHatch(current, ids));
+    notify('Room hatch toggled.', 'ok');
+  };
+
+  const saveSelectionBlock = (name?: string) => {
+    const ids = splitSelection(actionIds());
+    if (!selectedIds(ids).length) {
+      notify('Select objects before saving a block.', 'info');
+      return;
+    }
+    const label = name?.trim() || window.prompt('Block name', `Block ${blocks.length + 1}`) || '';
+    const block = saveBlock(floor, ids, label);
+    if (!block) {
+      notify('Nothing to save as a block.', 'error');
+      return;
+    }
+    setBlocks(readBlocks());
+    notify(`Block “${block.name}” saved to this device.`, 'ok');
+  };
+
+  const startInsertBlock = (query?: string) => {
+    const list = readBlocks();
+    setBlocks(list);
+    const match = query
+      ? list.find(
+          (block) =>
+            block.name.toLowerCase().includes(query.toLowerCase()) || block.id === query,
+        )
+      : list[0];
+    if (!match) {
+      notify('No saved blocks yet — select objects, then run “block save”.', 'info');
+      return;
+    }
+    setPendingBlock(match);
+    setTool('block');
+    notify(`Click the sheet to place “${match.name}”.`, 'info');
+  };
+
+  const placeBlockAt = (point: Pt) => {
+    if (!pendingBlock) return;
+    const result = insertBlock(floor, pendingBlock, point);
+    updateFloor(() => result.floor);
+    setHighlight(result.ids);
+    notify(`Block “${pendingBlock.name}” placed.`, 'ok');
+    setPendingBlock(null);
+    setTool('select');
+  };
+
+  const runCommand = (command: ParsedCommand) => {
+    const [first, second] = command.args;
+    const number = (value: string | undefined, fallback: number) => {
+      const parsed = Number(value);
+      return Number.isFinite(parsed) && value !== undefined ? parsed : fallback;
+    };
+    switch (command.name) {
+      case 'select':
+      case 'wall':
+      case 'room':
+      case 'stair':
+      case 'door':
+      case 'window':
+      case 'furniture':
+      case 'note':
+        setTool(command.name as Tool);
+        notify(`Tool: ${command.name}.`, 'info');
+        break;
+      case 'move':
+        runMove(number(first, 500), number(second, 0));
+        break;
+      case 'copy':
+        runCopy(number(first, 600), number(second, 600));
+        break;
+      case 'rotate':
+        runRotate(number(first, 90));
+        break;
+      case 'mirror':
+        runMirror(first === 'h' ? 'h' : 'v');
+        break;
+      case 'offset':
+        runOffset(number(first, 300));
+        break;
+      case 'trim':
+        runTrim('trim', first === 'a' ? 'a' : 'b');
+        break;
+      case 'extend':
+        runTrim('extend', first === 'a' ? 'a' : 'b');
+        break;
+      case 'hatch':
+        runHatch();
+        break;
+      case 'block': {
+        const sub = (first ?? 'save').toLowerCase();
+        const name = command.args.slice(1).join(' ');
+        if (sub === 'insert' || sub === 'place') startInsertBlock(name);
+        else if (sub === 'list') {
+          const list = readBlocks();
+          notify(
+            list.length ? `Blocks: ${list.map((block) => block.name).join(', ')}.` : 'No saved blocks yet.',
+            'info',
+          );
+        } else if (sub === 'delete' || sub === 'remove') {
+          const list = readBlocks();
+          const match = list.find((block) => block.name.toLowerCase() === name.toLowerCase() || block.id === name);
+          if (!match) notify('No block by that name.', 'error');
+          else {
+            deleteBlock(match.id);
+            setBlocks(readBlocks());
+            notify(`Block “${match.name}” removed.`, 'ok');
+          }
+        } else saveSelectionBlock(name);
+        break;
+      }
+      case 'delete':
+        deleteSelected();
+        break;
+      case 'fit':
+        setFitSignal((value) => value + 1);
+        break;
+      case 'undo':
+        undo();
+        break;
+      case 'redo':
+        redo();
+        break;
+      case 'layers':
+        setLayersOpen(true);
+        break;
+      case 'materials':
+        setSummaryOpen(true);
+        break;
+      case 'view':
+        setViewMode(first === '3d' ? '3d' : '2d');
+        break;
+      case 'help':
+        notify(COMMANDS.map((entry) => entry.usage).join(' · '), 'info');
+        break;
+      default:
+        notify(`Unknown command “${command.name}”. Type help for the list.`, 'error');
+    }
+  };
+
+  const projectFloorName = floor.name;
   if (!project) {
     return (
       <div className="bp-shell bp-shell--missing">
@@ -375,19 +644,51 @@ export function Blueprint() {
             </button>
           </div>
 
-          <button type="button" className="bp-btn mono" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)">
-            Undo
-          </button>
-          <button type="button" className="bp-btn mono" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Y)">
-            Redo
-          </button>
-
-          <div className="bp-menu">
-            <button type="button" className="bp-btn mono" onClick={() => setLayersOpen((v) => !v)}>
-              Layers
+          <div className="bp-top__extras">
+            <button type="button" className="bp-btn mono" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)">
+              Undo
             </button>
-            {layersOpen ? (
-              <div className="bp-menu__panel">
+            <button type="button" className="bp-btn mono" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Y)">
+              Redo
+            </button>
+
+            <div className="bp-menu">
+              <button type="button" className="bp-btn mono" onClick={() => setLayersOpen((v) => !v)}>
+                Layers
+              </button>
+              {layersOpen ? (
+                <div className="bp-menu__panel">
+                  {LAYERS.map(([key, label]) => (
+                    <label key={key} className="check">
+                      <input
+                        type="checkbox"
+                        checked={layers[key]}
+                        onChange={(event) => setLayers((current) => ({ ...current, [key]: event.target.checked }))}
+                      />
+                      <span>{label}</span>
+                    </label>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+
+            <button type="button" className="bp-btn mono" onClick={() => setSummaryOpen(true)}>
+              Materials
+            </button>
+          </div>
+
+          <div className="bp-menu bp-top__more">
+            <button type="button" className="bp-btn mono" onClick={() => setMoreOpen((v) => !v)}>
+              More
+            </button>
+            {moreOpen ? (
+              <div className="bp-menu__panel bp-menu__panel--right bp-top__more-panel">
+                <button type="button" onClick={undo} disabled={!canUndo}>Undo</button>
+                <button type="button" onClick={redo} disabled={!canRedo}>Redo</button>
+                <button type="button" onClick={() => { setSummaryOpen(true); setMoreOpen(false); }}>Materials</button>
+                <button type="button" onClick={() => { setFitSignal((v) => v + 1); setMoreOpen(false); }}>Fit the sheet</button>
+                <button type="button" onClick={() => { printPlan(doc, floor); setMoreOpen(false); }}>Print / PDF</button>
+                <p className="mono bp-top__more-label">Layers</p>
                 {LAYERS.map(([key, label]) => (
                   <label key={key} className="check">
                     <input
@@ -402,24 +703,21 @@ export function Blueprint() {
             ) : null}
           </div>
 
-          <button type="button" className="bp-btn mono" onClick={() => setSummaryOpen(true)}>
-            Materials
-          </button>
-
-          <button
-            type="button"
-            className="bp-btn bp-btn--solid mono"
-            onClick={() => printPlan(doc, floor)}
-          >
-            Print / PDF
-          </button>
-
           <div className="bp-menu">
             <button type="button" className="bp-btn mono" onClick={() => setExportOpen((v) => !v)}>
               Export
             </button>
             {exportOpen ? (
               <div className="bp-menu__panel bp-menu__panel--right">
+                <button
+                  type="button"
+                  onClick={() => {
+                    printPlan(doc, floor);
+                    setExportOpen(false);
+                  }}
+                >
+                  Print / PDF
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -546,7 +844,7 @@ export function Blueprint() {
         <main className="bp-stage">
           <div className="bp-stage__bar">
             <span className="bp-mode mono">
-              {TOOLS.find((entry) => entry.id === tool)?.label ?? 'Select'}
+              {tool === 'block' ? 'Block' : TOOLS.find((entry) => entry.id === tool)?.label ?? 'Select'}
             </span>
             <span className="bp-stage__hint mono">
               {tool === 'select'
@@ -561,7 +859,11 @@ export function Blueprint() {
                         ? activeProduct
                           ? `${activeProduct.name} · click inside a room`
                           : 'Choose a piece in the catalogue'
-                        : 'Dimension · toggle wall dimensions'}
+                        : tool === 'note'
+                          ? 'Note · click the sheet, then type the annotation'
+                          : tool === 'block'
+                            ? `Block · click the sheet to place “${pendingBlock?.name ?? 'saved block'}”`
+                            : 'Dimension · toggle wall dimensions'}
             </span>
             <details className="bp-help">
               <summary className="mono" aria-label="Keyboard shortcuts">?</summary>
@@ -574,9 +876,12 @@ export function Blueprint() {
                   <li><kbd>T</kbd> Stair · drag a stair void</li>
                   <li><kbd>D</kbd> / <kbd>N</kbd> Door / window</li>
                   <li><kbd>F</kbd> Furniture · place from catalogue</li>
+                  <li><kbd>A</kbd> Note · pin an annotation</li>
                   <li><kbd>M</kbd> Dimensions on / off</li>
                   <li><kbd>Space</kbd> + drag to pan · wheel to zoom</li>
                   <li><kbd>Ctrl</kbd> <kbd>Z</kbd> Undo · <kbd>Del</kbd> Delete</li>
+                  <li><kbd>Ctrl</kbd> <kbd>C</kbd> / <kbd>V</kbd> Copy · paste offset</li>
+                  <li>Command line: <kbd>move</kbd>, <kbd>rotate</kbd>, <kbd>mirror</kbd>, <kbd>offset</kbd>, <kbd>trim</kbd>, <kbd>extend</kbd>, <kbd>hatch</kbd>, <kbd>block</kbd></li>
                 </ul>
               </div>
             </details>
@@ -596,6 +901,8 @@ export function Blueprint() {
               onChange={updateFloor}
               onStatus={notify}
               onRequestTool={setTool}
+              onPlaceBlock={placeBlockAt}
+              fitSignal={fitSignal}
             />
           ) : (
             <div className="bp-scene">
@@ -679,6 +986,8 @@ export function Blueprint() {
               )}
             </div>
           )}
+
+          <CommandLine onRun={runCommand} />
         </main>
 
         <aside className="bp-side">
@@ -691,6 +1000,28 @@ export function Blueprint() {
                 </button>
               ) : null}
             </div>
+
+            {selected || highlight.length ? (
+              <ModifyPanel
+                hasWall={!!selectedWall}
+                hasRoom={!!selectedRoom}
+                blocks={blocks}
+                onMove={runMove}
+                onRotate={runRotate}
+                onMirror={runMirror}
+                onCopy={() => runCopy()}
+                onOffset={() => runOffset(300)}
+                onTrim={(mode, end) => runTrim(mode, end)}
+                onHatch={runHatch}
+                onSaveBlock={() => saveSelectionBlock()}
+                onInsertBlock={() => startInsertBlock()}
+                onDeleteBlock={(id) => {
+                  deleteBlock(id);
+                  setBlocks(readBlocks());
+                  notify('Block removed.', 'ok');
+                }}
+              />
+            ) : null}
 
             {selectedWall ? (
               <WallInspector wall={selectedWall} onThickness={(value) => {
@@ -717,6 +1048,12 @@ export function Blueprint() {
                   }))
                 }
                 onRename={(name) => updateFloor((current) => ({ ...current, rooms: current.rooms.map((room) => (room.id === selectedRoom.id ? { ...room, name } : room)) }))}
+                onDelete={deleteSelected}
+              />
+            ) : selectedNote ? (
+              <NoteInspector
+                note={selectedNote}
+                onChange={(text) => updateFloor((current) => setNoteText(current, selectedNote.id, text))}
                 onDelete={deleteSelected}
               />
             ) : (
@@ -1179,6 +1516,110 @@ function RoomInspector({
 
       <button type="button" className="bp-btn bp-btn--wide bp-btn--danger" onClick={onDelete}>
         Remove room label
+      </button>
+    </div>
+  );
+}
+
+/** CAD-style transform actions for whatever the selection (or marquee) holds. */
+function ModifyPanel({
+  hasWall,
+  hasRoom,
+  blocks,
+  onMove,
+  onRotate,
+  onMirror,
+  onCopy,
+  onOffset,
+  onTrim,
+  onHatch,
+  onSaveBlock,
+  onInsertBlock,
+  onDeleteBlock,
+}: {
+  hasWall: boolean;
+  hasRoom: boolean;
+  blocks: Block[];
+  onMove: (dx: number, dy: number) => void;
+  onRotate: (degrees: number) => void;
+  onMirror: (axis: 'h' | 'v') => void;
+  onCopy: () => void;
+  onOffset: () => void;
+  onTrim: (mode: 'trim' | 'extend', end: 'a' | 'b') => void;
+  onHatch: () => void;
+  onSaveBlock: () => void;
+  onInsertBlock: () => void;
+  onDeleteBlock: (id: string) => void;
+}) {
+  return (
+    <div className="bp-form bp-modify">
+      <p className="mono bp-form__label">Modify selection</p>
+      <div className="bp-modify__grid">
+        <button type="button" className="bp-btn" onClick={() => onMove(-500, 0)} title="Move 500 mm left">←</button>
+        <button type="button" className="bp-btn" onClick={() => onMove(0, -500)} title="Move 500 mm up">↑</button>
+        <button type="button" className="bp-btn" onClick={() => onMove(0, 500)} title="Move 500 mm down">↓</button>
+        <button type="button" className="bp-btn" onClick={() => onMove(500, 0)} title="Move 500 mm right">→</button>
+        <button type="button" className="bp-btn" onClick={() => onRotate(-90)}>↺ 90°</button>
+        <button type="button" className="bp-btn" onClick={() => onRotate(90)}>↻ 90°</button>
+        <button type="button" className="bp-btn" onClick={() => onMirror('v')} title="Mirror across a vertical axis">⇋ Mirror</button>
+        <button type="button" className="bp-btn" onClick={() => onMirror('h')} title="Mirror across a horizontal axis">⇅ Mirror</button>
+        <button type="button" className="bp-btn" onClick={onCopy}>⧉ Copy</button>
+        {hasRoom ? <button type="button" className="bp-btn" onClick={onHatch}>▨ Hatch</button> : null}
+      </div>
+      {hasWall ? (
+        <div className="bp-modify__grid">
+          <button type="button" className="bp-btn" onClick={onOffset} title="Duplicate the selected walls 300 mm to the side">⇥ Offset</button>
+          <button type="button" className="bp-btn" onClick={() => onTrim('trim', 'b')}>Trim end</button>
+          <button type="button" className="bp-btn" onClick={() => onTrim('extend', 'b')}>Extend end</button>
+          <button type="button" className="bp-btn" onClick={() => onTrim('trim', 'a')}>Trim start</button>
+        </div>
+      ) : null}
+      <div className="bp-modify__blocks">
+        <div className="bp-modify__blocks-head">
+          <span className="mono">Blocks</span>
+          <button type="button" className="bp-mini" onClick={onSaveBlock}>Save</button>
+          <button type="button" className="bp-mini" onClick={onInsertBlock}>Insert</button>
+        </div>
+        {blocks.length ? (
+          <ul className="bp-modify__block-list">
+            {blocks.slice(0, 6).map((block) => (
+              <li key={block.id}>
+                <span>{block.name}</span>
+                <button type="button" className="bp-mini" onClick={() => onDeleteBlock(block.id)} aria-label={`Delete block ${block.name}`}>×</button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="bp-note mono">No saved blocks yet — select objects and press Save.</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function NoteInspector({
+  note,
+  onChange,
+  onDelete,
+}: {
+  note: Note;
+  onChange: (text: string) => void;
+  onDelete: () => void;
+}) {
+  return (
+    <div className="bp-form">
+      <label className="bp-field">
+        <span className="mono">Annotation</span>
+        <textarea
+          rows={3}
+          value={note.text}
+          onChange={(event) => onChange(event.target.value)}
+          style={{ resize: 'vertical' }}
+        />
+      </label>
+      <p className="mono bp-form__sub">X {Math.round(note.x)} · Y {Math.round(note.y)} mm — drag it on the sheet to reposition.</p>
+      <button type="button" className="bp-btn bp-btn--wide bp-btn--danger" onClick={onDelete}>
+        Remove annotation
       </button>
     </div>
   );

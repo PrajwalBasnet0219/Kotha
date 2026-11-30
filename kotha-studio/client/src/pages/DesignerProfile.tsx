@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
-import { useDb, formatDate, profileImage } from '../lib/store';
+import { useDb, profileImage } from '../lib/store';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
-import { LikeButton } from '../components/ui/LikeButton';
 import { Availability } from '../components/profile/ProfileCard';
+import { ProfileBoard } from '../components/profile/ProfileBoard';
 import { makeBadgeImage } from '../components/profile/badge';
 import Lanyard from '../components/reactbits/Lanyard';
 import '../components/reactbits/Lanyard.css';
-import { MiniPlan } from '../components/landing/MiniPlan';
 import '../styles/profile.css';
 
 export function DesignerProfile() {
@@ -18,13 +17,6 @@ export function DesignerProfile() {
 
   const designer = db.users.find((entry) => entry.id === designerId && entry.role === 'designer');
   const profile = designer?.profile ?? {};
-  const plans = designer
-    ? db.projects
-        .filter((project) => project.ownerId === designer.id && project.status === 'ready')
-        .sort((a, b) => (b.likes?.length ?? 0) - (a.likes?.length ?? 0))
-    : [];
-  const rooms = plans.reduce((sum, project) => sum + project.rooms, 0);
-  const area = plans.reduce((sum, project) => sum + project.area, 0);
   const website = profile.website
     ? profile.website.startsWith('http')
       ? profile.website
@@ -187,100 +179,7 @@ export function DesignerProfile() {
             </div>
 
             {profileOpen ? (
-              <div className="profile-layout">
-                <div className="profile-main">
-                <section className="profile-section">
-                  <p className="mono profile-section__title">About</p>
-                  <p className="profile-bio">
-                    {profile.bio ||
-                      'This designer has not written a bio yet. Their plans on the board speak for themselves.'}
-                  </p>
-                </section>
-
-                {profile.specialties?.length ? (
-                  <section className="profile-section">
-                    <p className="mono profile-section__title">Works with</p>
-                    <ul className="tag-row">
-                      {profile.specialties.map((entry) => (
-                        <li key={entry} className="tag mono">
-                          {entry}
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                ) : null}
-
-                <section className="profile-section">
-                  <div className="profile-section__head">
-                    <p className="mono profile-section__title">Plans ready for handover</p>
-                    <span className="mono profile-section__count">
-                      {plans.length.toString().padStart(2, '0')}
-                    </span>
-                  </div>
-                  {plans.length ? (
-                    <div className="plan-grid">
-                      {plans.map((project, index) => (
-                        <article key={project.id} className="plan-card">
-                          <div className="plan-card__thumb">
-                            <MiniPlan />
-                            <span className="plan-card__status plan-card__status--ready">Ready</span>
-                          </div>
-                          <div className="plan-card__body">
-                            <div className="plan-card__row">
-                              <h3>{project.name}</h3>
-                              <LikeButton
-                                projectId={project.id}
-                                likes={project.likes}
-                                userId={user?.id ?? null}
-                              />
-                            </div>
-                            <p className="mono">
-                              {project.rooms} room{project.rooms === 1 ? '' : 's'}
-                              {project.area ? ` · ${project.area.toFixed(1)} m²` : ''}
-                            </p>
-                            {index === 0 && (project.likes?.length ?? 0) > 0 ? (
-                              <span className="tag mono">Most liked</span>
-                            ) : null}
-                            <p className="mono plan-card__date">
-                              Handed over {formatDate(project.updatedAt)}
-                            </p>
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="mono empty-inline">
-                      No plans are marked ready yet. A plan appears here once its owner hands it over.
-                    </p>
-                  )}
-                </section>
-              </div>
-
-              <aside className="profile-aside">
-                <div className="profile-stat">
-                  <p className="profile-stat__num">{plans.length.toString().padStart(2, '0')}</p>
-                  <p className="mono">Plans ready</p>
-                </div>
-                <div className="profile-stat">
-                  <p className="profile-stat__num">{rooms}</p>
-                  <p className="mono">Rooms drawn</p>
-                </div>
-                <div className="profile-stat">
-                  <p className="profile-stat__num">{area ? area.toFixed(0) : '—'}</p>
-                  <p className="mono">m² documented</p>
-                </div>
-                <div className="profile-contact">
-                  <p className="mono profile-section__title">Work with {designer.name.split(' ')[0]}</p>
-                  <p className="profile-contact__lede">
-                    Plans are commissioned through the studio. Open a sheet, sketch the brief, and
-                    the drawing starts from there.
-                  </p>
-                  <Link className="btn btn--solid btn--sm" to={user ? '/studio' : '/signup'}>
-                    {user ? 'Open a plan' : 'Create an account'}
-                  </Link>
-                </div>
-              </aside>
-            </div>
+              <ProfileBoard user={designer} own={user?.id === designer.id} />
             ) : (
               <div className="profile-collapsed">
                 <p className="mono profile-section__title">Profile is folded</p>

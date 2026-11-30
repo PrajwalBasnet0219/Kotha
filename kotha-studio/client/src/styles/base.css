@@ -15,6 +15,7 @@
   --font-ui: 'Archivo', ui-sans-serif, system-ui, sans-serif;
   --font-serif: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  --font-display: 'Anton', 'Arial Narrow', Impact, var(--font-serif);
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --scroll-vel: 0;
 }
@@ -845,5 +846,46 @@ button {
 
   .lens {
     display: none;
+  }
+}
+
+/* ---- shared interaction polish
+   Colour and elevation ease everywhere; transforms are left to GSAP so the
+   drawing animations never fight a CSS transition. */
+
+button,
+a,
+input,
+select,
+textarea,
+summary,
+[role='button'] {
+  transition:
+    color 0.22s var(--ease),
+    background-color 0.22s var(--ease),
+    border-color 0.22s var(--ease),
+    box-shadow 0.22s var(--ease),
+    opacity 0.22s var(--ease);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  summary,
+  [role='button'] {
+    transition-duration: 0.01ms;
   }
 }

@@ -43,3 +43,6 @@ Kotha_Studio_Project_Proposal (copy 1).docx
 *.docx
 *.pptx
 *.txt
+
+# local profile reference screenshots (not shipped)
+kotha-studio/Profile *.png

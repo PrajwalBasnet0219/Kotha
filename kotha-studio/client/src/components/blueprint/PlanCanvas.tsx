@@ -21,7 +21,7 @@ import {
   wallSegmentsFor,
   visibleWalls,
 } from '../../blueprint/geometry';
-import type { Floor, FurnitureItem, Opening, Pt, Room, Tool, Wall } from '../../blueprint/types';
+import type { Floor, FurnitureItem, Note, Opening, Pt, Room, Tool, Wall } from '../../blueprint/types';
 import { uid } from '../../lib/store';
 import { useTheme } from '../../lib/theme';
 import { reducedMotion } from '../../lib/motion';
@@ -32,6 +32,7 @@ export type Selection =
   | { kind: 'room'; id: string }
   | { kind: 'opening'; id: string }
   | { kind: 'furniture'; id: string }
+  | { kind: 'note'; id: string }
   | null;
 
 type LayerState = {
@@ -59,6 +60,10 @@ type PlanCanvasProps = {
   onChange: (updater: (floor: Floor) => Floor) => void;
   onStatus: (message: string, tone?: 'ok' | 'error' | 'info') => void;
   onRequestTool?: (tool: Tool) => void;
+  /** A saved block waiting for a click on the sheet. */
+  onPlaceBlock?: (point: Pt) => void;
+  /** Increment to ask the canvas to fit the plan. */
+  fitSignal?: number;
 };
 
 type WallPreview = { a: Pt; b: Pt };
@@ -68,6 +73,7 @@ type Drag =
   | { kind: 'opening'; id: string; wallId: string; startOffset: number; preview: number; moved: boolean }
   | { kind: 'wall'; id: string; start: Pt; preview: WallPreview; moved: boolean }
   | { kind: 'room'; id: string; start: Pt; preview: Pt[]; startPoints: Pt[]; moved: boolean }
+  | { kind: 'note'; id: string; start: Pt; origin: Pt; preview: Pt; moved: boolean }
   | { kind: 'marquee'; start: Pt; current: Pt; moved: boolean }
   | { kind: 'pan'; startClient: Pt; startCenter: Pt };
 
@@ -87,27 +93,51 @@ function roomForPoint(floor: Floor, p: Pt): Room | null {
   return floor.rooms.find((room) => pointInPolygon(p, room.points)) ?? null;
 }
 
-/** Snap to an existing wall endpoint so runs join instead of doubling up. */
-type SnapHit = { point: Pt; kind: 'end' | 'mid' };
+/** Snap to an existing wall endpoint, midpoint, crossing or perpendicular foot. */
+type SnapHit = { point: Pt; kind: 'end' | 'mid' | 'int' | 'perp' };
+
+function segmentCross(a: Pt, b: Pt, c: Pt, d: Pt): Pt | null {
+  const r = { x: b.x - a.x, y: b.y - a.y };
+  const s = { x: d.x - c.x, y: d.y - c.y };
+  const denominator = r.x * s.y - r.y * s.x;
+  if (Math.abs(denominator) < 1e-9) return null;
+  const q = { x: c.x - a.x, y: c.y - a.y };
+  const t = (q.x * s.y - q.y * s.x) / denominator;
+  const u = (q.x * r.y - q.y * r.x) / denominator;
+  if (t < 0 || t > 1 || u < 0 || u > 1) return null;
+  return { x: a.x + r.x * t, y: a.y + r.y * t };
+}
 
 function nearestSnap(floor: Floor, p: Pt, tolerance = 320): SnapHit | null {
   let best: { point: Pt; kind: SnapHit['kind']; distance: number } | null = null;
+  const consider = (point: Pt, kind: SnapHit['kind'], bias: number) => {
+    const distance = dist(p, point) + bias;
+    if (distance <= tolerance && (!best || distance < best.distance)) {
+      best = { point, kind, distance };
+    }
+  };
   for (const wall of floor.walls) {
-    const candidates: Array<{ point: Pt; kind: SnapHit['kind'] }> = [
-      { point: wall.a, kind: 'end' },
-      { point: wall.b, kind: 'end' },
-      { point: { x: (wall.a.x + wall.b.x) / 2, y: (wall.a.y + wall.b.y) / 2 }, kind: 'mid' },
-    ];
-    for (const candidate of candidates) {
-      const distance = dist(p, candidate.point);
-      // Endpoints win ties; they are the more useful join target.
-      const bias = candidate.kind === 'end' ? 0 : 24;
-      if (distance + bias <= tolerance && (!best || distance + bias < best.distance)) {
-        best = { ...candidate, distance: distance + bias };
-      }
+    consider(wall.a, 'end', 0);
+    consider(wall.b, 'end', 0);
+    consider({ x: (wall.a.x + wall.b.x) / 2, y: (wall.a.y + wall.b.y) / 2 }, 'mid', 40);
+  }
+  for (let i = 0; i < floor.walls.length; i++) {
+    for (let j = i + 1; j < floor.walls.length; j++) {
+      const crossing = segmentCross(
+        floor.walls[i].a,
+        floor.walls[i].b,
+        floor.walls[j].a,
+        floor.walls[j].b,
+      );
+      if (crossing) consider(crossing, 'int', 8);
     }
   }
-  return best ? { point: best.point, kind: best.kind } : null;
+  for (const wall of floor.walls) {
+    const hit = projectOnWall(wall, p);
+    if (hit.offset < 0 || hit.offset > wallLength(wall)) continue;
+    consider(pointOnWall(wall, hit.offset), 'perp', 70);
+  }
+  return best ? { point: (best as { point: Pt }).point, kind: (best as { kind: SnapHit['kind'] }).kind } : null;
 }
 
 function snapEndpoint(floor: Floor, p: Pt, tolerance = 320): Pt {
@@ -319,6 +349,8 @@ export function PlanCanvas({
   onChange,
   onStatus,
   onRequestTool,
+  onPlaceBlock,
+  fitSignal = 0,
 }: PlanCanvasProps) {
   const theme = useTheme();
   const svgRef = useRef<SVGSVGElement>(null);
@@ -373,6 +405,13 @@ export function PlanCanvas({
     didFit.current = true;
     fit();
   }, [fit, size.w]);
+
+  const lastFit = useRef(0);
+  useEffect(() => {
+    if (fitSignal === lastFit.current) return;
+    lastFit.current = fitSignal;
+    if (fitSignal > 0) fit();
+  }, [fit, fitSignal]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -538,8 +577,7 @@ export function PlanCanvas({
     onStatus(`${kind === 'door' ? 'Door' : 'Window'} placed — ${width} mm wide.`, 'ok');
   };
 
-  const placeFurniture = (p: Pt) => {
-    if (!activeProduct) {
+  const placeFurniture = (p: Pt) => {    if (!activeProduct) {
       onStatus('Choose a piece from the catalogue first.', 'info');
       return;
     }
@@ -563,6 +601,18 @@ export function PlanCanvas({
     commitFloor((current) => ({ ...current, furniture: [...current.furniture, item] }));
     onSelect({ kind: 'furniture', id: item.id });
     onStatus(`${item.name} placed inside ${roomForPoint(floor, p)?.name ?? 'the room'}.`, 'ok');
+  };
+
+  const placeNote = (p: Pt) => {
+    const text = window.prompt('Annotation text');
+    if (!text || !text.trim()) {
+      onStatus('Annotation cancelled.', 'info');
+      return;
+    }
+    const note: Note = { id: uid('note'), x: p.x, y: p.y, text: text.trim() };
+    commitFloor((current) => ({ ...current, notes: [...(current.notes ?? []), note] }));
+    onSelect({ kind: 'note', id: note.id });
+    onStatus('Annotation added — drag it, or edit it in the panel.', 'ok');
   };
 
   const onBackgroundPointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
@@ -598,6 +648,8 @@ export function PlanCanvas({
     if (tool === 'door') return placeOpening(toWorld(event), 'door');
     if (tool === 'window') return placeOpening(toWorld(event), 'window');
     if (tool === 'furniture') return placeFurniture(snapPt(toWorld(event)));
+    if (tool === 'note') return placeNote(snapPt(toWorld(event)));
+    if (tool === 'block') return onPlaceBlock?.(snapPt(toWorld(event)));
     // Select tool on empty sheet: begin a marquee. A click without movement
     // still clears the selection.
     onHighlight([]);
@@ -659,6 +711,16 @@ export function PlanCanvas({
         moved: drag.moved || Math.abs(dx) + Math.abs(dy) > 1,
       });
     }
+    if (drag?.kind === 'note') {
+      const snapP = snapPt(p);
+      const dx = snapP.x - drag.start.x;
+      const dy = snapP.y - drag.start.y;
+      setDrag({
+        ...drag,
+        preview: { x: drag.origin.x + dx, y: drag.origin.y + dy },
+        moved: drag.moved || Math.abs(dx) + Math.abs(dy) > 1,
+      });
+    }
   };
 
   const marqueeHits = (a: Pt, b: Pt): string[] => {
@@ -687,6 +749,9 @@ export function PlanCanvas({
     for (const item of floor.furniture) {
       if (inside({ x: item.x, y: item.y })) ids.push(item.id);
     }
+    for (const note of floor.notes ?? []) {
+      if (inside({ x: note.x, y: note.y })) ids.push(note.id);
+    }
     return ids;
   };
 
@@ -707,7 +772,9 @@ export function PlanCanvas({
               ? 'room'
               : id.startsWith('opening_')
                 ? 'opening'
-                : 'furniture';
+                : id.startsWith('note_')
+                  ? 'note'
+                  : 'furniture';
           onSelect({ kind, id } as Selection);
         } else if (ids.length > 1) {
           onStatus(`${ids.length} objects highlighted. Delete removes all of them.`, 'info');
@@ -817,6 +884,20 @@ export function PlanCanvas({
       setDrag(null);
       return;
     }
+    if (drag?.kind === 'note') {
+      if (drag.moved) {
+        const preview = drag.preview;
+        commitFloor((current) => ({
+          ...current,
+          notes: (current.notes ?? []).map((note) =>
+            note.id === drag.id ? { ...note, x: preview.x, y: preview.y } : note,
+          ),
+        }));
+        onStatus('Annotation moved.', 'ok');
+      }
+      setDrag(null);
+      return;
+    }
     if (rectStart) {
       finishRect(rectStart, snapPt(toWorld(event)));
       setRectStart(null);
@@ -882,6 +963,22 @@ export function PlanCanvas({
       start: snapPt(toWorld(event)),
       preview: room.points,
       startPoints: room.points,
+      moved: false,
+    });
+    svgRef.current?.setPointerCapture(event.pointerId);
+  };
+
+  const startNoteDrag = (event: React.PointerEvent, note: Note) => {
+    if (tool !== 'select') return;
+    event.stopPropagation();
+    onSelect({ kind: 'note', id: note.id });
+    onHighlight([]);
+    setDrag({
+      kind: 'note',
+      id: note.id,
+      start: snapPt(toWorld(event)),
+      origin: { x: note.x, y: note.y },
+      preview: { x: note.x, y: note.y },
       moved: false,
     });
     svgRef.current?.setPointerCapture(event.pointerId);
@@ -1010,7 +1107,7 @@ export function PlanCanvas({
               y={hoverSnap.point.y - 55}
               width={110}
               height={110}
-              fill={hoverSnap.kind === 'end' ? 'var(--ink)' : 'var(--paper)'}
+              fill={hoverSnap.kind === 'end' || hoverSnap.kind === 'int' ? 'var(--ink)' : 'var(--paper)'}
               stroke="var(--ink)"
               strokeWidth={14}
             />
@@ -1021,7 +1118,7 @@ export function PlanCanvas({
               className="mono"
               fill="var(--ink-55)"
             >
-              {hoverSnap.kind === 'end' ? 'END' : 'MID'}
+              {({ end: 'END', mid: 'MID', int: 'INT', perp: 'PERP' } as const)[hoverSnap.kind]}
             </text>
           </g>
         ) : null}
@@ -1050,6 +1147,15 @@ export function PlanCanvas({
                     onPointerDown={(event) => startRoomDrag(event, room)}
                     style={{ cursor: tool === 'select' ? 'grab' : 'default' }}
                   />
+                  {room.hatch && room.kind !== 'stair' ? (
+                    <polygon
+                      points={shownPoints.map((p) => `${p.x},${p.y}`).join(' ')}
+                      fill={`url(#${zip}-hatch)`}
+                      fillOpacity={0.9}
+                      stroke="none"
+                      style={{ pointerEvents: 'none' }}
+                    />
+                  ) : null}
                   {room.kind === 'stair' ? <StairSymbol points={shownPoints} /> : null}
                   <text
                     x={c.x}
@@ -1271,6 +1377,52 @@ export function PlanCanvas({
               );
             })
           : null}
+
+        {(floor.notes ?? []).map((note) => {
+          const isSelected = selected?.kind === 'note' && selected.id === note.id;
+          const shown =
+            drag?.kind === 'note' && drag.id === note.id ? { ...note, ...drag.preview } : note;
+          const size = text * 1.15;
+          const width = Math.max(size * 2.6, note.text.length * size * 0.58 + size);
+          return (
+            <g
+              key={note.id}
+              onPointerDown={(event) => startNoteDrag(event, note)}
+              style={{ cursor: tool === 'select' ? 'grab' : 'default' }}
+            >
+              <rect
+                x={shown.x - size * 0.5}
+                y={shown.y - size * 1.15}
+                width={width}
+                height={size * 1.75}
+                rx={size * 0.3}
+                fill="var(--paper, #fff)"
+                fillOpacity={0.88}
+                stroke={isSelected ? 'var(--ink)' : 'var(--ink-38, #999)'}
+                strokeWidth={isSelected ? 20 : 10}
+                strokeDasharray={isSelected ? undefined : '50 30'}
+              />
+              <line
+                x1={shown.x - size * 1.1}
+                y1={shown.y}
+                x2={shown.x - size * 0.5}
+                y2={shown.y}
+                stroke="var(--ink)"
+                strokeWidth={10}
+              />
+              <circle cx={shown.x - size * 1.2} cy={shown.y} r={size * 0.16} fill="var(--ink)" />
+              <text
+                x={shown.x + size * 0.1}
+                y={shown.y + size * 0.32}
+                fontSize={size}
+                fill="var(--ink)"
+                style={{ pointerEvents: 'none' }}
+              >
+                {note.text}
+              </text>
+            </g>
+          );
+        })}
 
         {layers.dimensions
           ? floor.walls.map((wall) => {

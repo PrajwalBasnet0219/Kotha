@@ -1571,3 +1571,236 @@
 .bp-colour__picker .bp-mini {
   width: 100%;
 }
+
+/* ---- command line (CAD-style aliases) */
+
+.bp-cmd {
+  position: relative;
+  z-index: 4;
+  border-top: 1px solid var(--hair);
+  background: var(--paper);
+  animation: bp-cmd-in 0.35s var(--ease) both;
+}
+
+.bp-cmd__bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 4px 12px;
+}
+
+.bp-cmd__prompt {
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1;
+  transition: transform 0.25s var(--ease);
+}
+
+.bp-cmd.is-focused .bp-cmd__prompt {
+  transform: translateX(2px);
+}
+
+.bp-cmd__bar input {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+}
+
+.bp-cmd__bar input::placeholder {
+  color: var(--ink-38);
+}
+
+.bp-cmd__bar kbd {
+  padding: 2px 5px;
+  border: 1px solid var(--hair);
+  border-radius: 4px;
+  color: var(--ink-38);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bp-cmd__hints {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 10px;
+  right: 10px;
+  z-index: 6;
+  margin: 0;
+  padding: 5px;
+  list-style: none;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  background: var(--paper);
+  box-shadow: 0 16px 36px -24px rgba(0, 0, 0, 0.7);
+  animation: bp-cmd-hints 0.22s var(--ease) both;
+}
+
+.bp-cmd__hints button {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.bp-cmd__hints button:hover {
+  background: var(--paper-2);
+  transform: translateX(2px);
+}
+
+.bp-cmd__usage {
+  min-width: 150px;
+  font-size: 9.5px;
+}
+
+.bp-cmd__desc {
+  color: var(--ink-38);
+  font-size: 9px;
+}
+
+@keyframes bp-cmd-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes bp-cmd-hints {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---- modify panel */
+
+.bp-modify {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.bp-modify__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.bp-modify__grid + .bp-modify__grid {
+  margin-top: 6px;
+}
+
+.bp-modify__grid .bp-btn {
+  padding: 5px 2px;
+  font-size: 9px;
+  letter-spacing: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.bp-modify__blocks {
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.bp-modify__blocks-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-38);
+}
+
+.bp-modify__blocks-head .bp-mini:first-of-type {
+  margin-left: auto;
+}
+
+.bp-modify__block-list {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bp-modify__block-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 6px;
+  border: 1px solid var(--hair);
+  border-radius: 5px;
+  font-size: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-cmd,
+  .bp-cmd__hints {
+    animation: none;
+  }
+  .bp-cmd__prompt,
+  .bp-cmd__hints button {
+    transition: none;
+  }
+}
+
+/* ---- top bar declutter: one "More" menu on narrow screens */
+
+.bp-top__extras {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bp-top__more {
+  display: none;
+}
+
+.bp-top__more-panel {
+  min-width: 190px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.bp-top__more-label {
+  margin: 6px 0 0;
+  padding: 4px 6px;
+  border-top: 1px solid var(--hair);
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-38);
+}
+
+@media (max-width: 900px) {
+  .bp-top__extras {
+    display: none;
+  }
+  .bp-top__more {
+    display: block;
+  }
+  .bp-top__left {
+    gap: 10px;
+  }
+  .bp-title {
+    width: min(52vw, 320px);
+  }
+  .bp-top__actions {
+    gap: 6px;
+  }
+}

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth, roleHome } from '../auth/AuthProvider';
 import { AuthShell } from '../components/auth/AuthShell';
 import { GoogleDialog } from '../components/ui/GoogleDialog';
+import { googleEnabled, startGoogleSignIn } from '../lib/googleAuth';
 import type { Role } from '../lib/store';
 
 export function SignUp() {
@@ -20,6 +21,7 @@ export function SignUp() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [googleOpen, setGoogleOpen] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
 
   const validPassword = password.length >= 10 && /[A-Za-z]/.test(password) && /\d/.test(password);
 
@@ -56,6 +58,23 @@ export function SignUp() {
       return;
     }
     navigate(roleHome(result.user.role), { replace: true });
+  };
+
+  const startGoogle = async () => {
+    if (!googleEnabled()) {
+      setGoogleOpen(true);
+      return;
+    }
+    setGoogleBusy(true);
+    setError('');
+    try {
+      const identity = await startGoogleSignIn();
+      continueGoogle(identity.email, identity.name);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Google sign-in failed.');
+    } finally {
+      setGoogleBusy(false);
+    }
   };
 
   const continueGoogle = (googleEmail: string, googleName: string) => {
@@ -230,11 +249,11 @@ export function SignUp() {
             <span className="mono">or</span>
           </div>
 
-          <button type="button" className="btn google-btn" onClick={() => setGoogleOpen(true)}>
+          <button type="button" className="btn google-btn" onClick={startGoogle} disabled={googleBusy}>
             <span className="google-btn__g" aria-hidden="true">
               G
             </span>
-            Continue with Google
+            {googleBusy ? 'Opening Google…' : 'Continue with Google'}
           </button>
         </form>
       </AuthShell>

@@ -32,6 +32,16 @@ export type Room = {
   /** Optional per-room finishes; fall back to the floor's colours when absent. */
   wallColor?: string;
   floorColor?: string;
+  /** Diagonal drafting hatch drawn over the room fill. */
+  hatch?: boolean;
+};
+
+/** Free annotation pinned to a point on the sheet. */
+export type Note = {
+  id: string;
+  x: number;
+  y: number;
+  text: string;
 };
 
 export type FurnitureItem = {
@@ -59,6 +69,7 @@ export type Floor = {
   openings: Opening[];
   rooms: Room[];
   furniture: FurnitureItem[];
+  notes?: Note[];
 };
 
 export type BlueprintDoc = {
@@ -70,6 +81,16 @@ export type BlueprintDoc = {
   floors: Floor[];
 };
 
-export type Tool = 'select' | 'wall' | 'room' | 'stair' | 'door' | 'window' | 'furniture' | 'dimension';
+export type Tool =
+  | 'select'
+  | 'wall'
+  | 'room'
+  | 'stair'
+  | 'door'
+  | 'window'
+  | 'furniture'
+  | 'dimension'
+  | 'note'
+  | 'block';
 
 export type Validation = { ok: true } | { ok: false; reason: string };

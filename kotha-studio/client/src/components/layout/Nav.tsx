@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth, roleHome } from '../../auth/AuthProvider';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { startScroll, stopScroll } from '../../lib/smooth';
+import { isOwnerEmail } from '../../lib/store';
 
 const LINKS = [
   { href: '#blueprint', label: 'Blueprint', id: 'blueprint' },
@@ -130,7 +131,10 @@ export function Nav() {
                     <span className="mono">
                       {user.email} · {user.role}
                     </span>
-                    <Link to={roleHome(user.role)} onClick={() => setAccountOpen(false)}>
+                    <Link
+                      to={isOwnerEmail(user.email) ? '/studio' : roleHome(user.role)}
+                      onClick={() => setAccountOpen(false)}
+                    >
                       Open workspace
                     </Link>
                     <Link to="/profile" onClick={() => setAccountOpen(false)}>

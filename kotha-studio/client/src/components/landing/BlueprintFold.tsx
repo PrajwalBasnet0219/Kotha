@@ -86,19 +86,18 @@ export function BlueprintFold() {
             The drawing
           </p>
 
-          <CraftText as="h2" text="The plan is the product." className="feature__title" />
+          <CraftText as="h2" text="The plan is the product." className="feature__title blueprint-type" />
 
           <p className="feature__lede">
-            You do not need a CAD file. Photograph the drawing in the drawer, drop it on the sheet,
-            and trace the walls over the top. The board carries the tools a plan actually needs:
-            wall runs at 120 mm, door swings, window sills, and a grid that snaps at one hundred
-            millimetres.
+            You do not need a CAD file. Start from a blank sheet and draw the walls at real scale.
+            The board carries the tools a plan actually needs: wall runs at 120 mm, door swings,
+            window sills, and a grid that snaps at one hundred millimetres.
           </p>
 
           <ul className="spec-list">
             <li>
-              <span className="mono">Trace</span>
-              <span>Over a photo, or from a blank sheet</span>
+              <span className="mono">Draw</span>
+              <span>From a blank sheet, at real scale</span>
             </li>
             <li>
               <span className="mono">Snap</span>
