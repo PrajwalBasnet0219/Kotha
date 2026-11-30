@@ -9,6 +9,7 @@ import {
 } from 'react';
 import {
   ADMIN_INVITE_CODE,
+  isOwnerEmail,
   localHash,
   mutate,
   uid,
@@ -93,7 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const found = db.users.find((entry) => entry.id === userId);
     if (!found) return null;
     // Local project bootstrap: the owner's account can always reach /admin.
-    if (found.email.trim().toLowerCase() === 'reikuozak96@gmail.com' && found.role !== 'admin') {
+    if (isOwnerEmail(found.email) && found.role !== 'admin') {
       return { ...found, role: 'admin' as const };
     }
     return found;

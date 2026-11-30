@@ -281,7 +281,7 @@ export function Hero() {
 
       <div className="hero__center" ref={centerRef}>
         <p className="hero__kicker mono">Kathmandu · interior planning</p>
-        <ShatterWord text="Kotha" className="wordmark" play={armed} delay={0.15} />
+        <ShatterWord text="Kotha" className="wordmark blueprint-type" play={armed} delay={0.15} />
         <div className="wordmark__row">
           <span className="wordmark__rule" />
           <span className="wordmark__sub">Studio</span>

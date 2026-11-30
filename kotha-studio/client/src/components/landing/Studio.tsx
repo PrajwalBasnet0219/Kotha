@@ -51,7 +51,7 @@ export function Studio() {
             The studio
           </p>
 
-          <CraftText as="h2" text="Two people, one drawing." className="feature__title" />
+          <CraftText as="h2" text="Two people, one drawing." className="feature__title blueprint-type" />
 
           <p className="feature__lede">
             Share the sheet and a designer joins the same document, not a thread beside it. Cursors,

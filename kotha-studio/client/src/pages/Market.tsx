@@ -3,6 +3,7 @@ import { useDb, formatDate } from '../lib/store';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { LikeButton } from '../components/ui/LikeButton';
 import { MiniPlan } from '../components/landing/MiniPlan';
+import BlueprintText from '../components/blueprint/BlueprintText';
 import '../styles/profile.css';
 
 export function Market() {
@@ -29,7 +30,9 @@ export function Market() {
 
       <main className="directory__main">
         <p className="mono directory__kicker">Admin-approved plans</p>
-        <h1 className="directory__title">The blueprint shelf.</h1>
+        <h1 className="directory__title">
+          <BlueprintText text="THE SHELF" className="market__plate" />
+        </h1>
         <p className="directory__lede">
           Each plan here was finished by a designer, approved by the studio and marked ready for
           handover. Prices are guide figures; the studio issues the final quote.

@@ -91,7 +91,7 @@ export function RoomBuild() {
             The room
           </p>
 
-          <CraftText as="h2" text="The plan stands up." className="feature__title" />
+          <CraftText as="h2" text="The plan stands up." className="feature__title blueprint-type" />
 
           <p className="feature__lede">
             Walls extrude at the thickness you set, and the floor keeps the area the drawing

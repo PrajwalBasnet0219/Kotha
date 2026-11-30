@@ -1,0 +1,105 @@
+/* Blueprint lettering — condensed drafting capitals with a chalk-hatch fill.
+   Everything is drawn from the theme ink, so it stays black on white and
+   white on black in dark mode. */
+
+.blueprint-type {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 0.96;
+  letter-spacing: 0.006em;
+  text-transform: uppercase;
+  background-image: repeating-linear-gradient(
+    116deg,
+    var(--ink) 0 3px,
+    color-mix(in srgb, var(--ink) 52%, transparent) 3px 4px,
+    var(--ink) 4px 7px,
+    color-mix(in srgb, var(--ink) 28%, transparent) 7px 8px
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+/* The animated layers carry the same texture so the drawing effect survives
+   the letter-by-letter reveal and the hero shatter. */
+.blueprint-type .craft-ink,
+.blueprint-type .craft-ghost,
+.blueprint-type .shatter-piece,
+.blueprint-type .shatter-size {
+  background-image: repeating-linear-gradient(
+    116deg,
+    var(--ink) 0 3px,
+    color-mix(in srgb, var(--ink) 52%, transparent) 3px 4px,
+    var(--ink) 4px 7px,
+    color-mix(in srgb, var(--ink) 28%, transparent) 7px 8px
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Outline ghost stays a hairline, like a pencil guide under printed ink. */
+.blueprint-type .craft-ghost {
+  background: none;
+  -webkit-text-stroke: 0.6px var(--ink-38);
+}
+
+.wordmark.blueprint-type {
+  font-size: clamp(104px, 19vw, 292px);
+  letter-spacing: 0.01em;
+}
+
+.wordmark.blueprint-type::before {
+  /* Keep the soft paper patch that separates the word from the orbit. */
+  background: radial-gradient(
+    ellipse 54% 56% at 50% 50%,
+    var(--paper) 0%,
+    color-mix(in srgb, var(--paper) 96%, transparent) 46%,
+    transparent 76%
+  );
+}
+
+/* Dimension line above long section titles, as on a drawing sheet. */
+.feature__title.blueprint-type {
+  position: relative;
+  padding-top: 0.16em;
+  font-size: clamp(40px, 4.8vw, 72px);
+  max-width: 22ch;
+}
+
+.feature__title.blueprint-type::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 8px;
+  border-top: 1px solid var(--ink-38);
+  background:
+    linear-gradient(var(--ink-38), var(--ink-38)) left center / 1px 14px no-repeat,
+    linear-gradient(var(--ink-38), var(--ink-38)) right center / 1px 14px no-repeat;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .wordmark.blueprint-type {
+    font-size: clamp(88px, 21vw, 150px);
+  }
+  .feature__title.blueprint-type {
+    font-size: clamp(34px, 10vw, 52px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blueprint-type,
+  .blueprint-type .craft-ink,
+  .blueprint-type .craft-ghost,
+  .blueprint-type .shatter-piece {
+    background: none;
+    color: var(--ink);
+    -webkit-text-fill-color: currentColor;
+  }
+}

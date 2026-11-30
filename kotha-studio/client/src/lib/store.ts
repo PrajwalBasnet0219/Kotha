@@ -1,6 +1,10 @@
 import { useSyncExternalStore } from 'react';
 
 export type Role = 'client' | 'designer' | 'admin';
+
+/** Single local project owner: this account may reach every dashboard. */
+export const OWNER_EMAIL = 'reikuozak96@gmail.com';
+export const isOwnerEmail = (email: string) => email.trim().toLowerCase() === OWNER_EMAIL;
 export type ProductState = 'published' | 'draft' | 'archived';
 export type ProjectState = 'draft' | 'in-review' | 'ready';
 
@@ -416,17 +420,27 @@ export function formatNpr(value: number): string {
 export type UiSettings = {
   notifications: boolean;
   compactEditor: boolean;
+  notifActivity: boolean;
+  notifListings: boolean;
+  notifHandover: boolean;
 };
 
 const SETTINGS_KEY = 'kotha:settings';
+const SETTINGS_DEFAULT: UiSettings = {
+  notifications: true,
+  compactEditor: false,
+  notifActivity: true,
+  notifListings: true,
+  notifHandover: true,
+};
 
 export function getUiSettings(): UiSettings {
   try {
     const raw = window.localStorage.getItem(SETTINGS_KEY);
-    if (!raw) return { notifications: true, compactEditor: false };
-    return { notifications: true, compactEditor: false, ...JSON.parse(raw) };
+    if (!raw) return { ...SETTINGS_DEFAULT };
+    return { ...SETTINGS_DEFAULT, ...JSON.parse(raw) };
   } catch {
-    return { notifications: true, compactEditor: false };
+    return { ...SETTINGS_DEFAULT };
   }
 }
 

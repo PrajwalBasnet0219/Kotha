@@ -4,14 +4,15 @@ import { useAuth } from '../auth/AuthProvider';
 import { formatDate, roleLabel, getUiSettings, setUiSetting } from '../lib/store';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { Availability, Monogram } from '../components/profile/ProfileCard';
+import { ProfileBoard } from '../components/profile/ProfileBoard';
 import '../styles/profile.css';
 
-type Tab = 'profile' | 'card' | 'security' | 'settings';
+type Tab = 'dashboard' | 'profile' | 'card' | 'security' | 'settings';
 
 export function Profile() {
   const { user, updateProfile, changePassword, signOut } = useAuth();
 
-  const [tab, setTab] = useState<Tab>('profile');
+  const [tab, setTab] = useState<Tab>('dashboard');
   const [name, setName] = useState(user?.name ?? '');
   const [headline, setHeadline] = useState(user?.profile?.headline ?? '');
   const [studio, setStudio] = useState(user?.profile?.studio ?? '');
@@ -34,6 +35,7 @@ export function Profile() {
   const [confirmPassword, setConfirmPassword] = useState('');
 
   const [status, setStatus] = useState<{ message: string; tone: 'ok' | 'error' } | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [ui, setUi] = useState(getUiSettings());
 
   const specialtyList = useMemo(
@@ -158,6 +160,7 @@ export function Profile() {
         <nav className="shell__nav" aria-label="Profile">
           {(
             [
+              ['dashboard', 'Overview'],
               ['profile', 'Profile'],
               ['card', 'Public card'],
               ['security', 'Security'],
@@ -198,20 +201,43 @@ export function Profile() {
           <div>
             <p className="mono shell__kicker">Account · {roleLabel(user.role)}</p>
             <h1 className="shell__title">
-              {tab === 'profile'
-                ? 'How you appear.'
-                : tab === 'card'
-                  ? 'Your public card.'
-                  : tab === 'settings'
-                    ? 'Settings.'
-                    : 'Security.'}
+              {tab === 'dashboard'
+                ? 'Your board.'
+                : tab === 'profile'
+                  ? 'How you appear.'
+                  : tab === 'card'
+                    ? 'Your public card.'
+                    : tab === 'settings'
+                      ? 'Settings.'
+                      : 'Security.'}
             </h1>
           </div>
-          <div className="shell__user">
-            <Monogram user={{ name }} avatar={avatarPreview} />
-            <div>
-              <p className="shell__user-name">{name || user.name}</p>
-              <p className="mono">{user.email}</p>
+          <div className="shell__head-actions">
+            <div className="profile-menu">
+              <button
+                type="button"
+                className="btn btn--sm"
+                aria-expanded={settingsOpen}
+                onClick={() => setSettingsOpen((value) => !value)}
+              >
+                ⚙ Settings
+              </button>
+              {settingsOpen ? (
+                <div className="profile-menu__panel">
+                  <button type="button" onClick={() => { setTab('profile'); setSettingsOpen(false); }}>Edit profile</button>
+                  <button type="button" onClick={() => { setTab('card'); setSettingsOpen(false); }}>Public card</button>
+                  <button type="button" onClick={() => { setTab('security'); setSettingsOpen(false); }}>Change password</button>
+                  <button type="button" onClick={() => { setTab('settings'); setSettingsOpen(false); }}>Notifications &amp; display</button>
+                </div>
+              ) : null}
+            </div>
+
+            <div className="shell__user">
+              <Monogram user={{ name }} avatar={avatarPreview} />
+              <div>
+                <p className="shell__user-name">{name || user.name}</p>
+                <p className="mono">{user.email}</p>
+              </div>
             </div>
           </div>
         </header>
@@ -222,7 +248,14 @@ export function Profile() {
           </p>
         ) : null}
 
-        {tab === 'profile' ? (
+        {tab === 'dashboard' ? (
+          <ProfileBoard
+            user={user}
+            own
+            onEdit={() => setTab('profile')}
+            onSecurity={() => setTab('security')}
+          />
+        ) : tab === 'profile' ? (
           <div className="profile-editor">
             <form className="profile-form" onSubmit={saveProfile}>
               <div className="profile-form__grid">

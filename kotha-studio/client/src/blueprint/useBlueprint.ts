@@ -19,6 +19,7 @@ function blankFloor(index: number): Floor {
     openings: [],
     rooms: [],
     furniture: [],
+    notes: [],
   };
 }
 
@@ -50,6 +51,7 @@ function starterFloor(): Floor {
     openings: [],
     rooms: [room],
     furniture: [],
+    notes: [],
   };
 }
 
@@ -81,6 +83,7 @@ function load(projectId: string, name: string): BlueprintDoc {
         ...floor,
         wallColor: floor.wallColor ?? DEFAULT_WALL_COLOR,
         floorColor: floor.floorColor ?? DEFAULT_FLOOR_COLOR,
+        notes: floor.notes ?? [],
       })),
     };
   } catch {
@@ -187,6 +190,7 @@ export function useBlueprint(projectId: string, projectName: string) {
             openings: floor.openings.map((o) => ({ ...o, id: uid('opening') })),
             rooms: floor.rooms.map((r) => ({ ...r, id: uid('room'), points: r.points.map((p) => ({ ...p })) })),
             furniture: floor.furniture.map((f) => ({ ...f, id: uid('piece') })),
+            notes: (floor.notes ?? []).map((n) => ({ ...n, id: uid('note') })),
           }
         : blankFloor(doc.floors.length);
       commit((current) => ({ ...current, floors: [...current.floors, next] }));
@@ -232,6 +236,7 @@ export function useBlueprint(projectId: string, projectName: string) {
       openings: [],
       rooms: [],
       furniture: [],
+      notes: [],
     }));
   }, [floor, updateFloor]);
 

@@ -1261,3 +1261,13 @@
     border: 0;
   }
 }
+
+/* The closing drafting note must never be clipped by the sticky room stage. */
+.feature--room .feature__copy {
+  padding-bottom: 40px;
+}
+
+.feature--room .feature__note {
+  margin-top: 22px;
+  color: var(--ink-55);
+}

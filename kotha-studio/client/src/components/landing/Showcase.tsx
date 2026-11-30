@@ -65,7 +65,7 @@ export function Showcase() {
               <span className="kicker__num">—</span>
               Showcase
             </p>
-            <h2 id="showcase-title" className="feature__title">
+            <h2 id="showcase-title" className="feature__title blueprint-type">
               Off the sheet, into the room.
             </h2>
           </div>

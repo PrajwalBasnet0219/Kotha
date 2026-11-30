@@ -18,7 +18,7 @@ export function Handover() {
             The handover
           </p>
 
-          <CraftText as="h2" text="The drawing leaves the screen intact." className="feature__title" />
+          <CraftText as="h2" text="The drawing leaves the screen intact." className="feature__title blueprint-type" />
 
           <p className="feature__lede">
             The plan, the room and the furniture schedule are exported together — dimensions in

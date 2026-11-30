@@ -49,7 +49,7 @@ export function Collection() {
             <CraftText
               as="h2"
               text="If it does not fit, it does not appear."
-              className="feature__title feature__title--wide"
+              className="feature__title feature__title--wide blueprint-type"
             />
           </div>
           <p className="collection__note">

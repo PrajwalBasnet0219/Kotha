@@ -9,6 +9,7 @@ import './styles/base.css';
 import './styles/intro.css';
 import './styles/hero.css';
 import './styles/landing.css';
+import './styles/blueprint-type.css';
 import './styles/app.css';
 
 initTheme();
