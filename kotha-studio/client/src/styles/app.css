@@ -1940,122 +1940,126 @@
   width: 120px;
 }
 
-.notif-dock {
+/* Bottom-right pop-ups: appear on change, hold ~4.8s, then fade out. */
+.notif-popups {
   position: fixed;
   right: 18px;
   bottom: 18px;
-  z-index: 120;
-  width: 300px;
-  max-width: calc(100vw - 36px);
-  border: 1px solid var(--ink-38);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--paper) 94%, transparent);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 18px 50px -24px rgba(0, 0, 0, 0.6);
-  animation: notif-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.notif-dock.is-collapsed {
-  width: 190px;
-}
-
-.notif-dock__head {
-  display: flex;
-  align-items: center;
+  z-index: 180;
+  display: grid;
   gap: 8px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 0;
-  background: transparent;
+  width: min(320px, calc(100vw - 36px));
+  pointer-events: none;
+}
+
+/* Bottom-right drafting slips: the sheet draws itself, holds ~4.8s, fades. */
+.notif-popup {
+  position: relative;
+  overflow: hidden;
+  padding: 10px 12px 11px 16px;
+  border: 1px solid var(--ink-38);
+  border-radius: 4px;
+  background:
+    linear-gradient(to right, var(--hair-2) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--hair-2) 1px, transparent 1px),
+    var(--paper);
+  background-size: 16px 16px;
+  background-position: -1px -1px;
   color: var(--ink);
-  cursor: pointer;
+  box-shadow: 0 16px 42px -22px rgba(0, 0, 0, 0.7);
+  font-size: 11px;
+  line-height: 1.45;
+  animation:
+    notif-draft 0.52s cubic-bezier(0.22, 1, 0.36, 1) both,
+    notif-pop-out 0.4s var(--ease) 4.8s both;
 }
 
-.notif-dock__head .mono {
-  font-size: 9px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.notif-dock__pip {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
+.notif-popup::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
   background: var(--ink);
-  animation: notif-pip 1.8s ease-in-out infinite;
+  animation: notif-spine 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.notif-dock__count {
-  margin-left: auto;
+.notif-popup::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: repeating-linear-gradient(to right, var(--ink-38) 0 5px, transparent 5px 9px);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.notif-popup__tag {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 8px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
   color: var(--ink-38);
 }
 
-.notif-dock__body {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 260px;
-  overflow-y: auto;
-  padding: 0 12px 12px;
-  border-top: 1px solid var(--hair);
+.notif-popup__text {
+  display: block;
+  margin: 0;
+  padding-left: 12px;
+  border-left: 1px solid var(--hair);
 }
 
-.notif-dock__item {
-  padding-top: 8px;
-  font-size: 11px;
-  line-height: 1.45;
-  color: var(--ink-55);
-  border-bottom: 1px solid var(--hair);
+.notif-popup__pip {
+  position: absolute;
+  right: 9px;
+  top: 9px;
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
 }
 
-.notif-dock__item strong {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.notif-dock__item--error {
+.notif-popup--error {
+  border-color: #a33a2f;
   color: #a33a2f;
 }
 
-.notif-dock__item--ok {
-  color: #4d7c4a;
+.notif-popup--error::before {
+  background: #a33a2f;
 }
 
-.notif-dock__empty {
-  padding-top: 8px;
-  font-size: 9px;
-  color: var(--ink-38);
+.notif-popup--error .notif-popup__pip {
+  border-color: #a33a2f;
 }
 
-.notif-dock__off {
-  align-self: flex-start;
-  margin-top: 4px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink-38);
-  font-size: 8px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  text-decoration: underline;
-  cursor: pointer;
+.notif-popup--ok::before {
+  background: #4d7c4a;
 }
 
-@keyframes notif-in {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: none; }
+.notif-popup--ok .notif-popup__pip {
+  border-color: #4d7c4a;
 }
 
-@keyframes notif-pip {
-  0%, 100% { opacity: 0.35; transform: scale(0.8); }
-  50% { opacity: 1; transform: scale(1.2); }
+@keyframes notif-draft {
+  from { opacity: 0; clip-path: inset(0 100% 0 0); transform: translateY(12px); }
+  to { opacity: 1; clip-path: inset(0 0 0 0); transform: none; }
+}
+
+@keyframes notif-spine {
+  from { transform: scaleY(0); transform-origin: bottom; }
+  to { transform: scaleY(1); transform-origin: bottom; }
+}
+
+@keyframes notif-pop-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(8px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .notif-dock {
-    animation: none;
-  }
-  .notif-dock__pip {
+  .notif-popup,
+  .notif-popup::before {
     animation: none;
   }
 }
