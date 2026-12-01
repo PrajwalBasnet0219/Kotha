@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth, roleHome } from '../../auth/AuthProvider';
+import { useAuth } from '../../auth/AuthProvider';
 import { ThemeToggle } from '../ui/ThemeToggle';
+import { AccountMenu } from './AccountMenu';
 import { startScroll, stopScroll } from '../../lib/smooth';
-import { isOwnerEmail } from '../../lib/store';
 
 const LINKS = [
   { href: '#blueprint', label: 'Blueprint', id: 'blueprint' },
@@ -14,13 +14,11 @@ const LINKS = [
 ];
 
 export function Nav() {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
 
   const [stuck, setStuck] = useState(false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState<string>('');
-  const [accountOpen, setAccountOpen] = useState(false);
-  const accountRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onScroll = () => setStuck(window.scrollY > 32);
@@ -59,24 +57,6 @@ export function Nav() {
     };
   }, [open]);
 
-  useEffect(() => {
-    if (!accountOpen) return;
-    const onPointer = (event: MouseEvent) => {
-      if (accountRef.current && !accountRef.current.contains(event.target as Node)) {
-        setAccountOpen(false);
-      }
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setAccountOpen(false);
-    };
-    window.addEventListener('pointerdown', onPointer);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('pointerdown', onPointer);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [accountOpen]);
-
   const go = (href: string) => {
     setOpen(false);
     document.querySelector(href)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -112,61 +92,7 @@ export function Nav() {
         <div className="nav__actions">
           <ThemeToggle />
           {user ? (
-            <>
-              <Link className="link-btn" to={roleHome(user.role)}>
-                {user.role === 'admin' ? 'Admin' : 'Studio'}
-              </Link>
-              <div className="account" ref={accountRef}>
-                <button
-                  type="button"
-                  className="account__btn"
-                  aria-expanded={accountOpen}
-                  onClick={() => setAccountOpen((value) => !value)}
-                >
-                  <span className="account__avatar">{user.name.slice(0, 1).toUpperCase()}</span>
-                  <span className="account__name">{user.name.split(' ')[0]}</span>
-                </button>
-                {accountOpen ? (
-                  <div className="account__menu" role="menu">
-                    <span className="mono">
-                      {user.email} · {user.role}
-                    </span>
-                    <Link
-                      to={isOwnerEmail(user.email) ? '/studio' : roleHome(user.role)}
-                      onClick={() => setAccountOpen(false)}
-                    >
-                      Open workspace
-                    </Link>
-                    <Link to="/profile" onClick={() => setAccountOpen(false)}>
-                      Your profile
-                    </Link>
-                    <Link to="/settings" onClick={() => setAccountOpen(false)}>
-                      Settings
-                    </Link>
-                    <Link to="/designers" onClick={() => setAccountOpen(false)}>
-                      Designers
-                    </Link>
-                    <Link to="/market" onClick={() => setAccountOpen(false)}>
-                      Market
-                    </Link>
-                    {user.role === 'admin' ? (
-                      <Link to="/admin" onClick={() => setAccountOpen(false)}>
-                        Admin dashboard
-                      </Link>
-                    ) : null}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAccountOpen(false);
-                        signOut();
-                      }}
-                    >
-                      Sign out
-                    </button>
-                  </div>
-                ) : null}
-              </div>
-            </>
+            <AccountMenu />
           ) : (
             <>
               <Link className="link-btn" to="/signin">
@@ -209,21 +135,7 @@ export function Nav() {
           <div className="nav-sheet__foot">
             <ThemeToggle />
             {user ? (
-              <>
-                <Link className="btn btn--solid" to={roleHome(user.role)} onClick={() => setOpen(false)}>
-                  Open workspace
-                </Link>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => {
-                    setOpen(false);
-                    signOut();
-                  }}
-                >
-                  Sign out
-                </button>
-              </>
+              <AccountMenu up />
             ) : (
               <>
                 <Link className="btn btn--solid" to="/signup" onClick={() => setOpen(false)}>

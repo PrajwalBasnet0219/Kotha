@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { initials, profileImage, type UserRecord } from '../../lib/store';
+import { safeImageSrc } from '../../lib/safe';
 import Lanyard from '../reactbits/Lanyard';
 import '../reactbits/Lanyard.css';
 import { makeBadgeImage } from './badge';
@@ -14,9 +15,10 @@ export function Monogram({
   size?: 'sm' | 'md' | 'lg';
   avatar?: string | null;
 }) {
+  const safeAvatar = safeImageSrc(avatar);
   return (
     <span className={`monogram monogram--${size}`} aria-hidden="true">
-      {avatar ? <img src={avatar} alt="" /> : initials(user.name) || user.name.slice(0, 1).toUpperCase()}
+      {safeAvatar ? <img src={safeAvatar} alt="" /> : initials(user.name) || user.name.slice(0, 1).toUpperCase()}
     </span>
   );
 }

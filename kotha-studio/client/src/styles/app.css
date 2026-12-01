@@ -1789,7 +1789,36 @@
 .route-view {
   position: relative;
   min-height: 100vh;
-  animation: route-sheet-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.route-view__line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--ink);
+  transform-origin: left center;
+  opacity: 0.16;
+  animation: route-line 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+  pointer-events: none;
+}
+
+@keyframes route-line {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 0.16;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-view__line {
+    animation: none;
+  }
 }
 
 .route-view__line {
@@ -2070,4 +2099,227 @@
   border: 1px solid var(--hair);
   border-radius: 10px;
   overflow: hidden;
+}
+
+/* ---------------------------------------------------------------- account consolidation */
+.account--up .account__menu {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+
+.account__email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell__side-foot .account {
+  width: 100%;
+}
+
+.shell__side-foot .account__btn {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.shell__side-foot .account__menu {
+  left: 0;
+  right: auto;
+  min-width: 220px;
+}
+
+/* ---------------------------------------------------------------- drafting micro-motion */
+/* Rules draw themselves, icons re-trace, and controls get a light-table frame.
+   Everything here is decorative and switches off with reduced motion. */
+
+.nav__menu a::after,
+.link-btn::after,
+.footer a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -5px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.45s var(--ease);
+  pointer-events: none;
+}
+
+.nav__menu a:hover::after,
+.nav__menu a.is-active::after,
+.link-btn:hover::after,
+.footer a:hover::after {
+  transform: scaleX(1);
+}
+
+.link-btn,
+.footer a {
+  position: relative;
+}
+
+.nav__index {
+  position: relative;
+  padding-left: 9px;
+}
+
+.nav__index::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin-top: -2px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0.3);
+  transition: opacity 0.3s var(--ease), transform 0.4s var(--ease);
+}
+
+.nav__menu a:hover .nav__index::before,
+.nav__menu a.is-active .nav__index::before {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.brand__mark path {
+  stroke-dasharray: 140;
+  stroke-dashoffset: 0;
+}
+
+.brand:hover .brand__mark path {
+  animation: brand-trace 0.9s var(--ease);
+}
+
+@keyframes brand-trace {
+  from {
+    stroke-dashoffset: 140;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.btn {
+  position: relative;
+  isolation: isolate;
+}
+
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid currentColor;
+  opacity: 0;
+  transform: scale(0.96);
+  transition: opacity 0.35s var(--ease), transform 0.35s var(--ease);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.btn:hover::after,
+.btn:focus-visible::after {
+  opacity: 0.22;
+  transform: none;
+}
+
+.theme-toggle__icon {
+  transition: transform 0.6s var(--ease);
+}
+
+.theme-toggle:hover .theme-toggle__icon {
+  transform: rotate(90deg);
+}
+
+.shell__nav-btn {
+  position: relative;
+}
+
+.shell__nav-btn::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--ink);
+  transform: scaleY(0);
+  transform-origin: top center;
+  transition: transform 0.4s var(--ease);
+}
+
+.shell__nav-btn:hover::after,
+.shell__nav-btn.is-active::after {
+  transform: scaleY(1);
+}
+
+.shell__nav-btn:hover {
+  transform: translateX(2px);
+}
+
+.bp-toolmenu__item svg path,
+.bp-tool__glyph path,
+.bp-btn svg path {
+  stroke-dasharray: 72;
+  stroke-dashoffset: 0;
+}
+
+.bp-toolmenu__item:hover svg path,
+.bp-tool__glyph:hover path,
+.bp-btn:hover svg path {
+  animation: bp-icon-trace 0.6s var(--ease);
+}
+
+@keyframes bp-icon-trace {
+  from {
+    stroke-dashoffset: 72;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.plan-card,
+.designer-card,
+.cat-card {
+  transition: transform 0.45s var(--ease), border-color 0.35s var(--ease), background-color 0.35s var(--ease);
+}
+
+.plan-card:hover,
+.designer-card:hover,
+.cat-card:hover {
+  transform: translateY(-3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav__menu a::after,
+  .link-btn::after,
+  .footer a::after,
+  .nav__index::before,
+  .btn::after,
+  .theme-toggle__icon,
+  .shell__nav-btn,
+  .shell__nav-btn::after,
+  .plan-card,
+  .designer-card,
+  .cat-card {
+    transition: none;
+  }
+
+  .brand:hover .brand__mark path,
+  .bp-toolmenu__item:hover svg path,
+  .bp-tool__glyph:hover path,
+  .bp-btn:hover svg path {
+    animation: none;
+  }
+
+  .plan-card:hover,
+  .designer-card:hover,
+  .cat-card:hover {
+    transform: none;
+  }
 }

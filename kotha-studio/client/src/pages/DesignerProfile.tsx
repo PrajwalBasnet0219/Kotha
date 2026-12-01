@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { useDb, profileImage } from '../lib/store';
+import { safeLink } from '../lib/safe';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { Availability } from '../components/profile/ProfileCard';
 import { ImagePickerDialog } from '../components/profile/ImagePickerDialog';
@@ -18,11 +19,7 @@ export function DesignerProfile() {
 
   const designer = db.users.find((entry) => entry.id === designerId && entry.role === 'designer');
   const profile = designer?.profile ?? {};
-  const website = profile.website
-    ? profile.website.startsWith('http')
-      ? profile.website
-      : `https://${profile.website}`
-    : null;
+  const website = safeLink(profile.website);
 
   const [searchParams] = useSearchParams();
   const [profileOpen, setProfileOpen] = useState(searchParams.get('expand') === '1');
@@ -191,7 +188,7 @@ export function DesignerProfile() {
                   </Link>
                 )}
                 {website ? (
-                  <a className="btn btn--sm" href={website} target="_blank" rel="noreferrer">
+                  <a className="btn btn--sm" href={website} target="_blank" rel="noopener noreferrer">
                     Website ↗
                   </a>
                 ) : null}

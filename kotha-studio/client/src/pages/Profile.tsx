@@ -2,16 +2,18 @@ import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { formatDate, roleLabel } from '../lib/store';
+import { safeImageSrc, safeLink } from '../lib/safe';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { Availability, Monogram } from '../components/profile/ProfileCard';
 import { ProfileBoard } from '../components/profile/ProfileBoard';
 import { ImagePickerDialog } from '../components/profile/ImagePickerDialog';
+import { AccountMenu } from '../components/layout/AccountMenu';
 import '../styles/profile.css';
 
 type Tab = 'dashboard' | 'profile' | 'card' | 'security';
 
 export function Profile() {
-  const { user, updateProfile, changePassword, signOut } = useAuth();
+  const { user, updateProfile, changePassword } = useAuth();
 
   const routeState = useLocation().state as { security?: boolean } | null;
   const [tab, setTab] = useState<Tab>(routeState?.security ? 'security' : 'dashboard');
@@ -46,8 +48,8 @@ export function Profile() {
     [specialties],
   );
 
-  const avatarPreview = avatarData || avatarUrl.trim() || null;
-  const bannerPreview = bannerData || bannerUrl.trim() || null;
+  const avatarPreview = safeImageSrc(avatarData || avatarUrl.trim());
+  const bannerPreview = safeImageSrc(bannerData || bannerUrl.trim());
 
   if (!user) return null;
 
@@ -62,12 +64,12 @@ export function Profile() {
         location: location.trim(),
         years: Number.isFinite(parsedYears) && parsedYears > 0 ? parsedYears : undefined,
         specialties: specialtyList,
-        website: website.trim(),
+        website: safeLink(website) ?? '',
         phone: phone.trim(),
-        avatarUrl: avatarUrl.trim(),
-        avatarData,
-        bannerUrl: bannerUrl.trim(),
-        bannerData,
+        avatarUrl: safeImageSrc(avatarUrl) ?? '',
+        avatarData: safeImageSrc(avatarData) ?? '',
+        bannerUrl: safeImageSrc(bannerUrl) ?? '',
+        bannerData: safeImageSrc(bannerData) ?? '',
         bio: bio.trim(),
         available: user.role === 'designer' ? available : undefined,
       },
@@ -143,15 +145,7 @@ export function Profile() {
 
         <div className="shell__side-foot">
           <ThemeToggle />
-          <Link to="/designers" className="shell__side-link mono">
-            Designer directory →
-          </Link>
-          <Link to={user.role === 'admin' ? '/admin' : '/studio'} className="shell__side-link mono">
-            ← Back to {user.role === 'admin' ? 'admin' : 'workspace'}
-          </Link>
-          <button type="button" className="shell__side-link mono" onClick={signOut}>
-            Sign out
-          </button>
+          <AccountMenu up />
         </div>
       </aside>
 
@@ -170,11 +164,6 @@ export function Profile() {
             </h1>
           </div>
           <div className="shell__head-actions">
-            <Link className="btn btn--sm" to="/settings" aria-label="Open settings">
-              ⚙ Settings
-            </Link>
-
-
             <div className="shell__user">
               <Monogram user={{ name }} avatar={avatarPreview} />
               <div>
@@ -477,23 +466,6 @@ export function Profile() {
                   </button>
                 </form>
               )}
-            </section>
-
-            <section className="security-card">
-              <p className="mono profile-section__title">Session</p>
-              <p className="profile-card-page__lede">
-                Signing out clears this device. Your plans stay on the board.
-              </p>
-              <div className="profile-form__actions">
-                <button type="button" className="btn" onClick={signOut}>
-                  Sign out
-                </button>
-                {user.role === 'admin' ? (
-                  <Link className="btn" to="/admin">
-                    Admin dashboard
-                  </Link>
-                ) : null}
-              </div>
             </section>
           </div>
         ) : null}

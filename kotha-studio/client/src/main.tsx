@@ -20,7 +20,7 @@ window.addEventListener('load', () => ScrollTrigger.refresh());
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {window.location.pathname === '/' ? <Intro /> : null}
+    <Intro compact={window.location.pathname !== '/'} />
     <App />
   </StrictMode>,
 );

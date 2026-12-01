@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useAuth } from '../auth/AuthProvider';
 import { useDb } from '../lib/store';
 import { useBlueprint } from '../blueprint/useBlueprint';
 import { PlanCanvas, type Selection } from '../components/blueprint/PlanCanvas';
@@ -45,6 +44,7 @@ import {
 } from '../blueprint/operations';
 import { COMMANDS, parseCommand, type ParsedCommand } from '../blueprint/commands';
 import { CommandLine } from '../components/blueprint/CommandLine';
+import { ToolSets } from '../components/blueprint/ToolSets';
 import { pushNotice } from '../lib/store';
 import type { Floor, FurnitureItem, Note, Opening, Pt, Room, Tool, Wall } from '../blueprint/types';
 import '../styles/blueprint.css';
@@ -74,31 +74,8 @@ const LAYERS = [
   ['clearances', 'Door clearances'],
 ] as const;
 
-/** CAD-style operations exposed in the tool menu for people who don't use
- *  the command line. Each entry runs the same command alias. */
-const MENU_ACTIONS: Array<{ label: string; usage: string; icon: string; hint: string }> = [
-  { label: 'Move', usage: 'move 500 0', icon: 'M5 12h14m-5-5 5 5-5 5', hint: '500 mm →' },
-  { label: 'Copy', usage: 'copy 600 600', icon: 'M8 8h11v11H8zM5 5h11v11', hint: 'duplicate' },
-  { label: 'Rotate', usage: 'rotate 90', icon: 'M4 12a8 8 0 1 1 3 6M4 12v-5m0 5h5', hint: '90°' },
-  { label: 'Mirror', usage: 'mirror v', icon: 'M12 3v18M8 7 3 12l5 5M16 7l5 5-5 5', hint: 'left / right' },
-  { label: 'Offset', usage: 'offset 300', icon: 'M4 8h16M4 16h16M8 4v4M8 16v4', hint: '300 mm' },
-  { label: 'Trim', usage: 'trim', icon: 'M4 4 20 20M4 20 20 4', hint: 'to crossing' },
-  { label: 'Extend', usage: 'extend', icon: 'M4 12h12m-4-4 4 4-4 4', hint: 'to crossing' },
-  { label: 'Scale', usage: 'scale 1.25', icon: 'M5 19 19 5M9 5h10v10', hint: '×1.25' },
-  { label: 'Array', usage: 'array 2 2 600 600', icon: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', hint: '2 × 2' },
-  { label: 'Split wall', usage: 'split 0.5', icon: 'M4 12h16M12 8v8', hint: 'at midpoint' },
-  { label: 'Join walls', usage: 'join', icon: 'M3 12h18M7 8l-4 4 4 4', hint: 'collinear runs' },
-  { label: 'Hatch room', usage: 'hatch', icon: 'M4 4h16v16H4zM4 12h16M12 4v16', hint: 'toggle' },
-  { label: 'Room area', usage: 'area', icon: 'M4 4h16v16H4zM8 16h8v-8', hint: 'report m²' },
-  { label: 'Count objects', usage: 'count', icon: 'M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z', hint: 'this floor' },
-  { label: 'Clean duplicates', usage: 'overkill', icon: 'M4 4 20 20M20 4 4 20M12 3v18', hint: 'overkill' },
-  { label: 'Save block', usage: 'block save', icon: 'M4 6h16v12H4zM8 10h8', hint: 'from selection' },
-  { label: 'Insert block', usage: 'block insert', icon: 'M4 6h16v12H4zM12 9v6M9 12h6', hint: 'click to place' },
-];
-
 export function Blueprint() {
   const { projectId } = useParams<{ projectId: string }>();
-  const { user } = useAuth();
   const db = useDb();
   const project = db.projects.find((entry) => entry.id === projectId) ?? null;
 
@@ -146,6 +123,8 @@ export function Blueprint() {
   const [exportOpen, setExportOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [toolWheelOpen, setToolWheelOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const railRef = useRef<HTMLElement | null>(null);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [productQuery, setProductQuery] = useState('');
   const [activeProductId, setActiveProductId] = useState<string | null>(null);
@@ -850,7 +829,7 @@ export function Blueprint() {
       </header>
 
       <div className="bp-body">
-        <aside className="bp-rail" data-lenis-prevent>
+        <aside className="bp-rail" data-lenis-prevent ref={railRef}>
           <button
             type="button"
             className={`bp-rail__tool-btn ${toolWheelOpen ? 'is-active' : ''}`}
@@ -858,8 +837,8 @@ export function Blueprint() {
           >
             <span className="bp-rail__tool-icon" aria-hidden="true">✣</span>
             <span>
-              <strong>Tools</strong>
-              <small className="mono">{TOOLS.find((entry) => entry.id === tool)?.label ?? 'Select'} · grouped</small>
+              <strong>Tool sets</strong>
+              <small className="mono">Drafting · modeling</small>
             </span>
           </button>
 
@@ -946,24 +925,24 @@ export function Blueprint() {
             </span>
             <span className="bp-stage__hint mono">
               {tool === 'select'
-                ? 'Select · click an object, drag to move it, or drag empty space to highlight an area'
+                ? 'Click an object, drag to move it, or drag empty space to select an area'
                 : tool === 'wall'
-                  ? 'Wall · click points · click the first point to close a room'
+                  ? 'Click points · click the first point to close the room'
                   : tool === 'room' || tool === 'stair'
-                    ? 'Room · drag a rectangle on the sheet'
+                    ? 'Drag a rectangle on the sheet'
                     : tool === 'door' || tool === 'window'
-                      ? `${tool === 'door' ? 'Door' : 'Window'} · click a wall to place it`
+                      ? `Click a wall to place the ${tool}`
                       : tool === 'furniture'
                         ? activeProduct
                           ? `${activeProduct.name} · click inside a room`
                           : 'Choose a piece in the catalogue'
                         : tool === 'note'
-                          ? 'Note · click the sheet, then type the annotation'
+                          ? 'Click the sheet, then type the annotation'
                           : tool === 'measure'
-                            ? 'Measure · drag across the sheet to read a distance'
+                            ? 'Drag across the sheet to read a distance'
                             : tool === 'block'
-                            ? `Block · click the sheet to place “${pendingBlock?.name ?? 'saved block'}”`
-                            : 'Dimension · toggle wall dimensions'}
+                              ? `Click the sheet to place “${pendingBlock?.name ?? 'saved block'}”`
+                              : 'Toggle wall dimensions'}
             </span>
             <details className="bp-help">
               <summary className="mono" aria-label="Keyboard shortcuts">?</summary>
@@ -1088,7 +1067,36 @@ export function Blueprint() {
             </div>
           )}
 
-          <CommandLine onRun={runCommand} />
+          <div className="bp-dock">
+            <p className="mono bp-dock__hint">
+              {tool === 'select'
+                ? 'Select an object, or open Tool sets for every drawing tool.'
+                : `${TOOLS.find((entry) => entry.id === tool)?.label ?? 'Tool'} is active · click the sheet`}
+            </p>
+            <button
+              type="button"
+              className="bp-dock__btn bp-dock__btn--primary mono"
+              onClick={() => setToolWheelOpen(true)}
+            >
+              Tool sets
+            </button>
+            <button type="button" className="bp-dock__btn mono" onClick={() => {
+              setTool('furniture');
+              setToolWheelOpen(false);
+              requestAnimationFrame(() => railRef.current?.scrollTo({ top: railRef.current.scrollHeight, behavior: 'smooth' }));
+            }}>
+              Catalogue
+            </button>
+            <button
+              type="button"
+              className={`bp-dock__btn mono ${commandOpen ? 'is-active' : ''}`}
+              onClick={() => setCommandOpen((value) => !value)}
+              title="Optional typed commands for people who prefer the keyboard"
+            >
+              {commandOpen ? 'Hide command' : '⌘ Command'}
+            </button>
+          </div>
+          {commandOpen ? <CommandLine onRun={runCommand} /> : null}
         </main>
 
         <aside className="bp-side" data-lenis-prevent>
@@ -1114,6 +1122,10 @@ export function Blueprint() {
                 onOffset={() => runOffset(300)}
                 onTrim={(mode, end) => runTrim(mode, end)}
                 onHatch={runHatch}
+                onCommand={(usage) => {
+                  const parsed = parseCommand(usage);
+                  if (parsed) runCommand(parsed);
+                }}
                 onSaveBlock={() => saveSelectionBlock()}
                 onInsertBlock={() => startInsertBlock()}
                 onDeleteBlock={(id) => {
@@ -1210,9 +1222,7 @@ export function Blueprint() {
                   </button>
                 </div>
 
-                <p className="bp-note mono">
-                  Signed in as {user?.name}. Saved on this device.
-                </p>
+                <p className="bp-note mono">Saved on this device.</p>
               </div>
             )}
           </section>
@@ -1220,60 +1230,35 @@ export function Blueprint() {
       </div>
 
       {toolWheelOpen ? (
-        <div className="bp-toolwheel" role="dialog" aria-label="Tool wheel">
-          <button
-            type="button"
-            className="bp-toolwheel__close mono"
-            onClick={() => setToolWheelOpen(false)}
-          >
-            Done
-          </button>
-          <p className="mono bp-toolwheel__title">Tools &amp; commands</p>
-          <div className="bp-toolmenu" data-lenis-prevent>
-            <p className="bp-toolmenu__group mono">Draw &amp; place</p>
-            {TOOLS.map((entry) => (
-              <button
-                key={entry.id}
-                type="button"
-                className={`bp-toolmenu__item ${tool === entry.id ? 'is-active' : ''}`}
-                onClick={() => {
-                  if (entry.id === 'dimension') {
-                    setLayers((current) => ({ ...current, dimensions: !current.dimensions }));
-                  } else {
-                    setTool(entry.id);
-                  }
-                  setToolWheelOpen(false);
-                }}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d={entry.icon} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                <span>{entry.label}</span>
-                <small className="mono">{entry.group} · {entry.key}</small>
-              </button>
-            ))}
-
-            <p className="bp-toolmenu__group mono">Modify · CADCraft</p>
-            {MENU_ACTIONS.map((entry) => (
-              <button
-                key={entry.label}
-                type="button"
-                className="bp-toolmenu__item"
-                onClick={() => {
-                  const parsed = parseCommand(entry.usage);
-                  if (parsed) runCommand(parsed);
-                  setToolWheelOpen(false);
-                }}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d={entry.icon} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                <span>{entry.label}</span>
-                <small className="mono">{entry.hint}</small>
-              </button>
-            ))}
-          </div>
-        </div>
+        <ToolSets
+          tool={tool}
+          viewMode={viewMode}
+          layers={layers}
+          autoRotate={autoRotate}
+          onTool={(next) => {
+            setTool(next);
+            if (next === 'furniture') {
+              setToolWheelOpen(false);
+              requestAnimationFrame(() => {
+                railRef.current?.scrollTo({ top: railRef.current.scrollHeight, behavior: 'smooth' });
+              });
+            }
+            if (window.innerWidth < 960) setToolWheelOpen(false);
+          }}
+          onCommand={(usage) => {
+            const parsed = parseCommand(usage);
+            if (parsed) runCommand(parsed);
+          }}
+          onToggleLayer={(key) => setLayers((current) => ({ ...current, [key]: !current[key] }))}
+          onView={setViewMode}
+          onOrbit={orbit}
+          onAuto={() => setAutoRotate((value) => !value)}
+          onReset={() => {
+            setAutoRotate(false);
+            setResetKey((value) => value + 1);
+          }}
+          onClose={() => setToolWheelOpen(false)}
+        />
       ) : null}
 
       {summaryOpen ? (
@@ -1649,6 +1634,7 @@ function ModifyPanel({
   onOffset,
   onTrim,
   onHatch,
+  onCommand,
   onSaveBlock,
   onInsertBlock,
   onDeleteBlock,
@@ -1663,6 +1649,7 @@ function ModifyPanel({
   onOffset: () => void;
   onTrim: (mode: 'trim' | 'extend', end: 'a' | 'b') => void;
   onHatch: () => void;
+  onCommand: (usage: string) => void;
   onSaveBlock: () => void;
   onInsertBlock: () => void;
   onDeleteBlock: (id: string) => void;
@@ -1680,6 +1667,8 @@ function ModifyPanel({
         <button type="button" className="bp-btn" onClick={() => onMirror('v')} title="Mirror across a vertical axis">⇋ Mirror</button>
         <button type="button" className="bp-btn" onClick={() => onMirror('h')} title="Mirror across a horizontal axis">⇅ Mirror</button>
         <button type="button" className="bp-btn" onClick={onCopy}>⧉ Copy</button>
+        <button type="button" className="bp-btn" onClick={() => onCommand('scale 1.25')} title="Scale the selection up by 25%">⤢ Scale</button>
+        <button type="button" className="bp-btn" onClick={() => onCommand('array 2 2 600 600')} title="Place a 2 × 2 array of copies">▦ Array</button>
         {hasRoom ? <button type="button" className="bp-btn" onClick={onHatch}>▨ Hatch</button> : null}
       </div>
       {hasWall ? (
@@ -1688,8 +1677,16 @@ function ModifyPanel({
           <button type="button" className="bp-btn" onClick={() => onTrim('trim', 'b')}>Trim end</button>
           <button type="button" className="bp-btn" onClick={() => onTrim('extend', 'b')}>Extend end</button>
           <button type="button" className="bp-btn" onClick={() => onTrim('trim', 'a')}>Trim start</button>
+          <button type="button" className="bp-btn" onClick={() => onCommand('split 0.5')} title="Split the wall at its midpoint">⑂ Split</button>
+          <button type="button" className="bp-btn" onClick={() => onCommand('join')} title="Join collinear wall runs">⇔ Join</button>
         </div>
       ) : null}
+      <div className="bp-modify__grid">
+        {hasRoom ? <button type="button" className="bp-btn" onClick={() => onCommand('area')}>Area</button> : null}
+        <button type="button" className="bp-btn" onClick={() => onCommand('count')}>Count</button>
+        <button type="button" className="bp-btn" onClick={() => onCommand('measure')}>Measure</button>
+        <button type="button" className="bp-btn" onClick={() => onCommand('overkill')}>Clean up</button>
+      </div>
       <div className="bp-modify__blocks">
         <div className="bp-modify__blocks-head">
           <span className="mono">Blocks</span>

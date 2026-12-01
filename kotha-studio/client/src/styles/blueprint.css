@@ -1382,164 +1382,228 @@
   margin-top: 4px;
 }
 
-/* ---- tool wheel (React Bits OptionWheel) ---- */
+/* ---- CADCraft-style tool sets ---- */
 
-.bp-toolwheel {
+.bp-toolsets {
   position: absolute;
-  top: 150px;
-  left: 12px;
+  top: 48px;
+  left: 0;
+  bottom: 0;
   z-index: 55;
-  width: 280px;
-  height: min(68vh, 600px);
+  width: 304px;
   display: flex;
   flex-direction: column;
-  padding: 12px 14px;
-  border: 1px solid var(--ink-38);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--paper) 94%, transparent);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.28);
-  animation: bp-toolwheel-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  border-right: 1px solid var(--ink-38);
+  background: var(--paper);
+  box-shadow: 18px 0 50px -34px rgba(0, 0, 0, 0.45);
+  animation: bp-toolsets-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-@keyframes bp-toolwheel-in {
-  from { opacity: 0; transform: translateX(-14px) scale(0.97); }
+@keyframes bp-toolsets-in {
+  from { opacity: 0; transform: translateX(-16px); }
   to { opacity: 1; transform: none; }
 }
 
-.bp-toolwheel__title {
-  display: block;
-  margin-bottom: 8px;
+.bp-toolsets__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px 0;
+  border-bottom: 1px solid var(--hair);
+}
+
+.bp-toolsets__tabs {
+  display: flex;
+  gap: 2px;
+}
+
+.bp-toolsets__tab {
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  background: transparent;
+  color: var(--ink-38);
+  font-family: var(--font-mono);
   font-size: 9px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--ink-38);
-}
-
-.bp-toolwheel__close {
-  position: absolute;
-  right: 10px;
-  top: 8px;
-  border: 0;
-  background: transparent;
-  color: var(--ink-55);
-  font-size: 9px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   cursor: pointer;
+  transition: color 0.25s var(--ease), background 0.25s var(--ease), border-color 0.25s var(--ease);
 }
 
-/* ---- rail tool button ---- */
+.bp-toolsets__tab:hover {
+  color: var(--ink);
+}
 
-.bp-rail__tool-btn {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 12px;
-  border: 1px solid var(--hair);
-  border-radius: 10px;
+.bp-toolsets__tab.is-active {
+  border-color: var(--hair);
   background: var(--paper-2);
   color: var(--ink);
-  text-align: left;
+}
+
+.bp-toolsets__close {
+  border: 0;
+  background: none;
+  color: var(--ink-55);
+  font-size: 18px;
+  line-height: 1;
   cursor: pointer;
-  transition: border-color 0.3s var(--ease), background 0.3s var(--ease), transform 0.3s var(--ease);
+  padding: 2px 4px;
+  transition: color 0.25s var(--ease), transform 0.25s var(--ease);
 }
 
-.bp-rail__tool-btn:hover,
-.bp-rail__tool-btn.is-active {
-  border-color: var(--ink);
-  background: var(--paper);
-  transform: translateY(-1px);
+.bp-toolsets__close:hover {
+  color: var(--ink);
+  transform: rotate(90deg);
 }
 
-.bp-rail__tool-icon {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 16px;
-}
-
-.bp-rail__tool-btn strong {
-  display: block;
-  font-family: var(--font-serif);
-  font-size: 17px;
-  font-weight: 400;
-}
-
-.bp-rail__tool-btn small {
-  display: block;
-  margin-top: 2px;
-  font-size: 8px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-38);
-}
-
-.bp-toolmenu {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.bp-toolsets__body {
   flex: 1;
   min-height: 0;
-  margin-top: 8px;
-  padding-right: 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
+  padding: 6px 10px 16px;
 }
 
-.bp-toolmenu__group {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  margin: 8px 0 2px;
-  padding: 4px 6px;
-  background: var(--paper);
-  font-size: 8px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-38);
+.bp-tsgroup {
+  border-bottom: 1px solid var(--hair-2);
 }
 
-.bp-toolmenu__item {
-  display: grid;
-  grid-template-columns: 24px 1fr auto;
+.bp-tsgroup__head {
+  display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
-  padding: 9px 10px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--ink-55);
+  padding: 10px 4px;
+  border: 0;
+  background: none;
+  color: var(--ink-70);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   text-align: left;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  transition: color 0.25s var(--ease);
 }
 
-.bp-toolmenu__item svg {
-  width: 18px;
-  height: 18px;
+.bp-tsgroup__head:hover {
+  color: var(--ink);
 }
 
-.bp-toolmenu__item small {
+.bp-tsgroup__head .mono {
+  margin-left: auto;
   font-size: 8px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.1em;
   color: var(--ink-38);
 }
 
-.bp-toolmenu__item:hover,
-.bp-toolmenu__item.is-active {
+.bp-tsgroup__chev {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--hair);
+  border-radius: 3px;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--ink-55);
+}
+
+.bp-tsgroup__tools {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  padding: 0 0 12px;
+}
+
+.bp-tstool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 54px;
+  padding: 7px 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-55);
+  cursor: pointer;
+  transition: background 0.22s var(--ease), color 0.22s var(--ease), border-color 0.22s var(--ease), transform 0.22s var(--ease);
+}
+
+.bp-tstool svg {
+  width: 21px;
+  height: 21px;
+}
+
+.bp-tstool span {
+  font-size: 8.5px;
+  line-height: 1.15;
+  text-align: center;
+  letter-spacing: 0.01em;
+}
+
+.bp-tstool--large {
+  grid-column: span 2;
+  min-height: 62px;
+}
+
+.bp-tstool--large svg {
+  width: 25px;
+  height: 25px;
+}
+
+.bp-tstool--large span {
+  font-size: 9.5px;
+}
+
+.bp-tstool:hover {
   border-color: var(--hair);
   background: var(--paper-2);
   color: var(--ink);
+  transform: translateY(-1px);
+}
+
+.bp-tstool.is-active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.bp-tstool.is-active svg {
+  color: var(--paper);
+}
+
+.bp-toolsets__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--hair);
+  background: var(--paper-2);
+}
+
+.bp-toolsets__foot .mono {
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  color: var(--ink-38);
+  text-transform: uppercase;
+}
+
+@media (max-width: 960px) {
+  .bp-toolsets {
+    position: fixed;
+    inset: 48px auto 0 0;
+    width: min(320px, 92vw);
+    z-index: 90;
+  }
 }
 
 /* ---- contained custom colour picker (no native overflow popup) ---- */
@@ -1595,6 +1659,59 @@
 }
 
 /* ---- command line (CAD-style aliases) */
+
+.bp-dock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--hair);
+  background: var(--paper-2);
+}
+
+.bp-dock__hint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 8.5px;
+  letter-spacing: 0.06em;
+  color: var(--ink-38);
+}
+
+.bp-dock__btn {
+  flex: none;
+  padding: 5px 9px;
+  border: 1px solid var(--hair);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-55);
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.22s var(--ease), color 0.22s var(--ease), background 0.22s var(--ease);
+}
+
+.bp-dock__btn--primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.bp-dock__btn--primary:hover {
+  background: var(--ink);
+  color: var(--paper);
+  opacity: 0.86;
+}
+
+.bp-dock__btn:hover,
+.bp-dock__btn.is-active {
+  border-color: var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+}
 
 .bp-cmd {
   position: relative;

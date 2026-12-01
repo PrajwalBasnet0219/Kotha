@@ -32,7 +32,7 @@ export function Footer() {
             </Link>
             <a href="mailto:prajwalbasnet0219@gmail.com">prajwalbasnet0219@gmail.com</a>
             <a href="tel:+9779749469713">+977 9749 469 713</a>
-            <a href="https://github.com/PrajwalBasnet0219" target="_blank" rel="noreferrer">
+            <a href="https://github.com/PrajwalBasnet0219" target="_blank" rel="noopener noreferrer">
               GitHub ↗
             </a>
           </div>

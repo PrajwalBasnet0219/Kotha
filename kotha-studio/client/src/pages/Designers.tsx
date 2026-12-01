@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { useDb } from '../lib/store';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
+import { AccountMenu } from '../components/layout/AccountMenu';
 import { ProfileCard } from '../components/profile/ProfileCard';
 import '../styles/profile.css';
 
@@ -55,14 +56,7 @@ export function Designers() {
         <div className="directory__actions">
           <ThemeToggle />
           {user ? (
-            <>
-              <Link className="link-btn mono" to="/profile">
-                Your profile
-              </Link>
-              <Link className="link-btn mono" to="/studio">
-                Workspace
-              </Link>
-            </>
+            <AccountMenu />
           ) : (
             <>
               <Link className="link-btn mono" to="/signin">
@@ -125,9 +119,11 @@ export function Designers() {
                 ? 'Try a broader search, or clear the speciality filter.'
                 : 'Designer accounts appear here once they publish a profile.'}
             </p>
-            <Link className="btn btn--solid" to="/signup">
-              Open a plan
-            </Link>
+            {designers.length ? null : (
+              <Link className="btn btn--solid" to={user ? '/profile' : '/signup'}>
+                {user ? 'Open your profile' : 'Open a plan'}
+              </Link>
+            )}
           </div>
         )}
       </main>
