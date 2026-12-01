@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { safeImageSrc } from '../../lib/safe';
+
+const ALLOWED = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 
 type Props = {
   open: boolean;
@@ -31,14 +34,14 @@ export function ImagePickerDialog({ open, kind, value, onClose, onApply }: Props
 
   if (!open) return null;
 
-  const preview = tab === 'upload' ? data : url.trim();
+  const preview = safeImageSrc(tab === 'upload' ? data : url.trim());
   const limit = kind === 'avatar' ? 1_500_000 : 2_000_000;
 
   const pick = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setError('Choose a PNG, JPG, WebP or SVG file.');
+    if (!ALLOWED.includes(file.type)) {
+      setError('Choose a PNG, JPG, WebP or GIF file.');
       return;
     }
     if (file.size > limit) {
@@ -103,7 +106,7 @@ export function ImagePickerDialog({ open, kind, value, onClose, onApply }: Props
         ) : (
           <label className="field">
             <span className="mono">Image from this device</span>
-            <input type="file" accept="image/*" onChange={pick} />
+            <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={pick} />
             <span className="field__hint mono">Stored locally as a data URL. Nothing is uploaded.</span>
           </label>
         )}
@@ -126,15 +129,20 @@ export function ImagePickerDialog({ open, kind, value, onClose, onApply }: Props
             type="button"
             className="btn btn--solid btn--sm"
             onClick={() => {
-              if (tab === 'url' && !url.trim()) {
-                setError('Add an image URL first.');
+              if (tab === 'url') {
+                const next = safeImageSrc(url);
+                if (!next || !next.startsWith('http')) {
+                  setError('Use a full http(s) image link.');
+                  return;
+                }
+                onApply(next);
                 return;
               }
-              if (tab === 'upload' && !data) {
+              if (!data) {
                 setError('Choose a file first.');
                 return;
               }
-              onApply(tab === 'url' ? url.trim() : data);
+              onApply(data);
             }}
           >
             Apply

@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
+import { useAuth } from '../auth/AuthProvider';
 import { useDb, formatDate } from '../lib/store';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
+import { AccountMenu } from '../components/layout/AccountMenu';
 import { LikeButton } from '../components/ui/LikeButton';
 import { MiniPlan } from '../components/landing/MiniPlan';
 import BlueprintText from '../components/blueprint/BlueprintText';
@@ -8,6 +10,7 @@ import '../styles/profile.css';
 
 export function Market() {
   const db = useDb();
+  const { user } = useAuth();
   const plans = [...db.projects]
     .filter((project) => project.listing?.status === 'published')
     .sort((a, b) => (b.likes?.length ?? 0) - (a.likes?.length ?? 0));
@@ -23,8 +26,21 @@ export function Market() {
         </Link>
         <div className="directory__actions">
           <ThemeToggle />
-          <Link className="link-btn mono" to="/designers">Designers</Link>
-          <Link className="btn btn--solid btn--sm" to="/studio">Workspace</Link>
+          {user ? (
+            <AccountMenu />
+          ) : (
+            <>
+              <Link className="link-btn mono" to="/designers">
+                Designers
+              </Link>
+              <Link className="link-btn mono" to="/signin">
+                Sign in
+              </Link>
+              <Link className="btn btn--solid btn--sm" to="/signup">
+                Open a plan
+              </Link>
+            </>
+          )}
         </div>
       </header>
 

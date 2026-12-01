@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
-import { useDb, mutate, withActivity, uid, roleLabel, formatDate, formatNpr, resetDb, setListing } from '../lib/store';
+import { useDb, mutate, withActivity, uid, roleLabel, formatDate, formatNpr, setListing } from '../lib/store';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
+import { AccountMenu } from '../components/layout/AccountMenu';
 import { LikeButton } from '../components/ui/LikeButton';
 import { PublishButton } from '../components/publish/PublishButton';
 import { DistortionWave } from '../components/libraries/DistortionWave';
 import { MiniPlan } from '../components/landing/MiniPlan';
 
 export function Studio() {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const db = useDb();
 
-  const [tab, setTab] = useState<'plans' | 'catalogue' | 'account'>('plans');
+  const [tab, setTab] = useState<'plans' | 'catalogue'>('plans');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
   const [selected, setSelected] = useState<string | null>(null);
@@ -100,38 +101,22 @@ export function Studio() {
         </Link>
 
         <nav className="shell__nav" aria-label="Workspace">
-          {(['plans', 'catalogue', 'account'] as const).map((item) => (
+          {(['plans', 'catalogue'] as const).map((item, index) => (
             <button
               key={item}
               type="button"
               className={`shell__nav-btn ${tab === item ? 'is-active' : ''}`}
               onClick={() => setTab(item)}
             >
-              <span className="mono">{String(['01', '02', '03'][['plans', 'catalogue', 'account'].indexOf(item)])}</span>
-              {item === 'plans' ? 'Plans' : item === 'catalogue' ? 'Catalogue' : 'Account'}
+              <span className="mono">{String(index + 1).padStart(2, '0')}</span>
+              {item === 'plans' ? 'Plans' : 'Catalogue'}
             </button>
           ))}
         </nav>
 
         <div className="shell__side-foot">
           <ThemeToggle />
-          <Link to="/profile" className="shell__side-link mono">
-            Your profile →
-          </Link>
-          <Link to="/designers" className="shell__side-link mono">
-            Designers →
-          </Link>
-          <Link to="/" className="shell__side-link mono">
-            ← Back to the sheet
-          </Link>
-          {user.role === 'admin' ? (
-            <Link to="/admin" className="shell__side-link mono">
-              Admin dashboard →
-            </Link>
-          ) : null}
-          <button type="button" className="shell__side-link mono" onClick={signOut}>
-            Sign out
-          </button>
+          <AccountMenu up />
         </div>
       </aside>
 
@@ -253,21 +238,14 @@ export function Studio() {
                     </div>
                   </div>
 
-                  <div className="detail__status">
-                    <p className="mono detail__label">Status</p>
-                    <div className="detail__chips">
-                      {(['draft', 'in-review', 'ready'] as const).map((status) => (
-                        <button
-                          key={status}
-                          type="button"
-                          className={`chip ${selectedProject.status === status ? 'is-active' : ''}`}
-                          onClick={() => setProjectStatus(selectedProject.id, status)}
-                        >
-                          {status === 'in-review' ? 'In review' : status === 'ready' ? 'Ready' : 'Draft'}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  <p className="mono detail__status-line">
+                    Status ·{' '}
+                    {selectedProject.status === 'in-review'
+                      ? 'In review'
+                      : selectedProject.status === 'ready'
+                        ? 'Ready'
+                        : 'Draft'}
+                  </p>
 
                   <PublishButton
                     status={selectedProject.status}
@@ -378,47 +356,6 @@ export function Studio() {
             {visibleProducts.length === 0 ? (
               <p className="mono empty-inline">No pieces match that filter.</p>
             ) : null}
-          </div>
-        ) : null}
-
-        {tab === 'account' ? (
-          <div className="account-panel">
-            <div className="account-card">
-              <p className="mono account-card__kicker">Signed in</p>
-              <p className="account-card__name">{user.name}</p>
-              <p className="mono">{user.email} · {roleLabel(user.role)}</p>
-              <p className="mono">Joined {formatDate(user.createdAt)}</p>
-              <div className="account-card__actions">
-                <ThemeToggle showLabel />
-                <Link className="btn btn--solid btn--sm" to="/profile">
-                  Edit profile
-                </Link>
-                {user.role === 'designer' ? (
-                  <Link className="btn btn--sm" to={`/designers/${user.id}`}>
-                    Public card ↗
-                  </Link>
-                ) : null}
-                <button type="button" className="btn" onClick={signOut}>
-                  Sign out
-                </button>
-              </div>
-            </div>
-
-            <div className="account-card">
-              <p className="mono account-card__kicker">Demo data</p>
-              <p className="account-card__lede">
-                Resetting restores the catalogue and projects on this device.
-              </p>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => {
-                  if (window.confirm('Reset all local studio data?')) resetDb();
-                }}
-              >
-                Reset local data
-              </button>
-            </div>
           </div>
         ) : null}
       </div>

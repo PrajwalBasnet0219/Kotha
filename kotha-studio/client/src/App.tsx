@@ -1,5 +1,6 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import { AuthProvider } from './auth/AuthProvider';
 import { RequireAuth } from './auth/RequireAuth';
 import { Landing } from './pages/Landing';
@@ -32,13 +33,23 @@ function ScrollToTop() {
   return null;
 }
 
-function RouteView({ children }: { children: ReactNode }) {
+function RouteView({ children }: { children: (location: ReturnType<typeof useLocation>) => React.ReactNode }) {
   const location = useLocation();
-  // No blocking loader: each route gets a short, non-blocking fade instead.
+  // A short sheet-turn between routes. The old page leaves, the new one settles.
   return (
-    <div className="route-view" key={location.pathname}>
-      {children}
-    </div>
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.div
+        key={location.pathname}
+        className="route-view"
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -6 }}
+        transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+      >
+        <span className="route-view__line" aria-hidden="true" />
+        {children(location)}
+      </motion.div>
+    </AnimatePresence>
   );
 }
 
@@ -49,48 +60,50 @@ export default function App() {
         <ScrollToTop />
         <NotificationDock />
         <RouteView>
-          <Routes>
-            <Route path="/" element={<Landing />} />
-            <Route path="/signin" element={<SignIn />} />
-            <Route path="/signup" element={<SignUp />} />
-            <Route
-              path="/studio"
-              element={
-                <RequireAuth>
-                  <Studio />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/blueprint/:projectId"
-              element={
-                <RequireAuth>
-                  <Blueprint />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/admin"
-              element={
-                <RequireAuth roles={['admin']}>
-                  <Admin />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/profile"
-              element={
-                <RequireAuth>
-                  <Profile />
-                </RequireAuth>
-              }
-            />
-            <Route path="/designers" element={<Designers />} />
-          <Route path="/market" element={<Market />} />
-          <Route path="/settings" element={<Settings />} />
-            <Route path="/designers/:designerId" element={<DesignerProfile />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          {(location) => (
+            <Routes location={location}>
+              <Route path="/" element={<Landing />} />
+              <Route path="/signin" element={<SignIn />} />
+              <Route path="/signup" element={<SignUp />} />
+              <Route
+                path="/studio"
+                element={
+                  <RequireAuth>
+                    <Studio />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/blueprint/:projectId"
+                element={
+                  <RequireAuth>
+                    <Blueprint />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/admin"
+                element={
+                  <RequireAuth roles={['admin']}>
+                    <Admin />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/profile"
+                element={
+                  <RequireAuth>
+                    <Profile />
+                  </RequireAuth>
+                }
+              />
+              <Route path="/designers" element={<Designers />} />
+              <Route path="/market" element={<Market />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="/designers/:designerId" element={<DesignerProfile />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          )}
         </RouteView>
       </BrowserRouter>
     </AuthProvider>

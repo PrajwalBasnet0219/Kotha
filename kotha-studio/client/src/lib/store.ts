@@ -1,10 +1,13 @@
 import { useSyncExternalStore } from 'react';
+import { safeImageSrc } from './safe';
 
 export type Role = 'client' | 'designer' | 'admin';
 
-/** Single local project owner: this account may reach every dashboard. */
-export const OWNER_EMAIL = 'reikuozak96@gmail.com';
-export const isOwnerEmail = (email: string) => email.trim().toLowerCase() === OWNER_EMAIL;
+/** Local project owner: this account may reach every dashboard. */
+export const OWNER_EMAILS = ['reikuozaki96@gmail.com'];
+export const OWNER_EMAIL = OWNER_EMAILS[0];
+export const isOwnerEmail = (email: string) =>
+  OWNER_EMAILS.includes(email.trim().toLowerCase());
 export type ProductState = 'published' | 'draft' | 'archived';
 export type ProjectState = 'draft' | 'in-review' | 'ready';
 
@@ -30,7 +33,7 @@ export type UserProfile = {
 
 /** The picture a profile should show, or null to fall back to a monogram. */
 export function profileImage(profile?: UserProfile): string | null {
-  return profile?.avatarData || profile?.avatarUrl || null;
+  return safeImageSrc(profile?.avatarData || profile?.avatarUrl);
 }
 
 export type UserRecord = {
@@ -325,8 +328,8 @@ function seed(): Db {
   };
 }
 
-const PROMOTE_KEY = 'kotha:admin-promote-done';
-const BOOTSTRAP_ADMINS = ['reikuozak96@gmail.com'];
+const PROMOTE_KEY = 'kotha:admin-promote-done:v2';
+const BOOTSTRAP_ADMINS = OWNER_EMAILS;
 
 function read(): Db {
   if (typeof window === 'undefined') return seed();
@@ -342,6 +345,22 @@ function read(): Db {
       projects: parsed.projects ?? [],
       activity: parsed.activity ?? [],
     };
+
+    // The owner address was once entered with an extra "k". Move that local
+    // account onto the correct address so its plans and profile are kept.
+    const TYPO_KEY = 'kotha:owner-email-fix:v1';
+    if (!window.localStorage.getItem(TYPO_KEY)) {
+      const typo = 'reikuozak96@gmail.com';
+      const correct = OWNER_EMAIL;
+      const hasCorrect = db.users.some((entry) => entry.email.trim().toLowerCase() === correct);
+      if (!hasCorrect) {
+        db.users = db.users.map((entry) =>
+          entry.email.trim().toLowerCase() === typo ? { ...entry, email: correct } : entry,
+        );
+      }
+      window.localStorage.setItem(TYPO_KEY, '1');
+      window.localStorage.setItem(KEY, JSON.stringify(db));
+    }
 
     // One-time local bootstrap so the project owner can reach /admin.
     if (!window.localStorage.getItem(PROMOTE_KEY)) {

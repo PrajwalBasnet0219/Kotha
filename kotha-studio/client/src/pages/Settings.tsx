@@ -11,6 +11,7 @@ import {
   type UiSettings,
 } from '../lib/store';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
+import { AccountMenu } from '../components/layout/AccountMenu';
 import { Monogram } from '../components/profile/ProfileCard';
 import '../styles/profile.css';
 
@@ -73,15 +74,7 @@ export function Settings() {
 
         <div className="shell__side-foot">
           <ThemeToggle />
-          <Link to="/profile" className="shell__side-link mono">
-            ← Back to profile
-          </Link>
-          <Link to="/studio" className="shell__side-link mono">
-            Workspace →
-          </Link>
-          <button type="button" className="shell__side-link mono" onClick={signOut}>
-            Sign out
-          </button>
+          <AccountMenu up />
         </div>
       </aside>
 
