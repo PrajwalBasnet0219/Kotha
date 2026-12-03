@@ -13,7 +13,7 @@ import '../styles/profile.css';
 type Tab = 'dashboard' | 'profile' | 'card' | 'security';
 
 export function Profile() {
-  const { user, updateProfile, changePassword } = useAuth();
+  const { user, updateProfile, changePassword, deleteAccount } = useAuth();
 
   const routeState = useLocation().state as { security?: boolean } | null;
   const [tab, setTab] = useState<Tab>(routeState?.security ? 'security' : 'dashboard');
@@ -38,6 +38,7 @@ export function Profile() {
 
   const [status, setStatus] = useState<{ message: string; tone: 'ok' | 'error' } | null>(null);
   const [picker, setPicker] = useState<'avatar' | 'banner' | null>(null);
+  const [deleteText, setDeleteText] = useState('');
 
   const specialtyList = useMemo(
     () =>
@@ -195,45 +196,55 @@ export function Profile() {
                   <span className="mono">Name</span>
                   <input value={name} onChange={(event) => setName(event.target.value)} required />
                 </label>
-                <label className="field">
-                  <span className="mono">Headline</span>
-                  <input
-                    value={headline}
-                    onChange={(event) => setHeadline(event.target.value)}
-                    placeholder="Interior designer, small homes"
-                  />
-                </label>
-                <label className="field">
-                  <span className="mono">Studio or practice</span>
-                  <input value={studio} onChange={(event) => setStudio(event.target.value)} placeholder="Independent" />
-                </label>
+                {user.role === 'designer' ? (
+                  <label className="field">
+                    <span className="mono">Headline</span>
+                    <input
+                      value={headline}
+                      onChange={(event) => setHeadline(event.target.value)}
+                      placeholder="Interior designer, small homes"
+                    />
+                  </label>
+                ) : null}
+                {user.role === 'designer' ? (
+                  <label className="field">
+                    <span className="mono">Studio or practice</span>
+                    <input value={studio} onChange={(event) => setStudio(event.target.value)} placeholder="Independent" />
+                  </label>
+                ) : null}
                 <label className="field">
                   <span className="mono">City</span>
                   <input value={location} onChange={(event) => setLocation(event.target.value)} placeholder="Kathmandu" />
                 </label>
-                <label className="field">
-                  <span className="mono">Years in practice</span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={70}
-                    value={years}
-                    onChange={(event) => setYears(event.target.value)}
-                    placeholder="6"
-                  />
-                </label>
-                <label className="field">
-                  <span className="mono">Specialities · comma separated</span>
-                  <input
-                    value={specialties}
-                    onChange={(event) => setSpecialties(event.target.value)}
-                    placeholder="Small homes, stair cores, daylight"
-                  />
-                </label>
-                <label className="field">
-                  <span className="mono">Website</span>
-                  <input value={website} onChange={(event) => setWebsite(event.target.value)} placeholder="studio.example" />
-                </label>
+                {user.role === 'designer' ? (
+                  <label className="field">
+                    <span className="mono">Years in practice</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={70}
+                      value={years}
+                      onChange={(event) => setYears(event.target.value)}
+                      placeholder="6"
+                    />
+                  </label>
+                ) : null}
+                {user.role === 'designer' ? (
+                  <label className="field">
+                    <span className="mono">Specialities · comma separated</span>
+                    <input
+                      value={specialties}
+                      onChange={(event) => setSpecialties(event.target.value)}
+                      placeholder="Small homes, stair cores, daylight"
+                    />
+                  </label>
+                ) : null}
+                {user.role === 'designer' ? (
+                  <label className="field">
+                    <span className="mono">Website</span>
+                    <input value={website} onChange={(event) => setWebsite(event.target.value)} placeholder="studio.example" />
+                  </label>
+                ) : null}
                 <label className="field">
                   <span className="mono">Phone</span>
                   <input value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+977 …" />
@@ -248,18 +259,20 @@ export function Profile() {
                     <span className="image-tile__pen mono" aria-hidden="true">✎</span>
                     <span className="mono">Profile photo</span>
                   </button>
-                  <button
-                    type="button"
-                    className="image-tile image-tile--banner"
-                    onClick={() => setPicker('banner')}
-                  >
-                    {bannerPreview ? (
-                      <img src={bannerPreview} alt="Cover banner preview" />
-                    ) : (
-                      <span className="mono">Cover sheet · click to set</span>
-                    )}
-                    <span className="image-tile__pen mono" aria-hidden="true">✎</span>
-                  </button>
+                  {user.role === 'designer' ? (
+                    <button
+                      type="button"
+                      className="image-tile image-tile--banner"
+                      onClick={() => setPicker('banner')}
+                    >
+                      {bannerPreview ? (
+                        <img src={bannerPreview} alt="Cover banner preview" />
+                      ) : (
+                        <span className="mono">Cover sheet · click to set</span>
+                      )}
+                      <span className="image-tile__pen mono" aria-hidden="true">✎</span>
+                    </button>
+                  ) : null}
                 </div>
               </div>
 
@@ -269,7 +282,9 @@ export function Profile() {
                   rows={5}
                   value={bio}
                   onChange={(event) => setBio(event.target.value)}
-                  placeholder="What you draw, how you work, the kinds of rooms you like solving."
+                  placeholder={user.role === 'designer'
+                    ? 'What you draw, how you work, the kinds of rooms you like solving.'
+                    : 'A short note about you for your handover sheets and account.'}
                 />
               </label>
 
@@ -284,8 +299,7 @@ export function Profile() {
                 </label>
               ) : (
                 <p className="mono profile-hint">
-                  Client profiles stay private. Your name and contact details are printed on the
-                  handover sheet for your own plans.
+                  Your client profile stays private. Your name and contact details appear on your own handover sheets.
                 </p>
               )}
 
@@ -307,7 +321,7 @@ export function Profile() {
                   <Availability available={preview.available} />
                 </div>
                 <h2 className="designer-card__name">{preview.name}</h2>
-                <p className="designer-card__headline">{preview.headline || 'Designer at Kotha Studio'}</p>
+                <p className="designer-card__headline">{preview.headline || (user.role === 'designer' ? 'Designer at Kotha Studio' : 'Client at Kotha Studio')}</p>
                 <p className="mono designer-card__meta">
                   {[preview.studio, preview.location].filter(Boolean).join(' · ') || 'Kathmandu'}
                   {preview.years ? ` · ${preview.years} yr${preview.years === 1 ? '' : 's'}` : ''}
@@ -358,7 +372,7 @@ export function Profile() {
                   </div>
                   <h2 className="designer-card__name">{preview.name}</h2>
                   <p className="designer-card__headline">
-                    {preview.headline || 'Designer at Kotha Studio'}
+                    {preview.headline || (user.role === 'designer' ? 'Designer at Kotha Studio' : 'Client at Kotha Studio')}
                   </p>
                   <p className="mono designer-card__meta">
                     {[preview.studio, preview.location].filter(Boolean).join(' · ') || 'Kathmandu'}
@@ -428,43 +442,54 @@ export function Profile() {
                 <form className="security-form" onSubmit={savePassword}>
                   <label className="field">
                     <span className="mono">Current password</span>
-                    <input
-                      type="password"
-                      value={currentPassword}
-                      onChange={(event) => setCurrentPassword(event.target.value)}
-                      autoComplete="current-password"
-                      required
-                    />
+                    <input type="password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} autoComplete="current-password" required />
                   </label>
                   <label className="field">
                     <span className="mono">New password</span>
-                    <input
-                      type="password"
-                      value={nextPassword}
-                      onChange={(event) => setNextPassword(event.target.value)}
-                      autoComplete="new-password"
-                      minLength={10}
-                      required
-                    />
+                    <input type="password" value={nextPassword} onChange={(event) => setNextPassword(event.target.value)} autoComplete="new-password" minLength={10} required />
                   </label>
                   <label className="field">
                     <span className="mono">Repeat new password</span>
+                    <input type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" minLength={10} required />
+                  </label>
+                  <p className="mono profile-hint">At least 10 characters, with a letter and a number.</p>
+                  <button type="submit" className="btn btn--solid">Change password</button>
+                </form>
+              )}
+            </section>
+
+            <section className="security-card security-card--danger">
+              <p className="mono profile-section__title">Close account</p>
+              <p className="profile-card-page__lede">
+                Closing your account hides it from the studio and reserves this email so it cannot be used to create a new account.
+                This does not hard-delete local records.
+              </p>
+              {user.role === 'admin' ? (
+                <p className="mono profile-hint">Admin accounts cannot be closed from this screen.</p>
+              ) : (
+                <>
+                  <label className="field">
+                    <span className="mono">Type your email to confirm</span>
                     <input
-                      type="password"
-                      value={confirmPassword}
-                      onChange={(event) => setConfirmPassword(event.target.value)}
-                      autoComplete="new-password"
-                      minLength={10}
-                      required
+                      value={deleteText}
+                      onChange={(event) => setDeleteText(event.target.value)}
+                      placeholder={user.email}
+                      autoComplete="off"
                     />
                   </label>
-                  <p className="mono profile-hint">
-                    At least 10 characters, with a letter and a number.
-                  </p>
-                  <button type="submit" className="btn btn--solid">
-                    Change password
+                  <button
+                    type="button"
+                    className="btn btn--danger"
+                    disabled={deleteText.trim().toLowerCase() !== user.email.toLowerCase()}
+                    onClick={() => {
+                      if (!window.confirm('Close this account? This email will be reserved.')) return;
+                      const result = deleteAccount();
+                      if (!result.ok) setStatus({ message: result.error, tone: 'error' });
+                    }}
+                  >
+                    Close account
                   </button>
-                </form>
+                </>
               )}
             </section>
           </div>

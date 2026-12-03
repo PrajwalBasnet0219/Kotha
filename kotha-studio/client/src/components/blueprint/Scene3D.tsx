@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
+import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
@@ -381,6 +381,70 @@ function CameraRig({
   const seenCommand = useRef(-1);
   const seenReset = useRef(-1);
   const tweening = useRef(false);
+  const keys = useRef(new Set<string>());
+
+  // Free-roam keys: W/S walk, A/D turn in place, Q/E lift, Shift for speed.
+  // Dragging with the left mouse button still orbits (OrbitControls).
+  useEffect(() => {
+    const typing = () => {
+      const el = document.activeElement as HTMLElement | null;
+      return Boolean(
+        el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable),
+      );
+    };
+    const onDown = (event: KeyboardEvent) => {
+      if (typing() || event.metaKey || event.ctrlKey || event.altKey) return;
+      const key = event.key.toLowerCase();
+      if (!['w', 'a', 's', 'd', 'q', 'e', 'shift'].includes(key)) return;
+      keys.current.add(key);
+      if (key !== 'shift') event.preventDefault();
+    };
+    const onUp = (event: KeyboardEvent) => keys.current.delete(event.key.toLowerCase());
+    const onBlur = () => keys.current.clear();
+    window.addEventListener('keydown', onDown);
+    window.addEventListener('keyup', onUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onDown);
+      window.removeEventListener('keyup', onUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, []);
+
+  useFrame((_, delta) => {
+    const handle = controls.current;
+    if (!handle || tweening.current) return;
+    const held = keys.current;
+    const forward = (held.has('w') ? 1 : 0) - (held.has('s') ? 1 : 0);
+    const turn = (held.has('a') ? 1 : 0) - (held.has('d') ? 1 : 0);
+    const lift = (held.has('e') ? 1 : 0) - (held.has('q') ? 1 : 0);
+    if (!forward && !turn && !lift) return;
+
+    const step = Math.min(delta, 0.05) * (held.has('shift') ? 7 : 3);
+    const direction = handle.target.clone().sub(camera.position);
+    direction.y = 0;
+    if (direction.lengthSq() < 0.0001) direction.set(0, 0, -1);
+    direction.normalize();
+
+    if (forward) {
+      const move = direction.multiplyScalar(forward * step);
+      camera.position.add(move);
+      handle.target.add(move);
+    }
+
+    if (turn) {
+      const offset = camera.position.clone().sub(handle.target);
+      offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), turn * step * 0.55);
+      camera.position.copy(handle.target).add(offset);
+    }
+
+    if (lift) {
+      camera.position.y = Math.max(0.35, camera.position.y + lift * step * 0.6);
+      handle.target.y = Math.max(0.35, handle.target.y + lift * step * 0.6);
+    }
+
+    handle.update();
+  });
 
   const frame = useMemo(() => {
     const distance = Math.max(7, span * 1.85);

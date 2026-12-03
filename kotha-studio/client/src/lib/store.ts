@@ -11,6 +11,41 @@ export const isOwnerEmail = (email: string) =>
 export type ProductState = 'published' | 'draft' | 'archived';
 export type ProjectState = 'draft' | 'in-review' | 'ready';
 
+/** The eight-state publishing lifecycle from the studio's flow map. */
+export type LifecycleState =
+  | 'draft'
+  | 'submitted'
+  | 'in-review'
+  | 'approved'
+  | 'published'
+  | 'changes-requested'
+  | 'rejected'
+  | 'unpublished'
+  | 'superseded';
+
+export type ProjectSeal = {
+  /** SHA-256 of the normalised geometry at submission. */
+  hash: string;
+  at: string;
+  by: string;
+  version: number;
+};
+
+export type ProjectReview = {
+  id: string;
+  actor: string;
+  action: string;
+  note?: string;
+  at: string;
+};
+
+export type ProjectShare = {
+  token: string;
+  createdAt: string;
+  expiresAt: string;
+  revoked?: boolean;
+};
+
 /** Public-facing detail a person can add to their account. No image uploads. */
 export type UserProfile = {
   headline?: string;
@@ -46,6 +81,15 @@ export type UserRecord = {
   secret: string;
   createdAt: string;
   profile?: UserProfile;
+  /** Soft delete: the account is hidden from the studio but the email stays reserved. */
+  deletedAt?: string;
+};
+
+/** A tombstone blocks the same email from registering again after account deletion. */
+export type DeletedAccount = {
+  email: string;
+  deletedAt: string;
+  reason?: string;
 };
 
 export type Product = {
@@ -81,7 +125,49 @@ export type ProjectRecord = {
     status: 'pending' | 'published' | 'rejected';
     note?: string;
   };
+  /** Private-by-default publishing state. Older records fall back to `status`. */
+  lifecycle?: LifecycleState;
+  /** The sealed version that went to review. */
+  seal?: ProjectSeal;
+  /** Append-only review history, newest first. */
+  reviews?: ProjectReview[];
+  /** A copy of another published plan keeps a credit to the original author. */
+  copiedFrom?: { projectId: string; owner: string };
+  publishedAt?: string;
+  /** Random, signed, expiring, revocable read-only link. */
+  share?: ProjectShare;
+  /** Set when a newer version replaces this published plan. */
+  supersededBy?: string;
+  /** First-time authors and similarity flags need the owner's sign-off. */
+  escalated?: boolean;
 };
+
+export function lifecycleOf(project: Pick<ProjectRecord, 'status' | 'lifecycle'>): LifecycleState {
+  if (project.lifecycle) return project.lifecycle;
+  return project.status === 'ready' ? 'published' : project.status === 'in-review' ? 'in-review' : 'draft';
+}
+
+export function lifecycleLabel(state: LifecycleState): string {
+  const labels: Record<LifecycleState, string> = {
+    draft: 'Draft',
+    submitted: 'Submitted',
+    'in-review': 'In review',
+    approved: 'Approved',
+    published: 'Published',
+    'changes-requested': 'Changes requested',
+    rejected: 'Rejected',
+    unpublished: 'Unpublished',
+    superseded: 'Superseded',
+  };
+  return labels[state];
+}
+
+/** The simplified status used by older cards and filters. */
+export function statusForLifecycle(state: LifecycleState): ProjectState {
+  if (state === 'published') return 'ready';
+  if (state === 'submitted' || state === 'in-review' || state === 'approved') return 'in-review';
+  return 'draft';
+}
 
 export type Activity = { id: string; actor: string; action: string; at: string };
 
@@ -91,6 +177,7 @@ export type Db = {
   categories: Category[];
   projects: ProjectRecord[];
   activity: Activity[];
+  deletedAccounts?: DeletedAccount[];
 };
 
 const KEY = 'kotha:studio-db:v2';
@@ -325,6 +412,7 @@ function seed(): Db {
     ],
     projects: [],
     activity: [],
+    deletedAccounts: [],
   };
 }
 
@@ -344,6 +432,7 @@ function read(): Db {
       categories: parsed.categories ?? [],
       projects: parsed.projects ?? [],
       activity: parsed.activity ?? [],
+      deletedAccounts: parsed.deletedAccounts ?? [],
     };
 
     // The owner address was once entered with an extra "k". Move that local

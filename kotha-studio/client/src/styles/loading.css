@@ -1,0 +1,385 @@
+/* ---------------------------------------------------------------- plotter */
+/* A sheet is fed into the machine, the pen crosses it and draws the progress
+   rule, the hatch floods in behind the pen, then the finished sheet lifts.
+   Used as the route transition and as the 3D room's loading state. */
+
+.plotter {
+  --plotter-pad: clamp(18px, 3.4vw, 46px);
+  position: fixed;
+  inset: 0;
+  z-index: 180;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(18px, 3vh, 32px);
+  /* Sit inside the frame rather than on top of it. */
+  padding: calc(var(--plotter-pad) + 16px) var(--plotter-pad);
+  background: var(--paper);
+  overflow: hidden;
+  will-change: transform;
+}
+
+.plotter__grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, var(--hair-2) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--hair-2) 1px, transparent 1px);
+  background-size: calc(100% / 8) 100%, 100% calc(100% / 6);
+  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 50%, #000 12%, transparent 86%);
+  mask-image: radial-gradient(ellipse 90% 80% at 50% 50%, #000 12%, transparent 86%);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.plotter__frame {
+  position: absolute;
+  inset: var(--plotter-pad);
+  border: 1px solid var(--hair);
+  pointer-events: none;
+  animation: plotter-frame 700ms var(--ease) both;
+}
+
+@keyframes plotter-frame {
+  from {
+    opacity: 0;
+    transform: scale(0.995);
+  }
+}
+
+.plotter__crop {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 0 solid var(--ink-38);
+  pointer-events: none;
+  animation: plotter-fade 500ms var(--ease) 120ms both;
+}
+
+.plotter__crop--tl {
+  top: calc(var(--plotter-pad) + 14px);
+  left: calc(var(--plotter-pad) + 14px);
+  border-top-width: 1px;
+  border-left-width: 1px;
+}
+
+.plotter__crop--tr {
+  top: calc(var(--plotter-pad) + 14px);
+  right: calc(var(--plotter-pad) + 14px);
+  border-top-width: 1px;
+  border-right-width: 1px;
+}
+
+.plotter__crop--bl {
+  bottom: calc(var(--plotter-pad) + 14px);
+  left: calc(var(--plotter-pad) + 14px);
+  border-bottom-width: 1px;
+  border-left-width: 1px;
+}
+
+.plotter__crop--br {
+  bottom: calc(var(--plotter-pad) + 14px);
+  right: calc(var(--plotter-pad) + 14px);
+  border-bottom-width: 1px;
+  border-right-width: 1px;
+}
+
+.plotter__meta {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-38);
+  animation: plotter-rise 600ms var(--ease) both;
+}
+
+.plotter__body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(24px, 5vw, 72px);
+  width: 100%;
+}
+
+.plotter__machine {
+  flex: 1;
+  min-width: 0;
+  padding-bottom: 10px;
+  animation: plotter-rise 700ms var(--ease) 60ms both;
+}
+
+.plotter__rail {
+  position: relative;
+  height: 56px;
+  margin-bottom: 14px;
+}
+
+.plotter__track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--hair);
+}
+
+.plotter__trace {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - 3px);
+  height: 6px;
+  background-image: repeating-linear-gradient(
+    116deg,
+    var(--ink) 0 2px,
+    transparent 2px 4px
+  );
+  background-color: color-mix(in srgb, var(--ink) 8%, transparent);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.plotter__carriage {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 26px;
+  height: 34px;
+  margin-top: -17px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  box-shadow: 0 6px 18px rgba(20, 20, 20, 0.12);
+  will-change: transform;
+}
+
+.plotter__carriage::before,
+.plotter__carriage::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 1px;
+  height: 7px;
+  background: var(--ink-38);
+  transform: translateX(-50%);
+}
+
+.plotter__carriage::before {
+  top: -8px;
+}
+
+.plotter__carriage::after {
+  bottom: -8px;
+}
+
+.plotter__pen {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 16px;
+  background: var(--ink);
+  transform: translate(-50%, -50%);
+}
+
+.plotter__ticks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -12px;
+  height: 6px;
+  pointer-events: none;
+}
+
+.plotter__ticks i {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 6px;
+  background: var(--ink-38);
+  transform: translateX(-50%);
+}
+
+.plotter__ticks i:nth-child(2n + 1) {
+  height: 3px;
+  background: var(--hair);
+}
+
+.plotter__read {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hair);
+}
+
+.plotter__status,
+.plotter__sheet {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-55);
+}
+
+.plotter__sheet {
+  color: var(--ink-38);
+}
+
+.plotter__count {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: clamp(72px, 12vw, 176px);
+  line-height: 0.74;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  animation: plotter-rise 800ms var(--ease) 120ms both;
+}
+
+.plotter__count i {
+  margin-top: 0.16em;
+  font-family: var(--font-mono);
+  font-style: normal;
+  font-size: 0.16em;
+  letter-spacing: 0.12em;
+  color: var(--ink-38);
+}
+
+.plotter__block {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  max-width: none;
+  padding-top: 14px;
+  border-top: 1px solid var(--hair);
+  animation: plotter-rise 700ms var(--ease) 180ms both;
+}
+
+.plotter__block > * {
+  min-width: 0;
+}
+
+.plotter__title {
+  font-family: var(--font-display);
+  font-size: clamp(18px, 2.2vw, 27px);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.plotter__sub {
+  margin-top: 0;
+  padding-bottom: 3px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-38);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes plotter-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes plotter-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+html.plotter-lock {
+  overflow: hidden;
+}
+
+/* ---------------------------------------------------------------- panel */
+.plotter--panel {
+  position: absolute;
+  z-index: 2;
+  padding: clamp(16px, 4vw, 40px);
+  background: transparent;
+  justify-content: center;
+  gap: 18px;
+}
+
+.plotter--panel .plotter__grid,
+.plotter--panel .plotter__frame,
+.plotter--panel .plotter__crop,
+.plotter--panel .plotter__meta,
+.plotter--panel .plotter__block,
+.plotter--panel .plotter__sheet {
+  display: none;
+}
+
+.plotter--panel .plotter__body {
+  align-items: center;
+}
+
+.plotter--panel .plotter__count {
+  font-size: clamp(40px, 7vw, 72px);
+}
+
+.plotter--panel .plotter__rail {
+  height: 40px;
+}
+
+.plotter--panel .plotter__carriage {
+  height: 26px;
+  margin-top: -13px;
+}
+
+@media (max-width: 640px) {
+  .plotter__body {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 22px;
+  }
+
+  .plotter__count {
+    align-self: flex-end;
+    font-size: clamp(64px, 22vw, 120px);
+  }
+
+  .plotter__title {
+    font-size: 18px;
+  }
+
+  .plotter__block {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .plotter__sub {
+    text-align: left;
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plotter,
+  .plotter__frame,
+  .plotter__crop,
+  .plotter__meta,
+  .plotter__machine,
+  .plotter__count,
+  .plotter__block {
+    animation: none;
+  }
+}

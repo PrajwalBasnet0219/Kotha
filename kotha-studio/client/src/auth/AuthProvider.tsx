@@ -43,6 +43,7 @@ type AuthValue = {
   signOut: () => void;
   updateProfile: (patch: { name?: string; profile?: UserProfile }) => Result;
   changePassword: (current: string, next: string) => Promise<Result>;
+  deleteAccount: () => Result;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -147,7 +148,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const user = useMemo(() => {
     const found = db.users.find((entry) => entry.id === userId);
-    if (!found) return null;
+    if (!found || found.deletedAt) return null;
     // Local project bootstrap: the owner's account can always reach /admin.
     if (isOwnerEmail(found.email) && found.role !== 'admin') {
       return { ...found, role: 'admin' as const };
@@ -155,11 +156,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return found;
   }, [db.users, userId]);
 
-  // A removed or role-changed account must never keep a stale session.
+  // A removed, closed or role-changed account must never keep a stale session.
   useEffect(() => {
-    if (userId && !db.users.some((entry) => entry.id === userId)) {
-      setUserId(null);
-      writeSession(null);
+    if (userId) {
+      const found = db.users.find((entry) => entry.id === userId);
+      if (!found || found.deletedAt) {
+        setUserId(null);
+        writeSession(null);
+      }
     }
   }, [db.users, userId]);
 
@@ -182,6 +186,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!found) {
         recordFailure(address);
         return { ok: false, error: 'Those details did not match an account.' };
+      }
+      if (found.deletedAt) {
+        return { ok: false, error: 'This account has been closed. Contact the studio to restore access.' };
       }
       if (found.source === 'google') {
         return { ok: false, error: 'This account uses Google sign-in. Continue with Google instead.' };
@@ -215,6 +222,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (issue) return { ok: false, error: `Password: ${issue}` };
       if (db.users.some((entry) => entry.email === address)) {
         return { ok: false, error: 'An account already exists for that address. Sign in instead.' };
+      }
+      if ((db.deletedAccounts ?? []).some((entry) => entry.email === address)) {
+        return { ok: false, error: 'This email is linked to a closed account. Contact the studio to restore access.' };
       }
       // Admins are provisioned by Gritfeat through the invite flow on the API.
       // This screen only creates client and designer accounts.
@@ -256,7 +266,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       const existing = db.users.find((entry) => entry.email === address);
       if (existing) {
+        if (existing.deletedAt) return { ok: false, error: 'This account has been closed. Contact the studio to restore access.' };
         return enter(existing, true);
+      }
+      if ((db.deletedAccounts ?? []).some((entry) => entry.email === address)) {
+        return { ok: false, error: 'This email is linked to a closed account. Contact the studio to restore access.' };
       }
       const entry: UserRecord = {
         id: uid('user'),
@@ -348,14 +362,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user],
   );
 
+  const deleteAccount = useCallback((): Result => {
+    if (!user) return { ok: false, error: 'Sign in to manage your account.' };
+    if (user.role === 'admin') return { ok: false, error: 'Admin accounts cannot be closed from this screen.' };
+    mutate((current) => {
+      const tombstone = { email: user.email.toLowerCase(), deletedAt: new Date().toISOString() };
+      const deletedAccounts = [...(current.deletedAccounts ?? []).filter((e) => e.email !== tombstone.email), tombstone];
+      return withActivity(
+        {
+          ...current,
+          users: current.users.map((entry) =>
+            entry.id === user.id ? { ...entry, deletedAt: tombstone.deletedAt } : entry,
+          ),
+          deletedAccounts,
+        },
+        user.name,
+        'closed their account',
+      );
+    });
+    setUserId(null);
+    writeSession(null);
+    return { ok: true, user };
+  }, [user]);
+
   const signOut = useCallback(() => {
     setUserId(null);
     writeSession(null);
   }, []);
 
   const value = useMemo<AuthValue>(
-    () => ({ user, signIn, signUp, signInWithGoogle, signOut, updateProfile, changePassword }),
-    [user, signIn, signUp, signInWithGoogle, signOut, updateProfile, changePassword],
+    () => ({ user, signIn, signUp, signInWithGoogle, signOut, updateProfile, changePassword, deleteAccount }),
+    [user, signIn, signUp, signInWithGoogle, signOut, updateProfile, changePassword, deleteAccount],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

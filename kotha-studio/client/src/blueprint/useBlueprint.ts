@@ -20,6 +20,7 @@ function blankFloor(index: number): Floor {
     rooms: [],
     furniture: [],
     notes: [],
+    sketches: [],
   };
 }
 
@@ -52,6 +53,7 @@ function starterFloor(): Floor {
     rooms: [room],
     furniture: [],
     notes: [],
+    sketches: [],
   };
 }
 
@@ -84,6 +86,7 @@ function load(projectId: string, name: string): BlueprintDoc {
         wallColor: floor.wallColor ?? DEFAULT_WALL_COLOR,
         floorColor: floor.floorColor ?? DEFAULT_FLOOR_COLOR,
         notes: floor.notes ?? [],
+        sketches: floor.sketches ?? [],
       })),
     };
   } catch {
@@ -191,6 +194,11 @@ export function useBlueprint(projectId: string, projectName: string) {
             rooms: floor.rooms.map((r) => ({ ...r, id: uid('room'), points: r.points.map((p) => ({ ...p })) })),
             furniture: floor.furniture.map((f) => ({ ...f, id: uid('piece') })),
             notes: (floor.notes ?? []).map((n) => ({ ...n, id: uid('note') })),
+            sketches: (floor.sketches ?? []).map((s) => ({
+              ...s,
+              id: uid('sketch'),
+              points: s.points.map((p) => ({ ...p })),
+            })),
           }
         : blankFloor(doc.floors.length);
       commit((current) => ({ ...current, floors: [...current.floors, next] }));
@@ -237,8 +245,19 @@ export function useBlueprint(projectId: string, projectName: string) {
       rooms: [],
       furniture: [],
       notes: [],
+      sketches: [],
     }));
   }, [floor, updateFloor]);
+
+  /** A co-op scene from another person. It does not enter the undo stack. */
+  const applyRemote = useCallback(
+    (next: BlueprintDoc) => {
+      setDoc(next);
+      persist(next);
+      force((n) => n + 1);
+    },
+    [persist],
+  );
 
   const resetAll = useCallback(() => {
     const next = newDoc(projectId, projectName);
@@ -268,5 +287,6 @@ export function useBlueprint(projectId: string, projectName: string) {
     moveFloor,
     clearFloor,
     resetAll,
+    applyRemote,
   };
 }

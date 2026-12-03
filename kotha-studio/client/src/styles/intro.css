@@ -1,7 +1,8 @@
-/* ---------------------------------------------------------------- boot sheet */
-/* A plan draws itself, lifts into furniture elevations, then settles back into
-   the plan before the sheet slides away. All motion is driven by GSAP in
-   Intro.tsx; this file only describes the paper, the grid and the ink. */
+/* ---------------------------------------------------------------- title sheet */
+/* The opening is a typesetting proof: a sheet is measured, the wordmark is set
+   in ink, the type lies down into the floor plan it describes, then the sheet
+   is handed over to the hero. Motion lives in Intro.tsx; this file describes
+   the paper, the rules and the ink. */
 
 .intro {
   position: fixed;
@@ -10,6 +11,7 @@
   overflow: hidden;
   background: var(--paper);
   will-change: transform;
+  transform: translateZ(0);
 }
 
 .intro::after {
@@ -20,7 +22,7 @@
   bottom: 0;
   height: 1px;
   background: var(--hair);
-  box-shadow: 0 22px 70px rgba(20, 20, 20, 0.18);
+  box-shadow: 0 24px 80px rgba(20, 20, 20, 0.22);
 }
 
 .intro__grid {
@@ -30,16 +32,55 @@
     linear-gradient(to right, var(--hair-2) 1px, transparent 1px),
     linear-gradient(to bottom, var(--hair-2) 1px, transparent 1px);
   background-size: calc(100% / 8) 100%, 100% calc(100% / 6);
-  -webkit-mask-image: radial-gradient(ellipse 92% 86% at 50% 48%, #000 12%, transparent 82%);
-  mask-image: radial-gradient(ellipse 92% 86% at 50% 48%, #000 12%, transparent 82%);
-  opacity: 0.9;
+  -webkit-mask-image: radial-gradient(ellipse 92% 86% at 50% 48%, #000 10%, transparent 84%);
+  mask-image: radial-gradient(ellipse 92% 86% at 50% 48%, #000 10%, transparent 84%);
+  opacity: 0.85;
 }
 
+/* ---------------------------------------------------------------- sheet frame */
 .intro__frame {
   position: absolute;
-  inset: clamp(12px, 1.8vw, 22px);
-  border: 1px solid var(--hair);
+  inset: clamp(14px, 1.9vw, 24px);
   pointer-events: none;
+}
+
+.intro__frame-edge {
+  position: absolute;
+  background: var(--hair);
+}
+
+.intro__frame-edge--t,
+.intro__frame-edge--b {
+  left: 0;
+  right: 0;
+  height: 1px;
+  transform-origin: left center;
+}
+
+.intro__frame-edge--t {
+  top: 0;
+}
+
+.intro__frame-edge--b {
+  bottom: 0;
+  transform-origin: right center;
+}
+
+.intro__frame-edge--l,
+.intro__frame-edge--r {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  transform-origin: center top;
+}
+
+.intro__frame-edge--l {
+  left: 0;
+  transform-origin: center bottom;
+}
+
+.intro__frame-edge--r {
+  right: 0;
 }
 
 .intro__crop {
@@ -51,38 +92,39 @@
 }
 
 .intro__crop--tl {
-  top: 28px;
-  left: 28px;
+  top: 30px;
+  left: 30px;
   border-top-width: 1px;
   border-left-width: 1px;
 }
 
 .intro__crop--tr {
-  top: 28px;
-  right: 28px;
+  top: 30px;
+  right: 30px;
   border-top-width: 1px;
   border-right-width: 1px;
 }
 
 .intro__crop--bl {
-  bottom: 28px;
-  left: 28px;
+  bottom: 30px;
+  left: 30px;
   border-bottom-width: 1px;
   border-left-width: 1px;
 }
 
 .intro__crop--br {
-  bottom: 28px;
-  right: 28px;
+  bottom: 30px;
+  right: 30px;
   border-bottom-width: 1px;
   border-right-width: 1px;
 }
 
+/* ---------------------------------------------------------------- meta */
 .intro__meta {
   position: absolute;
   left: var(--gutter);
   right: var(--gutter);
-  z-index: 3;
+  z-index: 4;
   display: flex;
   justify-content: space-between;
   gap: 18px;
@@ -90,30 +132,226 @@
 }
 
 .intro__meta--top {
-  top: 36px;
+  top: 38px;
+}
+
+.intro__meta .mono {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+}
+
+/* ---------------------------------------------------------------- stage */
+.intro__scene {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 0 var(--gutter) 4vh;
+  perspective: 1500px;
+  perspective-origin: 50% 42%;
+  pointer-events: none;
 }
 
 .intro__stage {
+  position: relative;
+  width: min(940px, 92vw);
+  height: min(560px, 62vh);
+  display: grid;
+  place-items: center;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.intro__type {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  will-change: transform, opacity;
+}
+
+/* ---------------------------------------------------------------- wordmark */
+/* The wordmark is drawn, not typed: a contour line traces each glyph and the
+   hatch floods in behind it. Sizes live in the SVG viewBox so the lettering
+   scales as one measured block. */
+.intro__word {
+  display: block;
+  margin: 0;
+  color: var(--ink);
+}
+
+.intro__draft {
+  display: block;
+  width: min(760px, 78vw);
+  height: auto;
+  overflow: visible;
+}
+
+.intro__glyph {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 250px;
+  letter-spacing: 0;
+}
+
+.intro__glyph--fill {
+  fill: url(#intro-hatch);
+}
+
+.intro__glyph--line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.intro__hatch-line {
+  stroke: var(--ink);
+}
+
+.intro__guide,
+.intro__tick {
+  fill: none;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.intro__guide {
+  stroke: color-mix(in srgb, var(--ink) 24%, transparent);
+}
+
+.intro__tick {
+  stroke: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+
+/* ---------------------------------------------------------------- studio line */
+.intro__under {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.4vw, 20px);
+  margin-top: 0.22em;
+  width: min(560px, 74vw);
+}
+
+.intro__rule {
+  flex: 1;
+  height: 1px;
+  background: var(--ink-38);
+  transform-origin: center;
+}
+
+.intro__under .intro__rule:first-child {
+  transform-origin: right center;
+}
+
+.intro__under .intro__rule:last-child {
+  transform-origin: left center;
+}
+
+.intro__studio {
+  display: flex;
+  font-family: var(--font-mono);
+  font-size: clamp(10px, 0.95vw, 12px);
+  letter-spacing: 0.62em;
+  text-transform: uppercase;
+  color: var(--ink-70);
+  padding-left: 0.62em;
+}
+
+.intro__studio-letter {
+  display: inline-block;
+}
+
+/* ---------------------------------------------------------------- dimension */
+.intro__dim {
+  position: relative;
+  width: min(430px, 64vw);
+  height: 22px;
+  margin-top: clamp(18px, 3vh, 30px);
+}
+
+.intro__dim-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 10px;
+  height: 1px;
+  background: var(--ink-38);
+  transform-origin: left center;
+}
+
+.intro__dim-tick {
+  position: absolute;
+  top: 2px;
+  width: 1px;
+  height: 17px;
+  background: var(--ink-38);
+}
+
+.intro__dim-tick--l {
+  left: 0;
+}
+
+.intro__dim-tick--r {
+  right: 0;
+}
+
+.intro__dim-label {
+  position: absolute;
+  left: 50%;
+  top: -13px;
+  transform: translateX(-50%);
+  padding: 0 8px;
+  background: var(--paper);
+  color: var(--ink-55);
+  font-size: 11.5px;
+  letter-spacing: 0.22em;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- floor plan */
+.intro__plan {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   z-index: 1;
-  padding: clamp(56px, 9vh, 110px) clamp(24px, 8vw, 140px);
   color: var(--ink);
   pointer-events: none;
+  transform: translateZ(0);
 }
 
-.intro__plan,
-.intro__objects {
+.intro__plan-fill {
   opacity: 0;
-  will-change: opacity, transform;
 }
 
-.intro__draw {
+.intro__plan-hatch {
+  stroke: var(--ink);
+  opacity: 0.5;
+}
+
+.intro__plan-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  fill: var(--ink-55);
+  opacity: 0;
+}
+
+.intro__plan-label--dim {
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  fill: var(--ink-38);
+}
+
+.intro__plan-path {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.6;
+  stroke-width: 2.8;
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 1;
@@ -121,51 +359,62 @@
   vector-effect: non-scaling-stroke;
 }
 
-.intro__thin {
-  stroke-width: 1;
-  opacity: 0.52;
+.intro__plan-thin {
+  stroke-width: 1.6;
+  opacity: 0.8;
+}
+
+/* ---------------------------------------------------------------- footnote */
+.intro__note {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 108px);
+  z-index: 3;
+  transform: translateX(-50%);
+  color: var(--ink-38);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  white-space: nowrap;
 }
 
 .intro__foot {
   position: absolute;
   left: var(--gutter);
   right: var(--gutter);
-  bottom: 32px;
-  z-index: 3;
+  bottom: 38px;
+  z-index: 4;
+  color: var(--ink-38);
+}
+
+.intro__meter {
+  width: min(420px, 100%);
+  height: 1px;
+  margin-bottom: 12px;
+  background: var(--hair);
+  overflow: hidden;
+}
+
+.intro__meter i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--ink);
+  transform-origin: left center;
+}
+
+.intro__foot-row {
   display: flex;
-  align-items: flex-end;
+  align-items: baseline;
   justify-content: space-between;
   gap: 18px;
-  color: var(--ink-38);
+  width: min(420px, 100%);
 }
 
 .intro__status {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--ink-38);
-}
-
-.intro__foot-right {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.intro__skip {
-  border: 0;
-  padding: 0;
-  background: none;
-  color: var(--ink-38);
-  cursor: pointer;
-  font-size: 9px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  transition: color 0.3s var(--ease);
-}
-
-.intro__skip:hover {
-  color: var(--ink);
 }
 
 .intro__count {
@@ -179,23 +428,50 @@ html.intro-lock {
   overflow: hidden;
 }
 
+/* ---------------------------------------------------------------- responsive */
 @media (max-width: 640px) {
   .intro__meta--top {
     top: 30px;
+  }
+
+  .intro__meta .mono {
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+  }
+
+  .intro__stage {
+    height: min(460px, 58vh);
+  }
+
+  .intro__draft {
+    width: min(84vw, 760px);
+  }
+
+  .intro__under {
+    width: min(320px, 76vw);
+  }
+
+  .intro__dim {
+    width: min(300px, 68vw);
+  }
+
+  .intro__note {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 100px);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
   }
 
   .intro__foot {
     bottom: 26px;
   }
 
-  .intro__meta .mono,
   .intro__foot .mono {
-    font-size: 8px;
+    font-size: 10.5px;
     letter-spacing: 0.12em;
   }
 
   .intro__frame {
-    inset: 10px;
+    inset: 12px;
   }
 
   .intro__crop--tl,
@@ -217,14 +493,20 @@ html.intro-lock {
   .intro__crop--br {
     right: 22px;
   }
-
-  .intro__stage {
-    padding: 70px 12px 78px;
-  }
 }
 
 @media (max-height: 640px) {
+  .intro__note {
+    display: none;
+  }
+
   .intro__stage {
-    padding: 52px 18px 62px;
+    height: 64vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro {
+    display: none;
   }
 }

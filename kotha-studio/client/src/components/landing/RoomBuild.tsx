@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { CraftText } from '../motion/CraftText';
+import { LoadingScreen } from '../layout/LoadingScreen';
 import { ScrollTrigger, gsap, reducedMotion } from '../../lib/motion';
 
 const KothaRoom = lazy(() =>
@@ -121,7 +122,7 @@ export function RoomBuild() {
         <div className="feature__stage build">
           <div className="build__canvas">
             {near ? (
-              <Suspense fallback={<p className="build__loading mono">Setting the model</p>}>
+              <Suspense fallback={<LoadingScreen variant="panel" mode="loop" duration={1.1} label="Setting the model" detail="walls · openings · light" />}>
                 <KothaRoom progress={progress} />
               </Suspense>
             ) : null}

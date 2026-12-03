@@ -43,6 +43,12 @@ export interface FlexCarouselProps extends Partial<PresetValues> {
   focusOnClick?: boolean;
   autoplay?: boolean;
   interval?: number;
+  /** Continuous leftward drift in pixels per second. 0 keeps the row still. */
+  drift?: number;
+  /** When false the row cannot be dragged; clicks still select a sheet. */
+  draggable?: boolean;
+  /** Fire onSelect on any card click, even before it reaches the centre. */
+  selectOnClick?: boolean;
   captions?: boolean;
   captureWheel?: boolean;
   onChange?: (index: number, item: FlexCarouselItem) => void;
@@ -61,6 +67,9 @@ interface Settings extends PresetValues {
   focusOnClick: boolean;
   autoplay: boolean;
   interval: number;
+  drift: number;
+  draggable: boolean;
+  selectOnClick: boolean;
   captureWheel: boolean;
 }
 
@@ -399,6 +408,9 @@ const FlexCarousel = ({
   focusOnClick = true,
   autoplay = false,
   interval = 4,
+  drift = 0,
+  draggable = true,
+  selectOnClick = false,
   captions = true,
   captureWheel = true,
   onChange,
@@ -445,6 +457,9 @@ const FlexCarousel = ({
       focusOnClick,
       autoplay,
       interval,
+      drift,
+      draggable,
+      selectOnClick,
       captureWheel
     };
     engineRef.current?.wake();
@@ -879,6 +894,24 @@ const FlexCarousel = ({
         animating = true;
       }
 
+      // The showcase row drifts to the left on its own. Hover, focus, a held
+      // pointer or an open sheet pauses it exactly where it is.
+      if (
+        s.drift > 0 &&
+        !reducedMotion &&
+        introState.done &&
+        !pointer.over &&
+        !pointer.down &&
+        !hasFocus &&
+        focus.target === 0 &&
+        focus.pending < 0
+      ) {
+        pos += s.drift * dt;
+        goal = pos;
+        vel = 0;
+        animating = true;
+      }
+
       if (mode === 'wheel' && now - wheelAt > 150) {
         goal = snapPoint(m, goal);
         mode = 'spring';
@@ -925,6 +958,7 @@ const FlexCarousel = ({
 
       if (
         s.autoplay &&
+        s.drift <= 0 &&
         !reducedMotion &&
         introState.done &&
         focus.target === 0 &&
@@ -1156,7 +1190,8 @@ const FlexCarousel = ({
         const dx = x - pointer.startX;
         const dy = y - pointer.startY;
         const slop = pointer.touch ? 10 : 5;
-        if (!pointer.dragging) {
+        const canDrag = settingsRef.current?.draggable ?? true;
+        if (!pointer.dragging && canDrag) {
           if (pointer.touch && Math.abs(dy) > slop && Math.abs(dy) > Math.abs(dx)) {
             pointer.down = false;
             return;
@@ -1216,6 +1251,14 @@ const FlexCarousel = ({
       const [x, y] = localPoint(e);
       const hit = instances.find(inst => x >= inst.x0 && x <= inst.x1 && y >= inst.y0 && y <= inst.y1);
       if (!hit) return;
+      if (s.selectOnClick) {
+        callbacksRef.current.onSelect?.(hit.index, itemsRef.current[hit.index]);
+        const rel = (hit.x0 + hit.x1) / 2 - width / 2;
+        goal = snapPoint(m, pos + rel);
+        mode = 'spring';
+        start();
+        return;
+      }
       if (hit.index === activeIndex && Math.abs(goal - pos) < 2) {
         callbacksRef.current.onSelect?.(hit.index, itemsRef.current[hit.index]);
         if (s.focusOnClick) openFocus(hit.index);
@@ -1226,6 +1269,12 @@ const FlexCarousel = ({
         if (s.focusOnClick) focus.pending = hit.index;
         start();
       }
+    };
+
+    const onPointerEnter = () => {
+      pointer.over = true;
+      dirty = true;
+      start();
     };
 
     const onPointerLeave = () => {
@@ -1313,6 +1362,7 @@ const FlexCarousel = ({
     };
 
     container.addEventListener('pointerdown', onPointerDown);
+    container.addEventListener('pointerenter', onPointerEnter);
     container.addEventListener('pointermove', onPointerMove);
     container.addEventListener('pointerup', onPointerUp);
     container.addEventListener('pointerleave', onPointerLeave);
@@ -1350,6 +1400,7 @@ const FlexCarousel = ({
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       container.removeEventListener('pointerdown', onPointerDown);
+      container.removeEventListener('pointerenter', onPointerEnter);
       container.removeEventListener('pointermove', onPointerMove);
       container.removeEventListener('pointerup', onPointerUp);
       container.removeEventListener('pointerleave', onPointerLeave);
@@ -1372,7 +1423,7 @@ const FlexCarousel = ({
   return (
     <div
       ref={containerRef}
-      className={`flex-carousel ${className}`.trim()}
+      className={`flex-carousel ${draggable ? '' : 'is-static'} ${className}`.trim()}
       style={{ ...style, '--flex-carousel-half': `${Math.min(Math.max(cardHeight, 0.05), 1) * 50}%` } as CSSProperties}
       role="region"
       aria-roledescription="carousel"

@@ -1,0 +1,356 @@
+import { mutate, withActivity, uid, statusForLifecycle, type LifecycleState, type ProjectRecord } from './store';
+import type { BlueprintDoc } from '../blueprint/types';
+
+const keyFor = (projectId: string) => `kotha:blueprint:${projectId}`;
+
+export function readDoc(projectId: string): BlueprintDoc | null {
+  try {
+    const raw = window.localStorage.getItem(keyFor(projectId));
+    if (!raw) return null;
+    return JSON.parse(raw) as BlueprintDoc;
+  } catch {
+    return null;
+  }
+}
+
+function round(value: number): number {
+  return Math.round(value);
+}
+
+/**
+ * A stable fingerprint of the geometry only — ids, timestamps and colours are
+ * stripped so the same plan submitted twice produces the same hash.
+ */
+function normalised(doc: BlueprintDoc): string {
+  return JSON.stringify(
+    doc.floors.map((floor) => ({
+      walls: floor.walls
+        .map((wall) => ({
+          a: [round(wall.a.x), round(wall.a.y)],
+          b: [round(wall.b.x), round(wall.b.y)],
+          t: round(wall.thickness),
+        }))
+        .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
+      rooms: floor.rooms
+        .map((room) => ({
+          points: room.points.map((point) => [round(point.x), round(point.y)]),
+          kind: room.kind,
+        }))
+        .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
+      openings: floor.openings
+        .map((opening) => ({
+          kind: opening.kind,
+          offset: round(opening.offset),
+          width: round(opening.width),
+          height: round(opening.height),
+          sill: round(opening.sill),
+        }))
+        .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
+      furniture: floor.furniture
+        .map((item) => ({
+          product: item.productId,
+          x: round(item.x),
+          y: round(item.y),
+          w: round(item.w),
+          d: round(item.d),
+          r: round(item.rotation),
+        }))
+        .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
+    })),
+  );
+}
+
+export async function fingerprintDoc(doc: BlueprintDoc): Promise<string> {
+  const bytes = new TextEncoder().encode(normalised(doc));
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, '0')).join('');
+}
+
+export type CheckResult = {
+  ok: boolean;
+  issues: string[];
+  warnings: string[];
+  hash: string;
+  rooms: number;
+  area: number;
+};
+
+/** The automated gate from the publishing flow: no review, no publish. */
+export async function runChecks(project: ProjectRecord, dbProjects: ProjectRecord[]): Promise<CheckResult> {
+  const doc = readDoc(project.id);
+  const issues: string[] = [];
+  const warnings: string[] = [];
+
+  if (!doc || !doc.floors.length) {
+    return { ok: false, issues: ['There is no saved blueprint for this plan yet.'], warnings, hash: '', rooms: 0, area: 0 };
+  }
+
+  let rooms = 0;
+  let area = 0;
+  doc.floors.forEach((floor) => {
+    rooms += floor.rooms.length;
+    floor.rooms.forEach((room) => {
+      const points = room.points;
+      if (points.length < 3) {
+        issues.push(`${floor.name}: “${room.name}” has fewer than three corners.`);
+        return;
+      }
+      let sum = 0;
+      for (let i = 0; i < points.length; i += 1) {
+        const a = points[i];
+        const b = points[(i + 1) % points.length];
+        sum += a.x * b.y - b.x * a.y;
+      }
+      const m2 = Math.abs(sum / 2) / 1_000_000;
+      area += m2;
+      if (m2 < 0.5) issues.push(`${floor.name}: “${room.name}” is smaller than half a square metre.`);
+    });
+    floor.walls.forEach((wall) => {
+      const length = Math.hypot(wall.b.x - wall.a.x, wall.b.y - wall.a.y);
+      if (length < 300) issues.push(`${floor.name}: a wall is shorter than 300 mm.`);
+      if (!Number.isFinite(length)) issues.push(`${floor.name}: a wall has invalid coordinates.`);
+    });
+    floor.openings.forEach((opening) => {
+      const wall = floor.walls.find((entry) => entry.id === opening.wallId);
+      if (!wall) {
+        issues.push(`${floor.name}: an opening is not attached to a wall.`);
+        return;
+      }
+      const length = Math.hypot(wall.b.x - wall.a.x, wall.b.y - wall.a.y);
+      if (opening.width < 300 || opening.width > length) {
+        issues.push(`${floor.name}: an opening does not fit its wall.`);
+      }
+    });
+  });
+
+  if (!rooms && !doc.floors.some((floor) => floor.walls.length)) {
+    issues.push('The sheet is empty. Draw at least one room or wall before submitting.');
+  }
+
+  const hash = await fingerprintDoc(doc);
+  const duplicate = dbProjects.find(
+    (entry) =>
+      entry.id !== project.id &&
+      entry.seal?.hash === hash &&
+      ['published', 'approved', 'in-review'].includes(entry.lifecycle ?? ''),
+  );
+  if (duplicate) {
+    warnings.push(
+      `Similarity flag: this geometry matches “${duplicate.name}” by ${duplicate.owner}. Copies must carry credit.`,
+    );
+  }
+
+  return { ok: issues.length === 0, issues, warnings, hash, rooms, area };
+}
+
+function stamp(project: ProjectRecord, actor: string, action: string, note?: string): ProjectRecord {
+  const entry = { id: uid('rev'), actor, action, note, at: new Date().toISOString() };
+  return { ...project, reviews: [entry, ...(project.reviews ?? [])].slice(0, 60) };
+}
+
+function setState(project: ProjectRecord, state: LifecycleState): ProjectRecord {
+  return {
+    ...project,
+    lifecycle: state,
+    status: statusForLifecycle(state),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export type SubmitResult = CheckResult & { ok: boolean };
+
+export async function submitForReview(project: ProjectRecord, actor: string, allProjects: ProjectRecord[]): Promise<SubmitResult> {
+  const checks = await runChecks(project, allProjects);
+  if (!checks.ok) return checks;
+
+  const firstTime = !allProjects.some(
+    (entry) =>
+      entry.id !== project.id &&
+      entry.ownerId === project.ownerId &&
+      (entry.lifecycle === 'published' || entry.lifecycle === 'approved'),
+  );
+  const escalated = firstTime || checks.warnings.length > 0;
+
+  mutate((current) =>
+    withActivity(
+      {
+        ...current,
+        projects: current.projects.map((entry) => {
+          if (entry.id !== project.id) return entry;
+          const sealed: ProjectRecord = {
+            ...setState(entry, 'in-review'),
+            seal: {
+              hash: checks.hash,
+              at: new Date().toISOString(),
+              by: actor,
+              version: (entry.seal?.version ?? 0) + 1,
+            },
+            escalated,
+            reviews: [
+              {
+                id: uid('rev'),
+                actor,
+                action: 'Submitted and sealed',
+                note: `${checks.rooms} rooms · ${checks.area.toFixed(2)} m²${escalated ? ' · escalated for owner sign-off' : ''}${checks.warnings.length ? ` · ${checks.warnings[0]}` : ''}`,
+                at: new Date().toISOString(),
+              },
+              ...(entry.reviews ?? []),
+            ].slice(0, 60),
+          };
+          return sealed;
+        }),
+      },
+      actor,
+      `submitted “${project.name}” for review`,
+    ),
+  );
+
+  return checks;
+}
+
+export type Decision = 'approve' | 'changes' | 'reject' | 'publish' | 'unpublish' | 'supersede';
+
+export function reviewProject(
+  project: ProjectRecord,
+  actor: string,
+  decision: Decision,
+  note?: string,
+): { ok: boolean; error?: string } {
+  if (decision === 'approve' && project.escalated) {
+    return { ok: false, error: 'This plan was escalated. The owner must sign it off.' };
+  }
+
+  mutate((current) =>
+    withActivity(
+      {
+        ...current,
+        projects: current.projects.map((entry) => {
+          if (entry.id !== project.id) return entry;
+          if (decision === 'approve') {
+            return stamp(setState(entry, 'approved'), actor, 'Approved', note);
+          }
+          if (decision === 'changes') {
+            return stamp(setState(entry, 'changes-requested'), actor, 'Changes requested', note);
+          }
+          if (decision === 'reject') {
+            return stamp(setState(entry, 'rejected'), actor, 'Rejected', note);
+          }
+          if (decision === 'publish') {
+            const published = stamp(setState(entry, 'published'), actor, 'Published to the library', note);
+            return { ...published, publishedAt: new Date().toISOString() };
+          }
+          if (decision === 'unpublish') {
+            return stamp(setState(entry, 'unpublished'), actor, 'Unpublished', note);
+          }
+          return stamp(setState(entry, 'superseded'), actor, 'Superseded by a newer version', note);
+        }),
+      },
+      actor,
+      `${decision === 'approve' ? 'approved' : decision === 'changes' ? 'requested changes on' : decision === 'reject' ? 'rejected' : decision === 'publish' ? 'published' : decision === 'unpublish' ? 'unpublished' : 'superseded'} “${project.name}”`,
+    ),
+  );
+  return { ok: true };
+}
+
+export function ownerSignOff(project: ProjectRecord, actor: string, note?: string) {
+  mutate((current) =>
+    withActivity(
+      {
+        ...current,
+        projects: current.projects.map((entry) =>
+          entry.id === project.id
+            ? stamp(setState(entry, 'approved'), actor, 'Owner sign-off', note ?? 'Escalated submission signed off.')
+            : entry,
+        ),
+      },
+      actor,
+      `signed off “${project.name}”`,
+    ),
+  );
+}
+
+export function makeShare(project: ProjectRecord, days = 7): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(18));
+  const token = [...bytes].map((value) => value.toString(16).padStart(2, '0')).join('');
+  const now = Date.now();
+  mutate((current) => ({
+    ...current,
+    projects: current.projects.map((entry) =>
+      entry.id === project.id
+        ? {
+            ...entry,
+            share: {
+              token,
+              createdAt: new Date(now).toISOString(),
+              expiresAt: new Date(now + days * 86_400_000).toISOString(),
+            },
+          }
+        : entry,
+    ),
+  }));
+  return token;
+}
+
+export function revokeShare(project: ProjectRecord) {
+  mutate((current) => ({
+    ...current,
+    projects: current.projects.map((entry) =>
+      entry.id === project.id && entry.share ? { ...entry, share: { ...entry.share, revoked: true } } : entry,
+    ),
+  }));
+}
+
+/** Copy a published plan into a fresh private draft, carrying the credit. */
+export function copyPublished(project: ProjectRecord, actor: string, ownerId: string): string {
+  const source = readDoc(project.id);
+  const id = uid('prj');
+  const name = `${project.name} (copy)`;
+  const copy: ProjectRecord = {
+    id,
+    name,
+    owner: actor,
+    ownerId,
+    status: 'draft',
+    lifecycle: 'draft',
+    rooms: project.rooms,
+    area: project.area,
+    updatedAt: new Date().toISOString(),
+    copiedFrom: { projectId: project.id, owner: project.owner },
+    reviews: [
+      {
+        id: uid('rev'),
+        actor,
+        action: 'Copied from the library',
+        note: `Original by ${project.owner}. Credit stays on the copy.`,
+        at: new Date().toISOString(),
+      },
+    ],
+  };
+  if (source) {
+    try {
+      window.localStorage.setItem(
+        keyFor(id),
+        JSON.stringify({ ...source, projectId: id, name, updatedAt: new Date().toISOString() }),
+      );
+    } catch {
+      /* the copy still opens with a blank sheet */
+    }
+  }
+  mutate((current) => withActivity({ ...current, projects: [copy, ...current.projects] }, actor, `used “${project.name}” as a copy`));
+  return id;
+}
+
+export function logExport(project: ProjectRecord, actor: string, format: string) {
+  mutate((current) => ({
+    ...current,
+    projects: current.projects.map((entry) =>
+      entry.id === project.id ? stamp(entry, actor, 'Exported', `${format} · watermarked`) : entry,
+    ),
+  }));
+}
+
+export function shareIsLive(project: ProjectRecord): boolean {
+  const share = project.share;
+  if (!share || share.revoked) return false;
+  return new Date(share.expiresAt).getTime() > Date.now();
+}

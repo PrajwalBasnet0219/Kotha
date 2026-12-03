@@ -1,11 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
-import { useDb, mutate, withActivity, uid, roleLabel, formatDate, formatNpr, setListing } from '../lib/store';
+import {
+  useDb,
+  mutate,
+  withActivity,
+  uid,
+  roleLabel,
+  formatDate,
+  formatNpr,
+  setListing,
+  lifecycleLabel,
+  lifecycleOf,
+} from '../lib/store';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { AccountMenu } from '../components/layout/AccountMenu';
 import { LikeButton } from '../components/ui/LikeButton';
-import { PublishButton } from '../components/publish/PublishButton';
+import { PublishFlow } from '../components/publish/PublishFlow';
 import { DistortionWave } from '../components/libraries/DistortionWave';
 import { MiniPlan } from '../components/landing/MiniPlan';
 
@@ -51,6 +62,7 @@ export function Studio() {
       owner: user.name,
       ownerId: user.id,
       status: 'draft' as const,
+      lifecycle: 'draft' as const,
       rooms: 1,
       area: 0,
       updatedAt: new Date().toISOString(),
@@ -66,21 +78,6 @@ export function Studio() {
         project.id === id ? { ...project, name, updatedAt: new Date().toISOString() } : project,
       ),
     }));
-  };
-
-  const setProjectStatus = (id: string, status: 'draft' | 'in-review' | 'ready') => {
-    mutate((current) =>
-      withActivity(
-        {
-          ...current,
-          projects: current.projects.map((project) =>
-            project.id === id ? { ...project, status, updatedAt: new Date().toISOString() } : project,
-          ),
-        },
-        user?.name ?? 'Someone',
-        `marked a plan ${status === 'in-review' ? 'in review' : status}`,
-      ),
-    );
   };
 
   const deleteProject = (id: string) => {
@@ -175,7 +172,7 @@ export function Studio() {
                       <div className="plan-card__thumb">
                         <MiniPlan />
                         <span className={`plan-card__status plan-card__status--${project.status}`}>
-                          {project.status === 'in-review' ? 'In review' : project.status === 'ready' ? 'Ready' : 'Draft'}
+                          {lifecycleLabel(lifecycleOf(project))}
                         </span>
                       </div>
                       <div className="plan-card__body">
@@ -239,21 +236,16 @@ export function Studio() {
                   </div>
 
                   <p className="mono detail__status-line">
-                    Status ·{' '}
-                    {selectedProject.status === 'in-review'
-                      ? 'In review'
-                      : selectedProject.status === 'ready'
-                        ? 'Ready'
-                        : 'Draft'}
+                    Status · {lifecycleLabel(lifecycleOf(selectedProject))}
                   </p>
 
-                  <PublishButton
-                    status={selectedProject.status}
-                    onPublish={() => setProjectStatus(selectedProject.id, 'in-review')}
-                    onSettled={() => setWavePlan(selectedProject.id)}
+                  <PublishFlow
+                    project={selectedProject}
+                    onSubmitted={() => setWavePlan(selectedProject.id)}
+                    onCopy={(id) => setSelected(id)}
                   />
 
-                  {selectedProject.status === 'ready' ? (
+                  {lifecycleOf(selectedProject) === 'published' ? (
                     <div className="detail__listing">
                       <p className="mono detail__label">Marketplace</p>
                       <label className="field field--inline">

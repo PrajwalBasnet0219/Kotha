@@ -35,6 +35,16 @@ export type Selection =
   | { kind: 'note'; id: string }
   | null;
 
+export type RemoteCursor = {
+  id: string;
+  name: string;
+  color: string;
+  x: number;
+  y: number;
+  floorId?: string;
+  tool?: string;
+};
+
 type LayerState = {
   grid: boolean;
   walls: boolean;
@@ -64,6 +74,9 @@ type PlanCanvasProps = {
   onPlaceBlock?: (point: Pt) => void;
   /** Increment to ask the canvas to fit the plan. */
   fitSignal?: number;
+  /** Other people in the co-op room, drawn in their own colours. */
+  cursors?: RemoteCursor[];
+  onCursorMove?: (point: Pt) => void;
 };
 
 type WallPreview = { a: Pt; b: Pt };
@@ -351,6 +364,8 @@ export function PlanCanvas({
   onRequestTool,
   onPlaceBlock,
   fitSignal = 0,
+  cursors = [],
+  onCursorMove,
 }: PlanCanvasProps) {
   const theme = useTheme();
   const svgRef = useRef<SVGSVGElement>(null);
@@ -360,9 +375,12 @@ export function PlanCanvas({
   const [zoom, setZoom] = useState(0.12);
   const [draft, setDraft] = useState<Pt[]>([]);
   const [hover, setHover] = useState<Pt | null>(null);
+  /** The object under the pointer, outlined in blue while the Select tool is active. */
+  const [hoverId, setHoverId] = useState<string | null>(null);
   const [rectStart, setRectStart] = useState<Pt | null>(null);
   const [measureStart, setMeasureStart] = useState<Pt | null>(null);
   const [measureEnd, setMeasureEnd] = useState<Pt | null>(null);
+  const [sketchDraft, setSketchDraft] = useState<Pt[]>([]);
   const [drag, setDrag] = useState<Drag | null>(null);
   const space = useRef(false);
   const didFit = useRef(false);
@@ -625,6 +643,11 @@ export function PlanCanvas({
       return;
     }
     const p = snapEndpoint(floor, snapPt(toWorld(event)));
+    if (tool === 'sketch') {
+      setSketchDraft([p]);
+      (event.currentTarget as Element).setPointerCapture(event.pointerId);
+      return;
+    }
     if (tool === 'wall') {
       if (draft.length === 0) {
         setDraft([p]);
@@ -668,6 +691,12 @@ export function PlanCanvas({
   const onPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
     const p = toWorld(event);
     setHover(p);
+    onCursorMove?.(p);
+    if (tool === 'sketch' && sketchDraft.length) {
+      const last = sketchDraft[sketchDraft.length - 1];
+      if (dist(last, p) > 24) setSketchDraft([...sketchDraft, p]);
+      return;
+    }
     if (tool === 'measure' && measureStart) {
       setMeasureEnd(snapPt(p));
     }
@@ -767,6 +796,20 @@ export function PlanCanvas({
   };
 
   const onPointerUp = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (tool === 'sketch' && sketchDraft.length) {
+      if (sketchDraft.length > 1) {
+        commitFloor((current) => ({
+          ...current,
+          sketches: [
+            ...(current.sketches ?? []),
+            { id: uid('sketch'), points: sketchDraft.map((point) => ({ ...point })) },
+          ],
+        }));
+        onStatus('Sketch added. It is a visual note; the walls and plan are unchanged.', 'ok');
+      }
+      setSketchDraft([]);
+      return;
+    }
     if (tool === 'measure' && measureStart) {
       const end = snapPt(toWorld(event));
       const length = dist(measureStart, end);
@@ -1050,7 +1093,10 @@ export function PlanCanvas({
         onPointerDown={onBackgroundPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerLeave={() => setHover(null)}
+        onPointerLeave={() => {
+          setHover(null);
+          setHoverId(null);
+        }}
       >
         <defs>
           <pattern id={`${zip}-minor`} width={minorStep} height={minorStep} patternUnits="userSpaceOnUse">
@@ -1155,6 +1201,7 @@ export function PlanCanvas({
               const c = polygonCentroid(shownPoints);
               const isSelected = selected?.kind === 'room' && selected.id === room.id;
               const isHighlighted = highlight.includes(room.id);
+              const isHovered = hoverId === room.id && tool === 'select';
               return (
                 <g key={room.id}>
                   <polygon
@@ -1164,11 +1211,13 @@ export function PlanCanvas({
                         ? `url(#${zip}-hatch)`
                         : (room.floorColor ?? floor.floorColor ?? 'var(--ink)')
                     }
-                    fillOpacity={room.kind === 'stair' ? 1 : isSelected ? 0.55 : isHighlighted ? 0.5 : 0.42}
-                    stroke={isSelected || isHighlighted ? 'var(--ink)' : 'none'}
-                    strokeWidth={isHighlighted ? 34 : 20}
+                    fillOpacity={room.kind === 'stair' ? 1 : isSelected ? 0.55 : isHighlighted ? 0.5 : isHovered ? 0.48 : 0.42}
+                    stroke={isSelected ? 'var(--ink)' : isHighlighted || isHovered ? 'var(--select-blue)' : 'none'}
+                    strokeWidth={isHighlighted || isHovered ? 30 : 20}
                     strokeDasharray={isHighlighted && !isSelected ? '70 40' : undefined}
                     onPointerDown={(event) => startRoomDrag(event, room)}
+                    onPointerEnter={() => setHoverId(room.id)}
+                    onPointerLeave={() => setHoverId((id) => (id === room.id ? null : id))}
                     style={{ cursor: tool === 'select' ? 'grab' : 'default' }}
                   />
                   {room.hatch && room.kind !== 'stair' ? (
@@ -1248,6 +1297,7 @@ export function PlanCanvas({
                   : wall;
               const isSelected = selected?.kind === 'wall' && selected.id === wall.id;
               const isHighlighted = highlight.includes(wall.id);
+              const isHovered = hoverId === wall.id && tool === 'select';
               return (
                 <g key={wall.id}>
                   {segmentsForWall(floor, shown).map(([a, b], index) => (
@@ -1257,11 +1307,13 @@ export function PlanCanvas({
                         y1={a.y}
                         x2={b.x}
                         y2={b.y}
-                        stroke={floor.wallColor ?? 'var(--ink)'}
+                        stroke={isHighlighted || isHovered ? 'var(--select-blue)' : floor.wallColor ?? 'var(--ink)'}
                         strokeWidth={wall.thickness}
                         strokeLinecap="butt"
-                        opacity={isSelected ? 1 : 0.96}
+                        opacity={isSelected || isHovered ? 1 : 0.96}
                         onPointerDown={(event) => startWallDrag(event, wall)}
+                        onPointerEnter={() => setHoverId(wall.id)}
+                        onPointerLeave={() => setHoverId((id) => (id === wall.id ? null : id))}
                         style={{ cursor: tool === 'select' ? 'grab' : 'crosshair' }}
                       />
                       <line
@@ -1269,25 +1321,25 @@ export function PlanCanvas({
                         y1={a.y}
                         x2={b.x}
                         y2={b.y}
-                        stroke="var(--ink)"
+                        stroke={isHighlighted || isHovered ? 'var(--select-blue)' : 'var(--ink)'}
                         strokeWidth={8}
                         strokeLinecap="round"
-                        opacity={isHighlighted ? 0.85 : isSelected ? 0.55 : 0.22}
+                        opacity={isHighlighted ? 0.85 : isHovered ? 0.7 : isSelected ? 0.55 : 0.22}
                         strokeDasharray={isHighlighted && !isSelected ? '60 40' : undefined}
                         style={{ pointerEvents: 'none' }}
                       />
                     </g>
                   ))}
-                  {isSelected || isHighlighted ? (
+                  {isSelected || isHighlighted || isHovered ? (
                     <line
                       x1={shown.a.x}
                       y1={shown.a.y}
                       x2={shown.b.x}
                       y2={shown.b.y}
-                      stroke="var(--ink)"
+                      stroke={isHighlighted || isHovered ? 'var(--select-blue)' : 'var(--ink)'}
                       strokeWidth={12}
                       strokeDasharray="60 50"
-                      opacity={0.4}
+                      opacity={0.55}
                       style={{ pointerEvents: 'none' }}
                     />
                   ) : null}
@@ -1305,6 +1357,7 @@ export function PlanCanvas({
               const normal = { x: -Math.sin(angle), y: Math.cos(angle) };
               const isSelected = selected?.kind === 'opening' && selected.id === opening.id;
               const isHighlighted = highlight.includes(opening.id);
+              const isHovered = hoverId === opening.id && tool === 'select';
               const previewOffset = drag?.kind === 'opening' && drag.id === opening.id ? drag.preview : opening.offset;
               const prevStart = pointOnWall(wall, previewOffset - opening.width / 2);
               const prevEnd = pointOnWall(wall, previewOffset + opening.width / 2);
@@ -1314,6 +1367,8 @@ export function PlanCanvas({
                 <g
                   key={opening.id}
                   onPointerDown={(event) => startOpeningDrag(event, opening)}
+                  onPointerEnter={() => setHoverId(opening.id)}
+                  onPointerLeave={() => setHoverId((id) => (id === opening.id ? null : id))}
                   style={{ cursor: tool === 'select' ? 'grab' : 'crosshair' }}
                 >
                   {opening.kind === 'window' ? (
@@ -1326,7 +1381,7 @@ export function PlanCanvas({
                           y1={prevStart.y + normal.y * (wall.thickness / 2) * side}
                           x2={prevEnd.x + normal.x * (wall.thickness / 2) * side}
                           y2={prevEnd.y + normal.y * (wall.thickness / 2) * side}
-                          stroke={isSelected ? 'var(--ink)' : 'var(--ink-55, #666)'}
+                          stroke={isSelected ? 'var(--ink)' : isHighlighted || isHovered ? 'var(--select-blue)' : 'var(--ink-55, #666)'}
                           strokeWidth={22}
                         />
                       ))}
@@ -1335,7 +1390,7 @@ export function PlanCanvas({
                   ) : (
                     <>
                       <line x1={prevStart.x} y1={prevStart.y} x2={prevEnd.x} y2={prevEnd.y} stroke="var(--paper, #fff)" strokeWidth={wall.thickness + 20} />
-                      <line x1={hinge.x} y1={hinge.y} x2={leafEnd.x} y2={leafEnd.y} stroke={isSelected || isHighlighted ? 'var(--ink)' : 'var(--ink-55, #666)'} strokeWidth={isHighlighted ? 34 : 22} />
+                      <line x1={hinge.x} y1={hinge.y} x2={leafEnd.x} y2={leafEnd.y} stroke={isSelected ? 'var(--ink)' : isHighlighted || isHovered ? 'var(--select-blue)' : 'var(--ink-55, #666)'} strokeWidth={isHighlighted || isHovered ? 34 : 22} />
                       <line x1={prevStart.x} y1={prevStart.y} x2={prevEnd.x} y2={prevEnd.y} stroke="var(--ink)" strokeWidth={12} opacity={0.5} strokeDasharray="30 30" />
                     </>
                   )}
@@ -1362,6 +1417,7 @@ export function PlanCanvas({
           ? floor.furniture.map((item) => {
               const isSelected = selected?.kind === 'furniture' && selected.id === item.id;
               const isHighlighted = highlight.includes(item.id);
+              const isHovered = hoverId === item.id && tool === 'select';
               const shown = drag?.kind === 'furniture' && drag.id === item.id ? drag.preview : item;
               const check = drag?.kind === 'furniture' && drag.id === item.id ? validateFurniture(floor, shown) : { ok: true };
               return (
@@ -1369,22 +1425,24 @@ export function PlanCanvas({
                   key={item.id}
                   transform={`translate(${shown.x} ${shown.y}) rotate(${shown.rotation})`}
                   onPointerDown={(event) => startFurnitureDrag(event, item)}
+                  onPointerEnter={() => setHoverId(item.id)}
+                  onPointerLeave={() => setHoverId((id) => (id === item.id ? null : id))}
                   style={{ cursor: tool === 'select' ? 'grab' : 'default' }}
                 >
                   <FurnitureSymbol
                     item={shown}
                     invalid={!check.ok}
                     selected={isSelected}
-                    highlighted={isHighlighted}
+                    highlighted={isHighlighted || isHovered}
                   />
-                  {isSelected || isHighlighted ? (
+                  {isSelected || isHighlighted || isHovered ? (
                     <rect
                       x={-shown.w / 2 - 60}
                       y={-shown.d / 2 - 60}
                       width={shown.w + 120}
                       height={shown.d + 120}
                       fill="none"
-                      stroke="var(--ink)"
+                      stroke={isHighlighted || isHovered ? 'var(--select-blue)' : 'var(--ink)'}
                       strokeWidth={isSelected ? 22 : 16}
                       strokeDasharray={isHighlighted && !isSelected ? '60 40' : undefined}
                       rx={60}
@@ -1404,6 +1462,7 @@ export function PlanCanvas({
 
         {(floor.notes ?? []).map((note) => {
           const isSelected = selected?.kind === 'note' && selected.id === note.id;
+          const isHovered = hoverId === note.id && tool === 'select';
           const shown =
             drag?.kind === 'note' && drag.id === note.id ? { ...note, ...drag.preview } : note;
           const size = text * 1.15;
@@ -1412,6 +1471,8 @@ export function PlanCanvas({
             <g
               key={note.id}
               onPointerDown={(event) => startNoteDrag(event, note)}
+              onPointerEnter={() => setHoverId(note.id)}
+              onPointerLeave={() => setHoverId((id) => (id === note.id ? null : id))}
               style={{ cursor: tool === 'select' ? 'grab' : 'default' }}
             >
               <rect
@@ -1422,8 +1483,8 @@ export function PlanCanvas({
                 rx={size * 0.3}
                 fill="var(--paper, #fff)"
                 fillOpacity={0.88}
-                stroke={isSelected ? 'var(--ink)' : 'var(--ink-38, #999)'}
-                strokeWidth={isSelected ? 20 : 10}
+                stroke={isSelected ? 'var(--ink)' : isHovered ? 'var(--select-blue)' : 'var(--ink-38, #999)'}
+                strokeWidth={isSelected || isHovered ? 20 : 10}
                 strokeDasharray={isSelected ? undefined : '50 30'}
               />
               <line
@@ -1447,6 +1508,33 @@ export function PlanCanvas({
             </g>
           );
         })}
+
+        {/* Client sketches: ink on top of the sheet, never structural. */}
+        {(floor.sketches ?? []).map((sketch) => (
+          <polyline
+            key={sketch.id}
+            points={sketch.points.map((point) => `${point.x},${point.y}`).join(' ')}
+            fill="none"
+            stroke="var(--select-blue)"
+            strokeWidth={34}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            opacity={0.7}
+            style={{ pointerEvents: 'none' }}
+          />
+        ))}
+        {sketchDraft.length > 1 ? (
+          <polyline
+            points={sketchDraft.map((point) => `${point.x},${point.y}`).join(' ')}
+            fill="none"
+            stroke="var(--select-blue)"
+            strokeWidth={34}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            opacity={0.9}
+            style={{ pointerEvents: 'none' }}
+          />
+        ) : null}
 
         {layers.dimensions
           ? floor.walls.map((wall) => {
@@ -1532,6 +1620,60 @@ export function PlanCanvas({
             style={{ pointerEvents: 'none' }}
           />
         ) : null}
+
+        {/* The selection rectangle has to be visible, otherwise the Select
+            tool looks broken on an empty sheet. */}
+        {drag?.kind === 'marquee' && drag.moved ? (
+          <rect
+            x={Math.min(drag.start.x, drag.current.x)}
+            y={Math.min(drag.start.y, drag.current.y)}
+            width={Math.abs(drag.current.x - drag.start.x)}
+            height={Math.abs(drag.current.y - drag.start.y)}
+            fill="var(--select-blue)"
+            fillOpacity={0.1}
+            stroke="var(--select-blue)"
+            strokeWidth={18}
+            strokeDasharray="64 36"
+            rx={40}
+            style={{ pointerEvents: 'none' }}
+          />
+        ) : null}
+
+        {/* Live co-op cursors. Each one carries the other person's colour and
+            the tool they have selected, so you can see what they are about to do. */}
+        {cursors
+          .filter((cursor) => !cursor.floorId || cursor.floorId === floor.id)
+          .map((cursor) => {
+            const label = `${cursor.name} · ${(cursor.tool ?? 'select').toUpperCase()}`;
+            const width = Math.max(420, label.length * 98 + 48);
+            return (
+              <g
+                key={cursor.id}
+                transform={`translate(${cursor.x} ${cursor.y})`}
+                style={{ pointerEvents: 'none' }}
+                aria-hidden="true"
+              >
+                <path
+                  d="M0 0 L0 240 L66 186 L112 300 L160 280 L114 168 L196 168 Z"
+                  fill={cursor.color}
+                  stroke="var(--paper)"
+                  strokeWidth={14}
+                  strokeLinejoin="round"
+                />
+                <rect
+                  x={120}
+                  y={-96}
+                  width={width}
+                  height={112}
+                  rx={20}
+                  fill={cursor.color}
+                />
+                <text x={144} y={-20} fontSize={78} fill="#fff" fontWeight={600}>
+                  {label}
+                </text>
+              </g>
+            );
+          })}
 
       </svg>
 

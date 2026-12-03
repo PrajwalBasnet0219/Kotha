@@ -1,0 +1,159 @@
+/* --------------------------------------------------------------- room tone */
+/* A quiet speaker control for the public pages. It only appears where music
+   is allowed and never covers the bottom-right notification dock. */
+
+.sound {
+  position: fixed;
+  left: clamp(14px, 2.4vw, 28px);
+  bottom: clamp(14px, 2.4vw, 28px);
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  font-family: var(--font-ui);
+}
+
+.sound__button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--hair);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  color: var(--ink);
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px rgba(20, 20, 20, 0.08);
+  transition: transform 0.25s var(--ease), border-color 0.25s var(--ease), background 0.25s var(--ease);
+}
+
+.sound__button svg {
+  width: 19px;
+  height: 19px;
+}
+
+.sound__button:hover {
+  transform: translateY(-2px);
+  border-color: var(--ink-38);
+}
+
+.sound[data-playing='true'] .sound__button {
+  border-color: var(--ink-38);
+}
+
+.sound[data-playing='true'] .sound__button::after {
+  content: '';
+  position: absolute;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  border: 1px solid var(--ink-38);
+  animation: sound-pulse 2.8s var(--ease) infinite;
+  pointer-events: none;
+}
+
+@keyframes sound-pulse {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+
+.sound__panel {
+  width: 0;
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateX(-8px);
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 14px 40px rgba(20, 20, 20, 0.1);
+  transition: width 0.32s var(--ease), max-width 0.32s var(--ease), opacity 0.24s var(--ease),
+    transform 0.32s var(--ease);
+}
+
+.sound.is-open .sound__panel {
+  width: min(260px, calc(100vw - 84px));
+  max-width: min(260px, calc(100vw - 84px));
+  opacity: 1;
+  transform: translateX(0);
+  padding: 12px 14px 14px;
+}
+
+.sound__label {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-55);
+  white-space: nowrap;
+}
+
+.sound__range {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.sound__range span {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-55);
+  white-space: nowrap;
+}
+
+.sound__range input {
+  flex: 1;
+  accent-color: var(--ink);
+  min-width: 0;
+}
+
+.sound__toggle {
+  width: 100%;
+  border: 1px solid var(--hair);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  padding: 8px 10px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.sound__toggle:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+@media (max-width: 640px) {
+  .sound {
+    bottom: 76px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sound__button,
+  .sound__panel {
+    transition: none;
+  }
+  .sound[data-playing='true'] .sound__button::after {
+    animation: none;
+  }
+}
