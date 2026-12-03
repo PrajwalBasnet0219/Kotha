@@ -3,6 +3,7 @@ import { app } from './app';
 import { env } from './config/env';
 import { logger } from './config/logger';
 import { connectDb, disconnectDb } from './db';
+import { attachCollab } from './realtime/collab';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -12,6 +13,8 @@ async function main(): Promise<void> {
   const server: Server = app.listen(env.PORT, () => {
     logger.info({ port: env.PORT, env: env.NODE_ENV }, 'kotha api listening');
   });
+
+  attachCollab(server);
 
   let shuttingDown = false;
 

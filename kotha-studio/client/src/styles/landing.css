@@ -15,7 +15,7 @@
 
 .register__track span {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--ink-55);
@@ -255,7 +255,7 @@
 }
 
 .build-steps__num {
-  font-size: 8.5px;
+  font-size: 11px;
   color: var(--ink-38);
   transition: color 0.4s var(--ease);
 }
@@ -383,7 +383,7 @@
   background: none;
   padding: 7px 13px;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-55);
@@ -468,7 +468,7 @@
   left: 14px;
   top: 14px;
   color: var(--ink-38);
-  font-size: 8px;
+  font-size: 10.5px;
 }
 
 .piece__body {
@@ -492,13 +492,13 @@
 }
 
 .piece__price {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--ink);
   white-space: nowrap;
 }
 
 .piece__group {
-  font-size: 8.5px;
+  font-size: 11px;
   color: var(--ink-38);
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -507,14 +507,14 @@
 
 .piece__dims {
   margin-top: 8px;
-  font-size: 8.5px;
+  font-size: 11px;
   color: var(--ink-38);
   letter-spacing: 0.1em;
 }
 
 .piece__fit {
   margin-top: 9px;
-  font-size: 8.5px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   color: var(--ink-55);
 }
@@ -542,7 +542,7 @@
   max-width: var(--max);
   margin: 22px auto 0;
   color: var(--ink-38);
-  font-size: 8.5px;
+  font-size: 11px;
 }
 
 /* ---------------------------------------------------------------- studio */
@@ -638,7 +638,7 @@
   background: var(--ink);
   color: var(--paper);
   font-family: var(--font-mono);
-  font-size: 7.5px;
+  font-size: 10px;
   font-style: normal;
   letter-spacing: 0.08em;
   white-space: nowrap;
@@ -701,7 +701,7 @@
 
 .studio__comment .mono {
   margin-top: 7px;
-  font-size: 7.5px;
+  font-size: 10px;
   color: var(--ink-38);
 }
 
@@ -751,7 +751,7 @@
 
 .invoice__head .mono {
   color: var(--ink-38);
-  font-size: 8px;
+  font-size: 10.5px;
 }
 
 .invoice__no {
@@ -768,7 +768,7 @@
   padding: 5px 12px;
   border: 1px solid var(--ink);
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 11px;
   letter-spacing: 0.24em;
   text-transform: uppercase;
   transform: rotate(-4deg);
@@ -782,7 +782,7 @@
   margin-top: 12px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--hair);
-  font-size: 8px;
+  font-size: 10.5px;
   color: var(--ink-38);
 }
 
@@ -804,7 +804,7 @@
 }
 
 .invoice__lines .mono {
-  font-size: 8.5px;
+  font-size: 11px;
   color: var(--ink-55);
 }
 
@@ -822,7 +822,7 @@
 }
 
 .invoice__totals .mono {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--ink-70);
 }
 
@@ -846,14 +846,14 @@
   margin-top: 16px;
   padding-top: 10px;
   border-top: 1px solid var(--hair);
-  font-size: 7.5px;
+  font-size: 10px;
   color: var(--ink-38);
 }
 
 .order__note {
   max-width: 34ch;
   text-align: center;
-  font-size: 8.5px;
+  font-size: 11px;
   color: var(--ink-38);
 }
 
@@ -862,7 +862,7 @@
 }
 
 .invoice--schedule .invoice__lines li span:nth-child(2) {
-  font-size: 8px;
+  font-size: 10.5px;
   letter-spacing: 0.04em;
 }
 
@@ -920,7 +920,7 @@
 }
 
 .closing__meta .mono {
-  font-size: 8.5px;
+  font-size: 11px;
 }
 
 .closing__mark {
@@ -1216,7 +1216,7 @@
 
 .showcase__hint {
   margin-top: 18px;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-38);
@@ -1270,4 +1270,214 @@
 .feature--room .feature__note {
   margin-top: 22px;
   color: var(--ink-55);
+}
+
+/* ------------------------------------------------------- plan unfold viewer */
+
+html.plan-open,
+html.plan-open body {
+  overflow: hidden;
+}
+
+.plan-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: clamp(18px, 4vw, 48px);
+  perspective: 2200px;
+}
+
+.plan-viewer__scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: rgba(16, 16, 14, 0.52);
+  backdrop-filter: blur(7px) saturate(0.6);
+  -webkit-backdrop-filter: blur(7px) saturate(0.6);
+  cursor: zoom-out;
+  opacity: 0;
+  transition: opacity 420ms var(--ease);
+}
+
+.plan-viewer.is-open .plan-viewer__scrim,
+.plan-viewer.is-closing .plan-viewer__scrim {
+  opacity: 1;
+}
+
+.plan-viewer__stage {
+  position: relative;
+  width: min(1120px, 94vw);
+  transform-style: preserve-3d;
+}
+
+.plan-viewer__paper {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 800 / 560;
+  max-height: 76vh;
+  margin: 0 auto;
+  transform-style: preserve-3d;
+  filter: drop-shadow(0 34px 70px rgba(0, 0, 0, 0.34));
+}
+
+.plan-viewer__half {
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  background-color: var(--paper);
+  background-repeat: no-repeat;
+  background-size: 200% 100%;
+  backface-visibility: hidden;
+  will-change: transform;
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.plan-viewer__half--l {
+  left: 0;
+  background-position: left center;
+  transform-origin: right center;
+  transform: rotateY(-96deg);
+  border-radius: 2px 0 0 2px;
+  box-shadow: inset -14px 0 26px -18px rgba(0, 0, 0, 0.4);
+}
+
+.plan-viewer__half--r {
+  right: 0;
+  background-position: right center;
+  transform-origin: left center;
+  transform: rotateY(96deg);
+  border-radius: 0 2px 2px 0;
+  box-shadow: inset 14px 0 26px -18px rgba(0, 0, 0, 0.4);
+}
+
+.plan-viewer.is-open .plan-viewer__half--l,
+.plan-viewer.is-open .plan-viewer__half--r {
+  transform: rotateY(0deg);
+}
+
+/* the folded sheet waits slightly narrower than the flat one */
+.plan-viewer__paper {
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(18px) scale(0.97);
+}
+
+.plan-viewer.is-open .plan-viewer__paper {
+  transform: translateY(0) scale(1);
+}
+
+.plan-viewer.is-closing .plan-viewer__paper {
+  transform: translateY(10px) scale(0.985);
+}
+
+.plan-viewer__crease {
+  position: absolute;
+  top: 2%;
+  bottom: 2%;
+  left: 50%;
+  width: 1px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(20, 20, 18, 0.22) 12%,
+    rgba(20, 20, 18, 0.22) 88%,
+    transparent
+  );
+  transform: translateX(-50%);
+  opacity: 1;
+  transition: opacity 500ms var(--ease);
+}
+
+.plan-viewer.is-open .plan-viewer__crease {
+  opacity: 0;
+}
+
+.plan-viewer.is-closing .plan-viewer__crease {
+  opacity: 0;
+}
+
+.plan-viewer__bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.24);
+  color: #f4f3ef;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 460ms var(--ease) 160ms, transform 460ms var(--ease) 160ms;
+}
+
+.plan-viewer.is-open .plan-viewer__bar {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.plan-viewer.is-closing .plan-viewer__bar {
+  opacity: 0;
+  transform: translateY(6px);
+  transition-delay: 0ms;
+}
+
+.plan-viewer__title {
+  font-family: var(--font-display);
+  font-size: clamp(18px, 2.2vw, 26px);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.plan-viewer__sub {
+  margin-top: 8px;
+  font-size: 11.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(244, 243, 239, 0.62);
+}
+
+.plan-viewer__bar .btn {
+  border-color: rgba(255, 255, 255, 0.4);
+  color: #f4f3ef;
+  background: transparent;
+}
+
+.plan-viewer__bar .btn:hover {
+  background: #f4f3ef;
+  color: var(--ink);
+}
+
+@media (max-width: 700px) {
+  .plan-viewer {
+    padding: 12px;
+  }
+
+  .plan-viewer__paper {
+    max-height: 62vh;
+  }
+
+  .plan-viewer__bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-viewer__half,
+  .plan-viewer__paper,
+  .plan-viewer__bar,
+  .plan-viewer__scrim {
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  .plan-viewer__half--l,
+  .plan-viewer__half--r {
+    transform: none;
+  }
 }

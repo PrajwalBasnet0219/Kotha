@@ -204,7 +204,7 @@
 
 .wordmark__sub {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.52em;
   text-indent: 0.52em;
   text-transform: uppercase;
@@ -240,7 +240,7 @@
 
 .hero__spec-dim {
   color: var(--ink-38);
-  font-size: 8.5px;
+  font-size: 11px;
 }
 
 .hero__readout {
@@ -259,7 +259,7 @@
 
 .hero__readout-sub {
   color: var(--ink-38);
-  font-size: 8.5px;
+  font-size: 11px;
 }
 
 .scroll-cue {

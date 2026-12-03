@@ -44,6 +44,12 @@ export type Note = {
   text: string;
 };
 
+/** A client's freehand sketch. It is a visual note, never a structural wall. */
+export type Sketch = {
+  id: string;
+  points: Pt[];
+};
+
 export type FurnitureItem = {
   id: string;
   productId: string;
@@ -70,6 +76,8 @@ export type Floor = {
   rooms: Room[];
   furniture: FurnitureItem[];
   notes?: Note[];
+  /** Client sketches are visual only and are ignored by the plan exports. */
+  sketches?: Sketch[];
 };
 
 export type BlueprintDoc = {
@@ -91,6 +99,7 @@ export type Tool =
   | 'furniture'
   | 'dimension'
   | 'note'
+  | 'sketch'
   | 'block'
   | 'measure';
 

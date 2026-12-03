@@ -1,59 +1,34 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import FlexCarousel from '../reactbits/FlexCarousel';
+import type { FlexCarouselItem } from '../reactbits/FlexCarousel';
 import { useDb } from '../../lib/store';
-
-const WALL = '#000000';
-const PAPER = '#ffffff';
-
-function planSheet(lines: string, label: string): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="560" height="400" viewBox="0 0 560 400">
-    <rect width="560" height="400" fill="${PAPER}"/>
-    <g stroke="#e6e6e6" stroke-width="1">
-      ${Array.from({ length: 14 }, (_, i) => `<path d="M0 ${i * 30}H560"/>`).join('')}
-      ${Array.from({ length: 19 }, (_, i) => `<path d="M${i * 30} 0V400"/>`).join('')}
-    </g>
-    <g fill="none" stroke="${WALL}" stroke-width="12" stroke-linejoin="miter">${lines}</g>
-    <g font-family="Georgia, serif" font-size="26" fill="${WALL}">
-      <text x="28" y="368">${label}</text>
-    </g>
-    <g font-family="monospace" font-size="14" fill="#555" letter-spacing="2">
-      <text x="28" y="32">KOTHA STUDIO · PLAN SHEET</text>
-      <text x="28" y="388">SCALE 1:50 @ A3</text>
-    </g>
-  </svg>`;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-}
-
-const SAMPLE_ITEMS = [
-  {
-    src: planSheet('<path d="M90 70H330V250H90Z"/><path d="M330 70H470V160H330Z"/>', 'SUNNY TWO-ROOM'),
-    title: 'Sunny two-room',
-    subtitle: '2 rooms · 21.6 m² · sample sheet',
-  },
-  {
-    src: planSheet('<path d="M70 70H490V320H70Z"/><path d="M280 70V320"/><path d="M70 195H280"/>', 'ATTIC STUDY'),
-    title: 'Attic study',
-    subtitle: '4 rooms · 32.8 m² · sample sheet',
-  },
-];
+import { SHOWCASE_PLANS, projectSheet } from './planSheets';
+import { PlanViewer } from './PlanViewer';
 
 export function Showcase() {
   const db = useDb();
+  const [viewer, setViewer] = useState<FlexCarouselItem | null>(null);
+  const [narrow, setNarrow] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches,
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 760px)');
+    const sync = () => setNarrow(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
   const items = useMemo(() => {
-    const plans = [...db.projects]
+    const saved = [...db.projects]
       .filter((project) => project.status === 'ready')
       .sort((a, b) => (b.likes?.length ?? 0) - (a.likes?.length ?? 0))
-      .slice(0, 5);
-    if (!plans.length) return SAMPLE_ITEMS;
-    return plans.map((project) => ({
-      src: planSheet(
-        '<path d="M90 90H330V250H90Z"/><path d="M330 90H470V250H330Z"/><path d="M90 250H470"/>',
-        project.name.toUpperCase().slice(0, 20),
-      ),
-      alt: project.name,
-      title: project.name,
-      subtitle: `${project.rooms} rooms · ${project.area.toFixed(1)} m² · ♥ ${project.likes?.length ?? 0}`,
-    }));
+      .slice(0, 2)
+      .map((project) =>
+        projectSheet(project.name, `${project.rooms} rooms · ${project.area.toFixed(1)} m²`),
+      );
+    return [...SHOWCASE_PLANS, ...saved];
   }, [db.projects]);
 
   return (
@@ -70,8 +45,8 @@ export function Showcase() {
             </h2>
           </div>
           <p className="showcase__note">
-            A few plans drawn in the studio. Drag the row, click a sheet, or let it drift — every
-            card is the same drawing the client receives at handover.
+            Four plans drawn in the studio. The row drifts on its own, holds while your cursor is
+            over it, and any sheet unfolds into the full drawing.
           </p>
         </header>
 
@@ -80,23 +55,30 @@ export function Showcase() {
             items={items}
             preset="ribbon"
             intro="none"
-            cardHeight={0.62}
-            gap={18}
+            cardHeight={narrow ? 0.56 : 0.62}
+            gap={narrow ? 12 : 18}
             radius={14}
             fit="landscape"
+            bend={narrow ? 0.12 : 0.34}
+            reach={narrow ? 0.2 : 0.34}
             captions
             captureWheel={false}
-            autoplay
-            interval={3800}
+            focusOnClick={false}
+            selectOnClick
+            draggable={false}
+            drift={26}
             className="showcase__carousel"
-            style={{ height: 440 }}
+            style={{ height: narrow ? 330 : 440 }}
+            onSelect={(_, item) => setViewer(item)}
           />
         </div>
 
         <p className="mono showcase__hint">
-          Drag to explore · click a sheet to focus · all dimensions in millimetres
+          The row drifts on its own · hold it with the cursor or a finger · open any sheet
         </p>
       </div>
+
+      {viewer && <PlanViewer item={viewer} onClose={() => setViewer(null)} />}
     </section>
   );
 }

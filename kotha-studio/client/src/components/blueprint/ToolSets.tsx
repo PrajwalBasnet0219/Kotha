@@ -55,6 +55,20 @@ const DRAFTING: Group[] = [
       { id: 'array', label: 'Array', icon: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', command: 'array 2 2 600 600' },
       { id: 'split', label: 'Split wall', icon: 'M4 12h16M12 8v8', command: 'split 0.5' },
       { id: 'join', label: 'Join walls', icon: 'M3 12h18M7 8l-4 4 4 4', command: 'join' },
+      { id: 'delete', label: 'Delete', icon: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v5M14 11v5', command: 'delete' },
+    ],
+  },
+  {
+    id: 'visibility',
+    label: 'Visibility',
+    actions: [
+      { id: 'v-grid', label: 'Grid', icon: 'M4 4h16v16H4zM4 10h16M4 16h16M10 4v16M16 4v16', layer: 'grid' },
+      { id: 'v-walls', label: 'Walls', icon: 'M3 20h18M4 20L20 4', layer: 'walls' },
+      { id: 'v-openings', label: 'Openings', icon: 'M5 20V5h9v15M14 12h6', layer: 'openings' },
+      { id: 'v-rooms', label: 'Rooms', icon: 'M4 5h16v14H4z', layer: 'rooms' },
+      { id: 'v-furniture', label: 'Furniture', icon: 'M6 10V5h12v5M5 10h14v6H5zM7 16v3M17 16v3', layer: 'furniture' },
+      { id: 'v-dimensions', label: 'Dimensions', icon: 'M4 12h16M4 8v8M20 8v8', layer: 'dimensions' },
+      { id: 'v-clearances', label: 'Clearances', icon: 'M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 8v8M8 12h8', layer: 'clearances' },
     ],
   },
   {
@@ -67,11 +81,14 @@ const DRAFTING: Group[] = [
     ],
   },
   {
-    id: 'inquiry',
-    label: 'Inquiry',
+    id: 'annotate',
+    label: 'Annotate & inquiry',
     actions: [
       { id: 'measure', label: 'Measure', icon: 'M4 12h16M4 8v8M20 8v8M8 12h8', tool: 'measure', large: true },
       { id: 'area', label: 'Room area', icon: 'M4 4h16v16H4zM8 16h8v-8', command: 'area', large: true },
+      { id: 'note', label: 'Note', icon: 'M5 5h14M7 5v9a4 4 0 0 0 4 4h8M15 14l4 4M19 14l-4 4', tool: 'note' },
+      { id: 'sketch', label: 'Sketch', icon: 'M4 18c4-8 6 2 9-5s4 3 7-2', tool: 'sketch' },
+      { id: 'dims', label: 'Dimensions', icon: 'M4 12h16M4 8v8M20 8v8', layer: 'dimensions' },
       { id: 'count', label: 'Count', icon: 'M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z', command: 'count' },
       { id: 'overkill', label: 'Clean up', icon: 'M4 4 20 20M20 4 4 20M12 3v18', command: 'overkill' },
     ],
@@ -140,6 +157,8 @@ type ToolSetsProps = {
   onAuto: () => void;
   onReset: () => void;
   onClose: () => void;
+  /** Clients get a small, non-structural toolset. */
+  clientMode?: boolean;
 };
 
 export function ToolSets({
@@ -155,10 +174,23 @@ export function ToolSets({
   onAuto,
   onReset,
   onClose,
+  clientMode = false,
 }: ToolSetsProps) {
   const [tab, setTab] = useState<'drafting' | 'modeling'>('drafting');
   const [closed, setClosed] = useState<Record<string, boolean>>({});
-  const groups = tab === 'drafting' ? DRAFTING : MODELING;
+  const CLIENT_TOOLS: Tool[] = ['select', 'sketch', 'furniture', 'note', 'measure'];
+  const groups = (tab === 'drafting' ? DRAFTING : MODELING)
+    .map((group) =>
+      clientMode
+        ? {
+            ...group,
+            actions: group.actions.filter(
+              (action) => action.tool && CLIENT_TOOLS.includes(action.tool),
+            ),
+          }
+        : group,
+    )
+    .filter((group) => group.actions.length > 0);
 
   const isActive = (action: Action) => {
     if (action.tool) return tool === action.tool;

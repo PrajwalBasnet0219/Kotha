@@ -9,6 +9,40 @@
   background: var(--paper);
   color: var(--ink);
   overflow: hidden;
+  /* The editor reads like a hand-lettered drawing sheet. */
+  font-family: var(--font-draft);
+  font-size: 14px;
+}
+
+.bp-shell button,
+.bp-shell input,
+.bp-shell select,
+.bp-shell textarea {
+  font-family: var(--font-draft);
+}
+
+.bp-shell .mono,
+.bp-shell kbd,
+.bp-shell code,
+.bp-shell .bp-title {
+  font-family: var(--font-mono);
+}
+
+.bp-shell .bp-title {
+  font-family: var(--font-draft);
+  letter-spacing: 0.01em;
+}
+
+.bp-shell .bp-sub,
+.bp-shell .bp-stage__hint,
+.bp-shell .bp-rail__note,
+.bp-shell .bp-toolstrip__note {
+  font-size: 12px;
+  letter-spacing: 0.05em;
+}
+
+.plan-canvas__svg text {
+  font-family: var(--font-draft);
 }
 
 .bp-shell--missing {
@@ -80,7 +114,7 @@
 
 .bp-sub {
   margin-top: 4px;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.06em;
   color: var(--ink-55);
   text-transform: uppercase;
@@ -257,7 +291,7 @@
 }
 
 .bp-rail__title {
-  font-size: 9.5px;
+  font-size: 11.5px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-38);
@@ -286,7 +320,7 @@
   color: var(--ink-55);
   border-radius: 6px;
   padding: 3px 7px;
-  font-size: 10px;
+  font-size: 12px;
   font-family: var(--font-mono);
   cursor: pointer;
   transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
@@ -312,7 +346,7 @@
 .bp-tools__group {
   margin: 9px 0 3px;
   padding-left: 8px;
-  font-size: 8.5px;
+  font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-38);
@@ -361,7 +395,7 @@
 }
 
 .bp-tool__key {
-  font-size: 9px;
+  font-size: 11px;
   opacity: 0.55;
   border: 1px solid currentColor;
   border-radius: 3px;
@@ -413,7 +447,7 @@
 }
 
 .bp-floor__name .mono {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--ink-38);
   letter-spacing: 0.03em;
 }
@@ -435,7 +469,7 @@
 
 .bp-floor__controls .bp-mini {
   padding: 0 5px;
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.4;
 }
 
@@ -502,13 +536,13 @@
 }
 
 .bp-product__meta {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--ink-38);
 }
 
 .bp-note {
   margin-top: 10px;
-  font-size: 9.5px;
+  font-size: 11.5px;
   line-height: 1.6;
   color: var(--ink-38);
 }
@@ -518,7 +552,7 @@
 .bp-stage {
   position: relative;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
   background: var(--paper-2);
@@ -533,7 +567,7 @@
   padding: 7px 14px;
   border-bottom: 1px solid var(--hair);
   background: var(--paper);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.03em;
   color: var(--ink-55);
 }
@@ -544,7 +578,7 @@
   border-radius: 999px;
   background: var(--ink);
   color: var(--paper);
-  font-size: 9.5px;
+  font-size: 11.5px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -593,7 +627,7 @@
 }
 
 .bp-help__panel > p {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink-38);
@@ -621,7 +655,7 @@
   border: 1px solid var(--hair);
   border-radius: 3px;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 11px;
   text-align: center;
   color: var(--ink);
 }
@@ -642,7 +676,7 @@
 }
 
 .plan-empty__eyebrow {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-38);
@@ -709,7 +743,7 @@
   gap: 14px;
   flex-wrap: wrap;
   pointer-events: none;
-  font-size: 9.5px;
+  font-size: 11.5px;
   letter-spacing: 0.04em;
   color: var(--ink-55);
   background: color-mix(in srgb, var(--paper) 82%, transparent);
@@ -738,7 +772,7 @@
   border-radius: 6px;
   background: color-mix(in srgb, #a12b20 8%, var(--paper));
   color: #8f241a;
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.45;
   text-align: center;
   pointer-events: none;
@@ -768,7 +802,7 @@
 }
 
 .plan-tool--wide {
-  font-size: 9.5px;
+  font-size: 11.5px;
   padding: 0 8px;
 }
 
@@ -795,7 +829,7 @@
   left: 12px;
   bottom: 12px;
   right: 12px;
-  font-size: 9.5px;
+  font-size: 11.5px;
   letter-spacing: 0.03em;
   color: var(--ink-55);
   background: color-mix(in srgb, var(--paper) 84%, transparent);
@@ -818,7 +852,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--paper) 88%, transparent);
   color: var(--ink-55);
-  font-size: 9.5px;
+  font-size: 11.5px;
   cursor: pointer;
   backdrop-filter: blur(4px);
 }
@@ -846,7 +880,7 @@
   border: 0;
   background: transparent;
   color: var(--ink-55);
-  font-size: 10px;
+  font-size: 12px;
   padding: 4px 8px;
   border-radius: 999px;
   cursor: pointer;
@@ -900,14 +934,14 @@
 }
 
 .bp-summary__head .mono {
-  font-size: 9.5px;
+  font-size: 11.5px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-38);
 }
 
 .bp-summary__badge {
-  font-size: 8.5px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-55);
@@ -950,7 +984,7 @@
 
 .bp-summary__total {
   margin-top: 10px;
-  font-size: 9.5px;
+  font-size: 11.5px;
   letter-spacing: 0.04em;
   color: var(--ink-38);
 }
@@ -971,7 +1005,7 @@
 }
 
 .bp-inspector__head > .mono {
-  font-size: 9.5px;
+  font-size: 11.5px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-38);
@@ -988,7 +1022,7 @@
 }
 
 .bp-field > .mono {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--ink-38);
@@ -1030,7 +1064,7 @@
 }
 
 .bp-form__label {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--ink-38);
@@ -1045,7 +1079,7 @@
 }
 
 .bp-colour > span {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--ink-38);
@@ -1108,7 +1142,7 @@
 }
 
 .bp-form__sub {
-  font-size: 9.5px;
+  font-size: 11.5px;
   letter-spacing: 0.04em;
   color: var(--ink-38);
 }
@@ -1219,7 +1253,7 @@
 
   .bp-btn {
     padding: 7px 9px;
-    font-size: 10px;
+    font-size: 12px;
   }
 }
 
@@ -1336,7 +1370,7 @@
 }
 
 .bp-modal__eyebrow {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-38);
@@ -1352,7 +1386,7 @@
 
 .bp-modal__floor {
   margin-top: 4px;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.04em;
   color: var(--ink-55);
 }
@@ -1364,7 +1398,7 @@
   color: var(--ink-55);
   border-radius: 999px;
   padding: 6px 12px;
-  font-size: 10px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -1426,7 +1460,7 @@
   background: transparent;
   color: var(--ink-38);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   cursor: pointer;
@@ -1497,7 +1531,7 @@
 
 .bp-tsgroup__head .mono {
   margin-left: auto;
-  font-size: 8px;
+  font-size: 10.5px;
   letter-spacing: 0.1em;
   color: var(--ink-38);
 }
@@ -1543,7 +1577,7 @@
 }
 
 .bp-tstool span {
-  font-size: 8.5px;
+  font-size: 11px;
   line-height: 1.15;
   text-align: center;
   letter-spacing: 0.01em;
@@ -1560,7 +1594,7 @@
 }
 
 .bp-tstool--large span {
-  font-size: 9.5px;
+  font-size: 11.5px;
 }
 
 .bp-tstool:hover {
@@ -1591,7 +1625,7 @@
 }
 
 .bp-toolsets__foot .mono {
-  font-size: 8px;
+  font-size: 10.5px;
   letter-spacing: 0.08em;
   color: var(--ink-38);
   text-transform: uppercase;
@@ -1630,7 +1664,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-38);
@@ -1644,7 +1678,7 @@
   background: var(--paper-2);
   color: var(--ink);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .bp-colour__picker-grid {
@@ -1675,7 +1709,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 8.5px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   color: var(--ink-38);
 }
@@ -1687,7 +1721,7 @@
   border-radius: 5px;
   background: transparent;
   color: var(--ink-55);
-  font-size: 8px;
+  font-size: 10.5px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   cursor: pointer;
@@ -1749,7 +1783,7 @@
   background: transparent;
   color: var(--ink);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: 0.02em;
 }
 
@@ -1762,7 +1796,7 @@
   border: 1px solid var(--hair);
   border-radius: 4px;
   color: var(--ink-38);
-  font-size: 8px;
+  font-size: 10.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -1805,12 +1839,12 @@
 
 .bp-cmd__usage {
   min-width: 150px;
-  font-size: 9.5px;
+  font-size: 11.5px;
 }
 
 .bp-cmd__desc {
   color: var(--ink-38);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 @keyframes bp-cmd-in {
@@ -1842,7 +1876,7 @@
 
 .bp-modify__grid .bp-btn {
   padding: 5px 2px;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0;
   text-align: center;
   white-space: nowrap;
@@ -1858,7 +1892,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink-38);
@@ -1884,7 +1918,7 @@
   padding: 4px 6px;
   border: 1px solid var(--hair);
   border-radius: 5px;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1920,7 +1954,7 @@
   margin: 6px 0 0;
   padding: 4px 6px;
   border-top: 1px solid var(--hair);
-  font-size: 8px;
+  font-size: 10.5px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink-38);
@@ -1941,5 +1975,668 @@
   }
   .bp-top__actions {
     gap: 6px;
+  }
+}
+
+/* ---------------------------------------------------- persistent tool strip */
+/* Every drawing tool stays on the sheet, CAD-style, so nothing hides behind
+   the Tool sets dialog. The dialog remains for modify, blocks and visibility. */
+
+.bp-toolstrip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--hair);
+  background: var(--paper);
+}
+
+.bp-toolstrip__scroll {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.bp-toolstrip__scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.bp-toolstrip__btn {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 52px;
+  padding: 5px 7px 4px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-55);
+  cursor: pointer;
+  transition:
+    color 0.2s var(--ease),
+    background 0.2s var(--ease),
+    border-color 0.2s var(--ease),
+    transform 0.2s var(--ease);
+}
+
+.bp-toolstrip__btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.bp-toolstrip__btn span {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.bp-toolstrip__btn:hover {
+  color: var(--ink);
+  background: var(--paper-2);
+  border-color: var(--hair);
+}
+
+.bp-toolstrip__btn.is-active {
+  color: var(--paper);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.bp-toolstrip__btn:active {
+  transform: translateY(1px);
+}
+
+.bp-toolstrip__sep {
+  flex: none;
+  width: 1px;
+  margin: 5px 5px;
+  background: var(--hair);
+}
+
+.bp-toolstrip__btn--more {
+  border-style: dashed;
+  border-color: var(--hair);
+}
+
+.bp-toolstrip__note {
+  flex: none;
+  margin-left: auto;
+  padding-left: 10px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-38);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------- furniture launcher */
+
+.bp-rail__count {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--ink-38);
+}
+
+.bp-furn-launch {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 9px;
+  border: 1px solid var(--hair);
+  border-radius: 9px;
+  background: var(--paper-2);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s var(--ease),
+    background 0.2s var(--ease),
+    transform 0.2s var(--ease);
+}
+
+.bp-furn-launch:hover {
+  border-color: var(--ink-38);
+  background: var(--paper);
+  transform: translateY(-1px);
+}
+
+.bp-furn-launch.is-active {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.bp-furn-launch__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--hair);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.bp-furn-launch__icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.bp-furn-launch__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bp-furn-launch__text strong {
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bp-furn-launch__text small {
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--ink-38);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bp-furn-launch__arrow {
+  margin-left: auto;
+  color: var(--ink-38);
+  font-size: 13px;
+}
+
+/* ------------------------------------------------------- furniture picker */
+
+.bp-furn {
+  position: absolute;
+  left: 14px;
+  bottom: 54px;
+  z-index: 46;
+  display: flex;
+  flex-direction: column;
+  width: min(392px, calc(100% - 28px));
+  max-height: min(60vh, 472px);
+  border: 1px solid var(--ink-38);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: 0 26px 60px -28px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  animation: bp-furn-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes bp-furn-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.bp-furn__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px 8px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.bp-furn__eyebrow {
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-38);
+}
+
+.bp-furn__title {
+  margin-top: 2px;
+  font-family: var(--font-serif);
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.bp-furn__close {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--hair);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-55);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.2s var(--ease), transform 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+
+.bp-furn__close:hover {
+  color: var(--ink);
+  border-color: var(--ink-38);
+  transform: rotate(90deg);
+}
+
+.bp-furn__filters {
+  padding: 9px 14px 0;
+}
+
+.bp-furn__search {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--hair);
+  border-radius: 6px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font-size: 11px;
+}
+
+.bp-furn__search:focus {
+  outline: none;
+  border-color: var(--ink-38);
+  background: var(--paper);
+}
+
+.bp-furn__chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  margin-top: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.bp-furn__chips::-webkit-scrollbar {
+  display: none;
+}
+
+.bp-furn__chip {
+  flex: none;
+  padding: 3px 8px;
+  border: 1px solid var(--hair);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-55);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.2s var(--ease), border-color 0.2s var(--ease), background 0.2s var(--ease);
+}
+
+.bp-furn__chip:hover {
+  color: var(--ink);
+  border-color: var(--ink-38);
+}
+
+.bp-furn__chip.is-active {
+  color: var(--paper);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.bp-furn__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-height: 0;
+  padding: 10px 14px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.bp-furn__card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s var(--ease),
+    transform 0.2s var(--ease),
+    box-shadow 0.2s var(--ease);
+}
+
+.bp-furn__card:hover {
+  border-color: var(--ink-38);
+  transform: translateY(-1px);
+}
+
+.bp-furn__card.is-active {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.bp-furn__preview {
+  position: relative;
+  display: block;
+  margin-bottom: 4px;
+  border: 1px solid var(--hair);
+  border-radius: 5px;
+  background: var(--paper-2);
+}
+
+.bp-furn__sketch {
+  display: block;
+  width: 100%;
+  height: 58px;
+  stroke: var(--ink);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bp-furn__check {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.bp-furn__name {
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.bp-furn__meta {
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  color: var(--ink-38);
+}
+
+.bp-furn__empty {
+  grid-column: 1 / -1;
+  padding: 18px 6px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--ink-38);
+}
+
+.bp-furn__foot {
+  padding: 8px 14px;
+  border-top: 1px solid var(--hair);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-38);
+}
+
+@media (max-width: 1180px) {
+  .bp-toolstrip__note {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .bp-toolstrip {
+    padding: 3px 6px;
+  }
+
+  .bp-toolstrip__btn {
+    min-width: 46px;
+    padding: 4px 5px;
+  }
+
+  .bp-toolstrip__btn span {
+    font-size: 10px;
+  }
+
+  .bp-furn {
+    left: 8px;
+    right: 8px;
+    bottom: 58px;
+    width: auto;
+    max-height: 52vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-furn,
+  .bp-furn__card,
+  .bp-furn-launch {
+    animation: none;
+    transition: none;
+  }
+}
+/* The rail's Tool sets launcher had no styling; make it read as the door to
+   every advanced tool instead of a bare browser button. */
+.bp-rail__tool-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--ink);
+  border-radius: 9px;
+  background: var(--ink);
+  color: var(--paper);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.2s var(--ease),
+    border-color 0.2s var(--ease),
+    transform 0.2s var(--ease);
+}
+
+.bp-rail__tool-btn:hover {
+  background: color-mix(in srgb, var(--ink) 86%, var(--paper));
+  transform: translateY(-1px);
+}
+
+.bp-rail__tool-btn.is-active {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.bp-rail__tool-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.bp-rail__tool-btn > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bp-rail__tool-btn strong {
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.bp-rail__tool-btn small {
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  opacity: 0.62;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- co-op */
+.bp-presence {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 1px solid var(--hair);
+  border-radius: 999px;
+  background: var(--paper);
+}
+
+.bp-presence__dot {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 2px solid var(--paper);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1;
+  flex: 0 0 auto;
+}
+
+.bp-presence__label {
+  margin-left: 4px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-55);
+  white-space: nowrap;
+}
+
+.bp-share {
+  width: min(560px, calc(100vw - 32px));
+}
+
+.bp-share__switch {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.bp-share__switch input {
+  margin-top: 3px;
+  accent-color: var(--ink);
+}
+
+.bp-share__switch strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.bp-share__switch small {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink-55);
+  letter-spacing: 0.02em;
+}
+
+.bp-share__status {
+  margin: 12px 0 6px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-55);
+}
+
+.bp-share__status.is-live {
+  color: #2f6b3a;
+}
+
+.bp-share__status.is-error {
+  color: #a33a2a;
+}
+
+.bp-share__row {
+  display: flex;
+  gap: 8px;
+}
+
+.bp-share__row input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--hair);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 7px;
+  padding: 9px 10px;
+  font-size: 12px;
+}
+
+.bp-share__invite {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.bp-share__invite .bp-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.bp-share__people {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hair);
+}
+
+.bp-share__people li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.bp-share__people li .mono {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--ink-38);
+  text-transform: uppercase;
+}
+
+@media (max-width: 640px) {
+  .bp-presence__label {
+    display: none;
+  }
+  .bp-share__invite {
+    flex-direction: column;
+    align-items: stretch;
   }
 }

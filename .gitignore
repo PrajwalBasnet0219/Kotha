@@ -46,3 +46,7 @@ Kotha_Studio_Project_Proposal (copy 1).docx
 
 # local profile reference screenshots (not shipped)
 kotha-studio/Profile *.png
+
+# working notes / archives (kept locally)
+*.zip
+Background music.mp3

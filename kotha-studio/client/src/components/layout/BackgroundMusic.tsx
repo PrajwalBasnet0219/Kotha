@@ -1,0 +1,206 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+
+const MUSIC_ROUTES = /^\/(market|designers(\/[^/]+)?)?$/;
+const MUTE_KEY = 'kotha:music-muted';
+const VOLUME_KEY = 'kotha:music-volume';
+const TARGET_VOLUME = 0.26;
+const FADE_MS = 2200;
+
+function readNumber(key: string, fallback: number): number {
+  try {
+    const value = Number(window.localStorage.getItem(key));
+    return Number.isFinite(value) && value >= 0 && value <= 1 ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function readMuted(): boolean {
+  try {
+    return window.localStorage.getItem(MUTE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Background music for the public pages only (landing, market and designer
+ * profiles). The track fades in after the first gesture allowed by the browser
+ * and fades out the moment the visitor opens the studio, admin or auth pages.
+ * The little speaker control stays out of the way in the bottom-left corner.
+ */
+export function BackgroundMusic() {
+  const location = useLocation();
+  const enabled = MUSIC_ROUTES.test(location.pathname);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const fadeRef = useRef<number | null>(null);
+  const targetRef = useRef(0);
+  const [muted, setMuted] = useState(readMuted);
+  const [level, setLevel] = useState(() => readNumber(VOLUME_KEY, 0.72));
+  const [playing, setPlaying] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  const stopFade = () => {
+    if (fadeRef.current !== null) {
+      cancelAnimationFrame(fadeRef.current);
+      fadeRef.current = null;
+    }
+  };
+
+  const fadeTo = useCallback((audio: HTMLAudioElement, target: number, done?: () => void) => {
+    stopFade();
+    const from = audio.volume;
+    const start = performance.now();
+    targetRef.current = target;
+    const step = (now: number) => {
+      // A newer fade replaced this one.
+      if (targetRef.current !== target) return;
+      const t = Math.min(1, (now - start) / FADE_MS);
+      audio.volume = Math.max(0, Math.min(1, from + (target - from) * t));
+      if (t < 1) {
+        fadeRef.current = requestAnimationFrame(step);
+      } else {
+        fadeRef.current = null;
+        done?.();
+      }
+    };
+    fadeRef.current = requestAnimationFrame(step);
+  }, []);
+
+  const start = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio || !enabled || muted) return;
+    audio.volume = 0;
+    const attempt = audio.play();
+    if (!attempt) {
+      setPlaying(true);
+      fadeTo(audio, TARGET_VOLUME * level);
+      return;
+    }
+    attempt
+      .then(() => {
+        setPlaying(true);
+        fadeTo(audio, TARGET_VOLUME * level);
+      })
+      .catch(() => setPlaying(false));
+  }, [enabled, muted, level, fadeTo]);
+
+  const stop = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.paused) {
+      setPlaying(false);
+      return;
+    }
+    fadeTo(audio, 0, () => {
+      audio.pause();
+      setPlaying(false);
+    });
+  }, [fadeTo]);
+
+  // One audio element for the whole session, so moving between public pages
+  // does not restart the track.
+  useEffect(() => {
+    const audio = new Audio('/kotha-theme.mp3');
+    audio.loop = true;
+    audio.preload = 'auto';
+    audio.volume = 0;
+    audioRef.current = audio;
+    return () => {
+      stopFade();
+      audio.pause();
+      audio.src = '';
+      audioRef.current = null;
+    };
+  }, []);
+
+  // React to route changes and to the mute switch.
+  useEffect(() => {
+    if (enabled && !muted) start();
+    else stop();
+  }, [enabled, muted, start, stop]);
+
+  // Browsers block autoplay until the visitor touches the page. Listen once
+  // for the first gesture and try again.
+  useEffect(() => {
+    if (!enabled || muted) return;
+    const audio = audioRef.current;
+    if (!audio || !audio.paused) return;
+    const retry = () => {
+      if (audio.paused) start();
+    };
+    window.addEventListener('pointerdown', retry, { once: true });
+    window.addEventListener('keydown', retry, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', retry);
+      window.removeEventListener('keydown', retry);
+    };
+  }, [enabled, muted, start]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
+      window.localStorage.setItem(VOLUME_KEY, String(level));
+    } catch {
+      /* private mode: the session still works */
+    }
+  }, [muted, level]);
+
+  if (!enabled) return null;
+
+  return (
+    <div className={`sound ${open ? 'is-open' : ''}`} data-playing={playing}>
+      <button
+        type="button"
+        className="sound__button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        aria-label={muted ? 'Background music is muted' : 'Background music controls'}
+        title={muted ? 'Music muted' : 'Background music'}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+          {muted ? (
+            <path d="m16 9 5 6m0-6-5 6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          ) : (
+            <>
+              <path d="M15.5 9.2a4 4 0 0 1 0 5.6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              <path d="M18 7a7.2 7.2 0 0 1 0 10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </>
+          )}
+        </svg>
+      </button>
+
+      <div className="sound__panel" role="group" aria-label="Music settings">
+        <p className="sound__label mono">
+          <span>Room tone</span>
+          <span>{muted ? 'Muted' : playing ? 'Playing' : 'Waiting for a tap'}</span>
+        </p>
+        <label className="sound__range">
+          <span className="mono">Volume</span>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value={Math.round(level * 100)}
+            onChange={(event) => {
+              const next = Number(event.target.value) / 100;
+              setLevel(next);
+              if (!muted && audioRef.current && !audioRef.current.paused) {
+                fadeTo(audioRef.current, TARGET_VOLUME * next);
+              }
+            }}
+          />
+        </label>
+        <button
+          type="button"
+          className="sound__toggle mono"
+          onClick={() => setMuted((value) => !value)}
+        >
+          {muted ? 'Turn music on' : 'Mute music'}
+        </button>
+      </div>
+    </div>
+  );
+}

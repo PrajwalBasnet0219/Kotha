@@ -7,6 +7,8 @@ import { ScrollTrigger } from './lib/motion';
 import { initTheme } from './lib/theme';
 import './styles/base.css';
 import './styles/intro.css';
+import './styles/loading.css';
+import './styles/music.css';
 import './styles/hero.css';
 import './styles/landing.css';
 import './styles/blueprint-type.css';

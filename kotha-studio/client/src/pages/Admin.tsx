@@ -29,6 +29,8 @@ export function Admin() {
   const [productOpen, setProductOpen] = useState(false);
   const [editing, setEditing] = useState<(typeof db.products)[number] | null>(null);
   const [newCategory, setNewCategory] = useState('');
+  const [categoryNote, setCategoryNote] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
+  const [peopleQuery, setPeopleQuery] = useState('');
 
   if (!user || user.role !== 'admin') return null;
 
@@ -48,10 +50,10 @@ export function Admin() {
     const drafts = db.products.filter((p) => p.state === 'draft').length;
     const archived = db.products.filter((p) => p.state === 'archived').length;
     return {
-      users: db.users.length,
-      clients: db.users.filter((entry) => entry.role === 'client').length,
-      designers: db.users.filter((entry) => entry.role === 'designer').length,
-      admins: db.users.filter((entry) => entry.role === 'admin').length,
+      users: db.users.filter((entry) => !entry.deletedAt).length,
+      clients: db.users.filter((entry) => entry.role === 'client' && !entry.deletedAt).length,
+      designers: db.users.filter((entry) => entry.role === 'designer' && !entry.deletedAt).length,
+      admins: db.users.filter((entry) => entry.role === 'admin' && !entry.deletedAt).length,
       products: db.products.length,
       published,
       drafts,
@@ -110,12 +112,23 @@ export function Admin() {
 
   const addCategory = () => {
     const name = newCategory.trim();
-    if (!name) return;
-    if (db.categories.some((entry) => entry.name.toLowerCase() === name.toLowerCase())) return;
+    if (!name) {
+      setCategoryNote({ tone: 'error', text: 'Type a category name first.' });
+      return;
+    }
+    if (db.categories.some((entry) => entry.name.toLowerCase() === name.toLowerCase())) {
+      setCategoryNote({ tone: 'error', text: `“${name}” is already in the list.` });
+      return;
+    }
     mutate((current) =>
-      withActivity({ ...current, categories: [...current.categories, { id: uid('cat'), name }] }, actor, `added category “${name}”`),
+      withActivity(
+        { ...current, categories: [...current.categories, { id: uid('cat'), name }] },
+        actor,
+        `added category “${name}”`,
+      ),
     );
     setNewCategory('');
+    setCategoryNote({ tone: 'ok', text: `“${name}” added. It is available in the furniture catalogue.` });
   };
 
   const removeCategory = (id: string) => {
@@ -168,13 +181,25 @@ export function Admin() {
     );
   };
 
-  const removeUser = (id: string) => {
+  const closeUser = (id: string) => {
     const person = db.users.find((entry) => entry.id === id);
     if (!person || person.id === user.id) return;
-    if (!window.confirm(`Remove ${person.name}?`)) return;
-    mutate((current) =>
-      withActivity({ ...current, users: current.users.filter((entry) => entry.id !== id) }, actor, `removed ${person.name}`),
-    );
+    if (!window.confirm(`Close ${person.name}'s account? Their email will be reserved.`)) return;
+    mutate((current) => {
+      const tombstone = { email: person.email.toLowerCase(), deletedAt: new Date().toISOString() };
+      const deletedAccounts = [...(current.deletedAccounts ?? []).filter((e) => e.email !== tombstone.email), tombstone];
+      return withActivity(
+        {
+          ...current,
+          users: current.users.map((entry) =>
+            entry.id === id ? { ...entry, deletedAt: tombstone.deletedAt } : entry,
+          ),
+          deletedAccounts,
+        },
+        actor,
+        `closed ${person.name}'s account`,
+      );
+    });
   };
 
   return (
@@ -474,15 +499,34 @@ export function Admin() {
 
         {tab === 'categories' ? (
           <div className="admin-categories">
-            <div className="admin-toolbar">
+            <form
+              className="admin-toolbar"
+              onSubmit={(event) => {
+                event.preventDefault();
+                addCategory();
+              }}
+            >
               <label className="field field--inline">
                 <span className="mono">New category</span>
-                <input value={newCategory} onChange={(event) => setNewCategory(event.target.value)} placeholder="Textile" />
+                <input
+                  value={newCategory}
+                  onChange={(event) => {
+                    setNewCategory(event.target.value);
+                    if (categoryNote) setCategoryNote(null);
+                  }}
+                  placeholder="e.g. Outdoor"
+                  aria-label="New category name"
+                />
               </label>
-              <button type="button" className="btn btn--solid btn--sm" onClick={addCategory}>
-                Add
+              <button type="submit" className="btn btn--solid btn--sm">
+                Add category
               </button>
-            </div>
+              {categoryNote ? (
+                <p className={`admin-note admin-note--${categoryNote.tone} mono`} role="status">
+                  {categoryNote.text}
+                </p>
+              ) : null}
+            </form>
 
             <ul className="category-list">
               {db.categories.map((category) => {
@@ -621,7 +665,22 @@ export function Admin() {
         ) : null}
 
         {tab === 'people' ? (
-          <div className="admin-table-wrap">
+          <div>
+            <div className="admin-toolbar">
+              <label className="field field--inline">
+                <span className="mono">Search people</span>
+                <input
+                  value={peopleQuery}
+                  onChange={(event) => setPeopleQuery(event.target.value)}
+                  placeholder="Name, email, role…"
+                />
+              </label>
+              <span className="mono admin-toolbar__count">
+                {db.users.filter((e) => !e.deletedAt).length} active
+                {(db.deletedAccounts ?? []).length ? ` · ${(db.deletedAccounts ?? []).length} closed` : ''}
+              </span>
+            </div>
+            <div className="admin-table-wrap">
             <table className="admin-table">
               <thead>
                 <tr>
@@ -634,7 +693,18 @@ export function Admin() {
                 </tr>
               </thead>
               <tbody>
-                {db.users.map((person) => (
+                {db.users
+                  .filter((person) => !person.deletedAt)
+                  .filter((person) => {
+                    const q = peopleQuery.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      person.name.toLowerCase().includes(q) ||
+                      person.email.toLowerCase().includes(q) ||
+                      person.role.includes(q)
+                    );
+                  })
+                  .map((person) => (
                   <tr key={person.id}>
                     <td>
                       <div className="person-cell">
@@ -650,7 +720,7 @@ export function Admin() {
                         </span>
                       </div>
                     </td>
-                    <td className="mono">{person.email}</td>
+                    <td className="mono admin-table__email" title={person.email}>{person.email}</td>
                     <td>
                       <select
                         value={person.role}
@@ -674,16 +744,40 @@ export function Admin() {
                       <button
                         type="button"
                         className="link-btn"
-                        onClick={() => removeUser(person.id)}
+                        onClick={() => closeUser(person.id)}
                         disabled={person.id === user.id}
                       >
-                        Remove
+                        Close account
                       </button>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            </div>
+            {(db.deletedAccounts ?? []).length > 0 ? (
+              <div className="admin-deleted">
+                <p className="mono admin-deleted__title">Closed accounts · email reserved</p>
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Email</th>
+                      <th>Closed</th>
+                      <th>Note</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(db.deletedAccounts ?? []).map((entry) => (
+                      <tr key={entry.email}>
+                        <td className="mono admin-table__email">{entry.email}</td>
+                        <td className="mono">{formatDate(entry.deletedAt)}</td>
+                        <td className="mono">Cannot re-register with this email</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>

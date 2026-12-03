@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../auth/AuthProvider';
 import { useDb } from '../lib/store';
+import { roomFor, rememberRoom, useCollab } from '../lib/collab';
+import { sound } from '../lib/sound';
 import { useBlueprint } from '../blueprint/useBlueprint';
 import { PlanCanvas, type Selection } from '../components/blueprint/PlanCanvas';
 import { Scene3D } from '../components/blueprint/Scene3D';
@@ -45,6 +48,7 @@ import {
 import { COMMANDS, parseCommand, type ParsedCommand } from '../blueprint/commands';
 import { CommandLine } from '../components/blueprint/CommandLine';
 import { ToolSets } from '../components/blueprint/ToolSets';
+import { FurniturePicker } from '../components/blueprint/FurniturePicker';
 import { pushNotice } from '../lib/store';
 import type { Floor, FurnitureItem, Note, Opening, Pt, Room, Tool, Wall } from '../blueprint/types';
 import '../styles/blueprint.css';
@@ -59,6 +63,7 @@ const TOOLS: Array<{ id: Tool; label: string; key: string; group: string; icon: 
   { id: 'furniture', label: 'Furniture', key: 'F', group: 'Place', icon: 'M6 10V5h12v5M5 10h14v6H5zM7 16v3M17 16v3' },
   { id: 'dimension', label: 'Dimension', key: 'M', group: 'Annotate', icon: 'M4 12h16M4 8v8M20 8v8' },
   { id: 'note', label: 'Note', key: 'A', group: 'Annotate', icon: 'M5 5h14M7 5v9a4 4 0 0 0 4 4h8M15 14l4 4M19 14l-4 4' },
+  { id: 'sketch', label: 'Sketch', key: 'K', group: 'Annotate', icon: 'M4 18c4-8 6 2 9-5s4 3 7-2' },
   { id: 'measure', label: 'Measure', key: 'G', group: 'Annotate', icon: 'M4 12h16M4 8v8M20 8v8M8 12h8' },
 ];
 
@@ -77,7 +82,26 @@ const LAYERS = [
 export function Blueprint() {
   const { projectId } = useParams<{ projectId: string }>();
   const db = useDb();
+  const { user } = useAuth();
+  const [searchParams] = useSearchParams();
   const project = db.projects.find((entry) => entry.id === projectId) ?? null;
+  const projectKey = projectId ?? 'unknown';
+  const sharedRoom = searchParams.get('room') ?? '';
+  const room = useMemo(() => sharedRoom || roomFor(projectKey), [sharedRoom, projectKey]);
+  const [collabEnabled, setCollabEnabled] = useState(Boolean(sharedRoom));
+  const isClient = user?.role === 'client';
+  const clientTools: Tool[] = ['select', 'sketch', 'furniture', 'note', 'measure'];
+  const visibleTools = TOOLS.filter((entry) => !isClient || clientTools.includes(entry.id));
+  const [shareOpen, setShareOpen] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteNote, setInviteNote] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!sharedRoom) return;
+    rememberRoom(projectKey, sharedRoom);
+    setCollabEnabled(true);
+  }, [sharedRoom, projectKey]);
 
   const {
     doc,
@@ -97,7 +121,16 @@ export function Blueprint() {
     moveFloor,
     clearFloor,
     resetAll,
-  } = useBlueprint(projectId ?? 'unknown', project?.name ?? 'Untitled plan');
+    applyRemote,
+  } = useBlueprint(projectKey, project?.name ?? 'Untitled plan');
+
+  const collab = useCollab({
+    room: collabEnabled ? room : null,
+    user: user ? { id: user.id, name: user.name } : null,
+    doc,
+    enabled: collabEnabled,
+    onRemote: applyRemote,
+  });
 
   const [tool, setTool] = useState<Tool>('select');
   const [selected, setSelected] = useState<Selection>(null);
@@ -109,6 +142,22 @@ export function Blueprint() {
 
   const orbit = (delta: number) =>
     setOrbitCommand((current) => ({ id: (current?.id ?? 0) + 1, delta }));
+
+  /** One entry point for every tool trigger: strip, wheel, keyboard and dock. */
+  const chooseTool = (next: Tool) => {
+    if (isClient && !clientTools.includes(next)) {
+      pushNotice('Client view: sketch, notes, furniture and measure only. Structural tools belong to the designer.', 'info');
+      return;
+    }
+    if (next === 'dimension') {
+      setLayers((current) => ({ ...current, dimensions: !current.dimensions }));
+      sound.select();
+      return;
+    }
+    setTool(next);
+    sound.select();
+    if (next !== 'furniture') setToolWheelOpen(false);
+  };
   const [stackFloors, setStackFloors] = useState(true);
   const [layers, setLayers] = useState({
     grid: true,
@@ -126,7 +175,6 @@ export function Blueprint() {
   const [commandOpen, setCommandOpen] = useState(false);
   const railRef = useRef<HTMLElement | null>(null);
   const [summaryOpen, setSummaryOpen] = useState(false);
-  const [productQuery, setProductQuery] = useState('');
   const [activeProductId, setActiveProductId] = useState<string | null>(null);
   const [fitSignal, setFitSignal] = useState(0);
   const [pendingBlock, setPendingBlock] = useState<Block | null>(null);
@@ -189,29 +237,18 @@ export function Blueprint() {
         setTool('select');
         return;
       }
+      // In the 3D room W/S/A/D/Q/E drive the free-roam camera instead of tools.
+      if (viewMode === '3d' && ['w', 'a', 's', 'd', 'q', 'e'].includes(key)) return;
       const match = TOOLS.find((entry) => entry.key.toLowerCase() === key);
-      if (match) {
-        if (match.id === 'dimension') {
-          setLayers((current) => ({ ...current, dimensions: !current.dimensions }));
-        } else {
-          setTool(match.id);
-        }
-      }
+      if (match && (!isClient || clientTools.includes(match.id))) chooseTool(match.id);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
 
   const products = useMemo(
-    () =>
-      db.products.filter(
-        (product) =>
-          product.state === 'published' &&
-          (!productQuery.trim() ||
-            product.name.toLowerCase().includes(productQuery.toLowerCase()) ||
-            product.category.toLowerCase().includes(productQuery.toLowerCase())),
-      ),
-    [db.products, productQuery],
+    () => db.products.filter((product) => product.state === 'published'),
+    [db.products],
   );
   const activeProduct = products.find((product) => product.id === activeProductId) ?? null;
 
@@ -780,6 +817,37 @@ export function Blueprint() {
             ) : null}
           </div>
 
+          {collabEnabled ? (
+            <div className="bp-presence" aria-label="People in this room">
+              <span
+                className="bp-presence__dot"
+                style={{ background: collab.selfColor }}
+                title={`${user?.name ?? 'You'} (you)`}
+              />
+              {collab.peers.map((peer) => (
+                <span
+                  key={peer.id}
+                  className="bp-presence__dot"
+                  style={{ background: peer.color }}
+                  title={peer.name}
+                >
+                  {peer.name.slice(0, 1).toUpperCase()}
+                </span>
+              ))}
+              <span className="mono bp-presence__label">
+                {collab.status === 'live'
+                  ? `${collab.peers.length + 1} in room`
+                  : collab.status === 'connecting'
+                    ? 'Connecting'
+                    : 'Offline'}
+              </span>
+            </div>
+          ) : null}
+
+          <button type="button" className="bp-btn mono" onClick={() => setShareOpen(true)}>
+            Share{collabEnabled && collab.status === 'live' ? ' · live' : ''}
+          </button>
+
           <div className="bp-menu">
             <button type="button" className="bp-btn mono" onClick={() => setExportOpen((v) => !v)}>
               Export
@@ -885,42 +953,97 @@ export function Blueprint() {
             </ul>
           </div>
 
-          <div className="bp-rail__block bp-rail__block--grow">
-            <p className="mono bp-rail__title">Reference catalogue</p>
-            <input
-              className="bp-search"
-              type="search"
-              placeholder="Sofa, table, plant…"
-              value={productQuery}
-              onChange={(event) => setProductQuery(event.target.value)}
-            />
-            <ul className="bp-catalogue">
-              {products.map((product) => (
-                <li key={product.id}>
-                  <button
-                    type="button"
-                    className={`bp-product ${activeProductId === product.id ? 'is-active' : ''}`}
-                    onClick={() => {
-                      setActiveProductId(product.id);
-                      setTool('furniture');
-                      notify(`${product.name} selected — click inside a room to place it.`, 'info');
-                    }}
-                  >
-                    <span className="bp-product__name">{product.name}</span>
-                    <span className="mono bp-product__meta">
-                      {product.w} × {product.d} × {product.h} mm
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+          <div className="bp-rail__block">
+            <div className="bp-rail__head">
+              <p className="mono bp-rail__title">Furniture</p>
+              <span className="mono bp-rail__count">{products.length}</span>
+            </div>
+            <button
+              type="button"
+              className={`bp-furn-launch ${tool === 'furniture' ? 'is-active' : ''}`}
+              onClick={() => {
+                setTool('furniture');
+                setToolWheelOpen(false);
+              }}
+            >
+              <span className="bp-furn-launch__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3">
+                  <path d="M4 19V7h16v12M4 12h16M9 7v5M15 7v5" />
+                </svg>
+              </span>
+              <span className="bp-furn-launch__text">
+                <strong>{activeProduct ? activeProduct.name : 'Browse catalogue'}</strong>
+                <small className="mono">
+                  {activeProduct
+                    ? `${activeProduct.w} × ${activeProduct.d} mm · click the sheet`
+                    : `${products.length} pieces · plan footprints`}
+                </small>
+              </span>
+              <span className="bp-furn-launch__arrow" aria-hidden="true">→</span>
+            </button>
             <p className="bp-note mono">Reference only. The studio sells the plan, not the furniture.</p>
           </div>
         </aside>
 
         <main className="bp-stage">
+          <div className="bp-toolstrip" role="toolbar" aria-label="Drawing tools">
+            <div className="bp-toolstrip__scroll">
+              {visibleTools.map((entry) => {
+                const active = entry.id === 'dimension' ? layers.dimensions : tool === entry.id;
+                return (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    className={`bp-toolstrip__btn ${active ? 'is-active' : ''}`}
+                    onClick={() => chooseTool(entry.id)}
+                    aria-pressed={active}
+                    title={`${entry.label} · ${entry.key}`}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d={entry.icon}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    <span>{entry.label}</span>
+                  </button>
+                );
+              })}
+              <span className="bp-toolstrip__sep" aria-hidden="true" />
+              <button
+                type="button"
+                className={`bp-toolstrip__btn bp-toolstrip__btn--more ${toolWheelOpen ? 'is-active' : ''}`}
+                onClick={() => setToolWheelOpen(true)}
+                title="Every tool set · modify, blocks, layers"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <span>All tools</span>
+              </button>
+            </div>
+            <p className="mono bp-toolstrip__note">
+              {tool === 'furniture'
+                ? activeProduct
+                  ? `Placing · ${activeProduct.name}`
+                  : 'Pick a piece below'
+                : `${TOOLS.find((entry) => entry.id === tool)?.label ?? 'Select'} · ${TOOLS.find((entry) => entry.id === tool)?.key ?? 'V'}`}
+            </p>
+          </div>
+
           <div className="bp-stage__bar">
             <span className="bp-mode mono">
+              {isClient ? 'Client · ' : ''}
               {tool === 'block' ? 'Block' : TOOLS.find((entry) => entry.id === tool)?.label ?? 'Select'}
             </span>
             <span className="bp-stage__hint mono">
@@ -938,7 +1061,9 @@ export function Blueprint() {
                           : 'Choose a piece in the catalogue'
                         : tool === 'note'
                           ? 'Click the sheet, then type the annotation'
-                          : tool === 'measure'
+                          : tool === 'sketch'
+                            ? 'Drag to sketch a visual note · walls and the plan are unchanged'
+                            : tool === 'measure'
                             ? 'Drag across the sheet to read a distance'
                             : tool === 'block'
                               ? `Click the sheet to place “${pendingBlock?.name ?? 'saved block'}”`
@@ -983,6 +1108,18 @@ export function Blueprint() {
               onRequestTool={setTool}
               onPlaceBlock={placeBlockAt}
               fitSignal={fitSignal}
+              cursors={collab.peers
+                .filter((peer) => peer.cursor)
+                .map((peer) => ({
+                  id: peer.id,
+                  name: peer.name,
+                  color: peer.color,
+                  x: peer.cursor!.x,
+                  y: peer.cursor!.y,
+                  floorId: peer.cursor!.floorId,
+                  tool: peer.cursor!.tool,
+                }))}
+              onCursorMove={(point) => collab.sendCursor(point.x, point.y, floor.id, tool)}
             />
           ) : (
             <div className="bp-scene">
@@ -1060,12 +1197,24 @@ export function Blueprint() {
                     resetKey={resetKey}
                   />
                   <p className="bp-scene__hint mono">
-                    Orbit: drag · Zoom: wheel · Move furniture: drag · Select a door handle to edit it in the panel
+                    Look: left-drag · Walk: W/S · Turn: A/D · Lift: Q/E · Shift: faster · Zoom: wheel
                   </p>
                 </div>
               )}
             </div>
           )}
+
+          {tool === 'furniture' && viewMode === '2d' ? (
+            <FurniturePicker
+              products={products}
+              activeId={activeProductId}
+              onPick={(product) => {
+                setActiveProductId(product.id);
+                notify(`${product.name} selected — click inside a room to place it.`, 'info');
+              }}
+              onClose={() => setTool('select')}
+            />
+          ) : null}
 
           <div className="bp-dock">
             <p className="mono bp-dock__hint">
@@ -1080,12 +1229,15 @@ export function Blueprint() {
             >
               Tool sets
             </button>
-            <button type="button" className="bp-dock__btn mono" onClick={() => {
-              setTool('furniture');
-              setToolWheelOpen(false);
-              requestAnimationFrame(() => railRef.current?.scrollTo({ top: railRef.current.scrollHeight, behavior: 'smooth' }));
-            }}>
-              Catalogue
+            <button
+              type="button"
+              className={`bp-dock__btn mono ${tool === 'furniture' ? 'is-active' : ''}`}
+              onClick={() => {
+                setTool('furniture');
+                setToolWheelOpen(false);
+              }}
+            >
+              Furniture
             </button>
             <button
               type="button"
@@ -1235,15 +1387,10 @@ export function Blueprint() {
           viewMode={viewMode}
           layers={layers}
           autoRotate={autoRotate}
+          clientMode={isClient}
           onTool={(next) => {
-            setTool(next);
-            if (next === 'furniture') {
-              setToolWheelOpen(false);
-              requestAnimationFrame(() => {
-                railRef.current?.scrollTo({ top: railRef.current.scrollHeight, behavior: 'smooth' });
-              });
-            }
-            if (window.innerWidth < 960) setToolWheelOpen(false);
+            chooseTool(next);
+            setToolWheelOpen(false);
           }}
           onCommand={(usage) => {
             const parsed = parseCommand(usage);
@@ -1259,6 +1406,160 @@ export function Blueprint() {
           }}
           onClose={() => setToolWheelOpen(false)}
         />
+      ) : null}
+
+      {shareOpen ? (
+        <div className="bp-modal" role="dialog" aria-modal="true" aria-labelledby="bp-share-title">
+          <button
+            type="button"
+            className="bp-modal__scrim"
+            aria-label="Close sharing"
+            onClick={() => setShareOpen(false)}
+          />
+          <div className="bp-modal__panel bp-share">
+            <header className="bp-modal__head">
+              <div>
+                <p className="mono bp-modal__eyebrow">Live co-op · one shared sheet</p>
+                <h2 id="bp-share-title">Draw together</h2>
+                <p className="mono bp-modal__floor">
+                  {collabEnabled ? `Room ${room.slice(0, 10)}…` : 'Private by default'}
+                </p>
+              </div>
+              <button type="button" className="bp-modal__close mono" onClick={() => setShareOpen(false)}>
+                Close
+              </button>
+            </header>
+            <div className="bp-modal__body" data-lenis-prevent>
+              <label className="bp-share__switch">
+                <input
+                  type="checkbox"
+                  checked={collabEnabled}
+                  onChange={(event) => setCollabEnabled(event.target.checked)}
+                />
+                <span>
+                  <strong>Open a live room</strong>
+                  <small className="mono">
+                    Anyone signed in with the link can join. Presence and cursors are live; edits save
+                    to everyone.
+                  </small>
+                </span>
+              </label>
+
+              {collabEnabled ? (
+                <>
+                  <p className={`bp-share__status mono is-${collab.status}`}>
+                    {collab.status === 'live'
+                      ? `Live · ${collab.peers.length + 1} in the room`
+                      : collab.status === 'connecting'
+                        ? 'Connecting to the co-op relay…'
+                        : collab.status === 'error'
+                          ? collab.error ?? 'The relay is offline.'
+                          : 'Room closed'}
+                  </p>
+
+                  <label className="bp-field">
+                    <span className="mono">Share link</span>
+                    <div className="bp-share__row">
+                      <input
+                        readOnly
+                        value={`${window.location.origin}/blueprint/${projectId}?room=${room}`}
+                        onFocus={(event) => event.currentTarget.select()}
+                      />
+                      <button
+                        type="button"
+                        className="bp-btn"
+                        onClick={() => {
+                          const link = `${window.location.origin}/blueprint/${projectId}?room=${room}`;
+                          navigator.clipboard?.writeText(link).then(
+                            () => {
+                              setCopied(true);
+                              window.setTimeout(() => setCopied(false), 1800);
+                            },
+                            () => setCopied(false),
+                          );
+                        }}
+                      >
+                        {copied ? 'Copied' : 'Copy'}
+                      </button>
+                    </div>
+                  </label>
+
+                  <div className="bp-share__invite">
+                    <label className="bp-field">
+                      <span className="mono">Invite by email</span>
+                      <input
+                        type="email"
+                        value={inviteEmail}
+                        placeholder="name@example.com"
+                        onChange={(event) => {
+                          setInviteEmail(event.target.value);
+                          setInviteNote(null);
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="bp-btn bp-btn--solid"
+                      onClick={async () => {
+                        const email = inviteEmail.trim().toLowerCase();
+                        if (!email) {
+                          setInviteNote('Type the email of someone already signed in.');
+                          return;
+                        }
+                        const found = db.users.find(
+                          (entry) => !entry.deletedAt && entry.email.trim().toLowerCase() === email,
+                        );
+                        if (!found) {
+                          setInviteNote(
+                            'No account with that exact email. Accounts are only shown when the email matches.',
+                          );
+                          return;
+                        }
+                        const result = await collab.invite(found.id);
+                        setInviteNote(
+                          result.ok
+                            ? `Invite sent to ${found.name}.`
+                            : result.error ?? 'That person is not online right now.',
+                        );
+                      }}
+                    >
+                      Send invite
+                    </button>
+                  </div>
+                  {inviteNote ? <p className="bp-note mono">{inviteNote}</p> : null}
+
+                  <ul className="bp-share__people">
+                    <li>
+                      <span className="bp-presence__dot" style={{ background: collab.selfColor }} />
+                      <span>{user?.name ?? 'You'} (you)</span>
+                      <span className="mono">{isClient ? 'client' : user?.role ?? 'guest'}</span>
+                    </li>
+                    {collab.peers.map((peer) => (
+                      <li key={peer.id}>
+                        <span className="bp-presence__dot" style={{ background: peer.color }}>
+                          {peer.name.slice(0, 1).toUpperCase()}
+                        </span>
+                        <span>{peer.name}</span>
+                        <span className="mono">in the room</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {isClient ? (
+                    <p className="bp-note mono">
+                      Client toolset: select, sketch, notes, furniture and measure. Sketches are visual
+                      notes and never become walls.
+                    </p>
+                  ) : null}
+                </>
+              ) : (
+                <p className="bp-note mono">
+                  The plan stays private on this device. Turn the room on when you want to review it
+                  with a client or another designer.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
       ) : null}
 
       {summaryOpen ? (
