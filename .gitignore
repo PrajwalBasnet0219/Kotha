@@ -12,7 +12,7 @@ build/
 .env
 .env.local
 .env.*.local
-!.env.example
+.env.example
 
 # logs
 *.log
@@ -57,4 +57,4 @@ Background music.mp3
 # local credentials / env secrets (never commit)
 *.env
 *atlas-credentials*.env
-!*.env.example
+*.env.example
