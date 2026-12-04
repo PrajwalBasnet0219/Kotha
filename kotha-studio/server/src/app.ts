@@ -62,16 +62,16 @@ export function createApp(): express.Express {
 
   // On Render the API and the built client ship as one service. In local dev
   // Vite serves the client, so this block stays out of the way.
-  if (env.NODE_ENV === 'production') {
-    const clientDist = path.resolve(__dirname, '../../client/dist');
-    const indexFile = path.join(clientDist, 'index.html');
-    if (existsSync(indexFile)) {
-      app.use(express.static(clientDist, { index: false, maxAge: '1h' }));
-      app.get('*', (req, res, next) => {
-        if (req.path.startsWith('/api')) return next();
-        return res.sendFile(indexFile);
-      });
-    }
+  // Serve the built client whenever it exists, not only in production.
+  // In local dev Vite serves it; on a full-stack host this serves the SPA.
+  const clientDist = path.resolve(__dirname, '../../client/dist');
+  const indexFile = path.join(clientDist, 'index.html');
+  if (existsSync(indexFile)) {
+    app.use(express.static(clientDist, { index: false, maxAge: '1h' }));
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api')) return next();
+      return res.sendFile(indexFile);
+    });
   }
 
   app.use(notFoundHandler);
