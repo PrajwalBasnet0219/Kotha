@@ -1,5 +1,9 @@
-import 'dotenv/config';
 import { z } from 'zod';
+import dotenv from 'dotenv';
+
+// Read `kotha-studio/server/.env` AND `kotha-studio/.env` (server cwd first).
+// Real secrets live here or in the host env, never in git.
+dotenv.config({ path: ['.env', '../.env'] });
 
 /**
  * The API refuses to boot with a missing or malformed environment.
