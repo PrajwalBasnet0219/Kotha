@@ -148,7 +148,6 @@ export function SignUp() {
                 setError('');
               }}
             />
-            <span className="field__hint mono">We email a 4-digit code here before the account exists.</span>
           </label>
 
           <fieldset className="role-choice" aria-label="Role">
