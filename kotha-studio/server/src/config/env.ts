@@ -101,6 +101,8 @@ function resolveMongoUri(data: {
   // Separate credentials, when provided, always win over anything in the URI.
   if (user) url.username = user;
   if (pass) url.password = pass;
+  // No database name -> Mongo defaults to `test`. Use our `kotha` database.
+  if (url.pathname === '' || url.pathname === '/') url.pathname = '/kotha';
 
   // Re-assemble; strip a trailing '?' when there are no query params.
   let out = url.toString();
