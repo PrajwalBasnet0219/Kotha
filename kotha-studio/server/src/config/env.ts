@@ -16,7 +16,7 @@ const schema = z.object({
 
   // Prefer MONGO_URI. MONGODB_URI (e.g. from Atlas) is accepted as an alias.
   MONGO_URI: z.string().min(1).optional(),
-  MONGODB_URI: z.string().min(1).optional().default(''),
+  MONGODB_URI: z.string().optional().default(''),
   // Separate Atlas DB-user credentials; used to fill an empty/<password>
   // placeholder inside MONGO_URI / MONGODB_URI. Never logged. Secrets stay in
   // `.env` / host env, never in code.
