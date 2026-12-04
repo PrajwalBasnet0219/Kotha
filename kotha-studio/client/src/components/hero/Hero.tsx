@@ -235,11 +235,6 @@ export function Hero() {
       <div className="hero__smoke hero__smoke--a" aria-hidden="true" />
       <div className="hero__smoke hero__smoke--b" aria-hidden="true" />
 
-      <div className="hero__eyebrow">
-        <p className="mono">Kotha Studio — interior planning, drawn to scale</p>
-        <p className="mono">Est. MMXXVI / KTM</p>
-      </div>
-
       <div className="hero__stage" ref={stageRef} aria-hidden="true">
         <svg className="hero__path hero__path--band" width="100%" height="100%" fill="none">
           <polyline points={path} stroke="currentColor" strokeWidth={26} opacity={0.035} strokeLinejoin="round" />
@@ -283,26 +278,14 @@ export function Hero() {
       </div>
 
       <div className="hero__center" ref={centerRef}>
-        <p className="hero__kicker mono">Kathmandu · interior planning</p>
         <ShatterWord text="Kotha" className="wordmark blueprint-type" play={armed} delay={0.15} />
         <div className="wordmark__row">
           <span className="wordmark__rule" />
           <span className="wordmark__sub">Studio</span>
           <span className="wordmark__rule" />
         </div>
-        <p className="hero__lede">
-          Draw the plan. Stand in the room before it is built. Keep only what fits.
-        </p>
       </div>
 
-      <div className="hero__foot">
-        <div className="hero__readout">
-          <span className="mono" ref={readoutRef}>
-            X 4200 · Y 3600
-          </span>
-          <span className="mono hero__readout-sub">Grid 100 mm · 1:50 · v1.0</span>
-        </div>
-      </div>
     </section>
   );
 }

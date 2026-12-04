@@ -16,7 +16,6 @@ import { Market } from './pages/Market';
 import { Settings } from './pages/Settings';
 import { NotificationDock } from './components/ui/NotificationDock';
 import { BackgroundMusic } from './components/layout/BackgroundMusic';
-import { UiSound } from './components/layout/UiSound';
 import { LoadingScreen } from './components/layout/LoadingScreen';
 import { DesignerProfile } from './pages/DesignerProfile';
 import { getLenis } from './lib/smooth';
@@ -93,7 +92,6 @@ export default function App() {
       <BrowserRouter>
         <ScrollToTop />
         <NotificationDock />
-        <UiSound />
         <BackgroundMusic />
         <RouteLoader />
         <RouteView>
