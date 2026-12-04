@@ -26,20 +26,14 @@ const SESSION_STORAGE_KEY = 'kotha:session';
 
 type Result = { ok: true; user: UserRecord } | { ok: false; error: string };
 
-type SignUpInput = {
-  name: string;
-  email: string;
-  password: string;
-  role: Role;
-  adminCode?: string;
-  remember?: boolean;
-};
-
 type AuthValue = {
   user: UserRecord | null;
   signIn: (email: string, password: string, remember?: boolean) => Promise<Result>;
-  signUp: (input: SignUpInput) => Promise<Result>;
+  /** Called only after the API has verified the sign-up email code. */
+  completeSignup: (user: UserRecord, password: string, remember?: boolean) => Promise<Result>;
   signInWithGoogle: (email: string, name: string, verified?: boolean) => Result;
+  adoptUser: (user: UserRecord, remember?: boolean) => Result;
+  resetPassword: (email: string, nextPassword: string) => Promise<Result>;
   signOut: () => void;
   updateProfile: (patch: { name?: string; profile?: UserProfile }) => Result;
   changePassword: (current: string, next: string) => Promise<Result>;
@@ -209,51 +203,90 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [db.users, enter],
   );
 
-  const signUp = useCallback(
-    async ({ name, email, password, role, remember = true }: SignUpInput): Promise<Result> => {
-      const address = email.trim().toLowerCase();
-      const cleanName = name.trim();
-      if (!cleanName) return { ok: false, error: 'Add your name so the studio knows who is drawing.' };
-      if (!address) return { ok: false, error: 'Add an email address for your account.' };
+  /**
+   * Called only after `/auth/signup/verify` has accepted the Gmail code. This
+   * is the point where the local account (and its starter plan) is written.
+   */
+  const completeSignup = useCallback(
+    async (entry: UserRecord, password: string, remember = true): Promise<Result> => {
+      const address = entry.email.trim().toLowerCase();
+      if (!address) return { ok: false, error: 'The verified email address is missing.' };
       if (isOwnerEmail(address)) {
-        return { ok: false, error: 'That address is reserved by the studio. Use Google sign-in.' };
+        return { ok: false, error: 'That address is reserved by the studio.' };
       }
-      const issue = passwordIssue(password);
-      if (issue) return { ok: false, error: `Password: ${issue}` };
-      if (db.users.some((entry) => entry.email === address)) {
-        return { ok: false, error: 'An account already exists for that address. Sign in instead.' };
-      }
-      if ((db.deletedAccounts ?? []).some((entry) => entry.email === address)) {
+      if ((db.deletedAccounts ?? []).some((item) => item.email === address)) {
         return { ok: false, error: 'This email is linked to a closed account. Contact the studio to restore access.' };
       }
-      // Admins are provisioned by Gritfeat through the invite flow on the API.
-      // This screen only creates client and designer accounts.
-      const safeRole: Role = role === 'designer' ? 'designer' : 'client';
 
-      const entry: UserRecord = {
-        id: uid('user'),
-        name: cleanName,
+      const secret = await hashPassword(password);
+      const existing = db.users.find((item) => item.email === address);
+      if (existing) {
+        if (existing.deletedAt) {
+          return { ok: false, error: 'This account has been closed. Contact the studio to restore access.' };
+        }
+        const merged: UserRecord = { ...existing, ...entry, source: 'password', secret };
+        mutate((current) => ({
+          ...current,
+          users: current.users.map((item) => (item.id === existing.id ? merged : item)),
+        }));
+        return enter(merged, remember);
+      }
+
+      const local: UserRecord = {
+        ...entry,
+        id: entry.id || uid('user'),
         email: address,
-        role: safeRole,
+        name: entry.name.trim() || address.split('@')[0],
+        role: entry.role === 'designer' ? 'designer' : 'client',
         source: 'password',
-        secret: await hashPassword(password),
-        createdAt: new Date().toISOString(),
+        secret,
+        createdAt: entry.createdAt || new Date().toISOString(),
       };
-      const project = starterProject(entry);
+      const project = starterProject(local);
       mutate((current) =>
         withActivity(
           {
             ...current,
-            users: [...current.users, entry],
+            users: [...current.users, local],
             projects: [project, ...current.projects],
           },
-          entry.name,
-          `joined as a ${safeRole}`,
+          local.name,
+          `joined as a ${local.role}`,
         ),
       );
-      return enter(entry, remember);
+      return enter(local, remember);
     },
-    [db.users, enter],
+    [db.users, db.deletedAccounts, enter],
+  );
+
+  /** Applies a password that the API has already checked against a reset code. */
+  const resetPassword = useCallback(
+    async (email: string, nextPassword: string): Promise<Result> => {
+      const address = email.trim().toLowerCase();
+      const issue = passwordIssue(nextPassword);
+      if (issue) return { ok: false, error: `Password: ${issue}` };
+      const found = db.users.find((item) => item.email === address && !item.deletedAt);
+      if (!found) {
+        return { ok: false, error: 'This device does not have that account yet. Sign in to load it again.' };
+      }
+      if (found.source === 'google') {
+        return { ok: false, error: 'This account signs in with Google, so it has no studio password.' };
+      }
+      const secret = await hashPassword(nextPassword);
+      const updated: UserRecord = { ...found, secret };
+      mutate((current) =>
+        withActivity(
+          {
+            ...current,
+            users: current.users.map((item) => (item.id === found.id ? updated : item)),
+          },
+          found.name,
+          'reset their password',
+        ),
+      );
+      return { ok: true, user: updated };
+    },
+    [db.users],
   );
 
   const signInWithGoogle = useCallback(
@@ -294,6 +327,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ),
       );
       return enter(entry, true);
+    },
+    [db.users, enter],
+  );
+
+  /** Signs an account that was issued by the API (Google ID token verified server side) into this device. */
+  const adoptUser = useCallback(
+    (entry: UserRecord, remember = true): Result => {
+      const existing = db.users.find((item) => item.id === entry.id || item.email === entry.email);
+      const merged: UserRecord = existing ? { ...existing, ...entry, deletedAt: existing.deletedAt } : entry;
+      mutate((current) => ({
+        ...current,
+        users: existing
+          ? current.users.map((item) => (item.id === existing.id ? merged : item))
+          : [...current.users, merged],
+      }));
+      return enter(merged, remember);
     },
     [db.users, enter],
   );
@@ -391,8 +440,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthValue>(
-    () => ({ user, signIn, signUp, signInWithGoogle, signOut, updateProfile, changePassword, deleteAccount }),
-    [user, signIn, signUp, signInWithGoogle, signOut, updateProfile, changePassword, deleteAccount],
+    () => ({ user, signIn, completeSignup, signInWithGoogle, adoptUser, resetPassword, signOut, updateProfile, changePassword, deleteAccount }),
+    [user, signIn, completeSignup, signInWithGoogle, adoptUser, resetPassword, signOut, updateProfile, changePassword, deleteAccount],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

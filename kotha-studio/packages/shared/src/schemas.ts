@@ -170,6 +170,38 @@ export const forgotSchema = z.object({ email });
 export const resetSchema = z.object({ token: z.string().min(20).max(200), password });
 export const tokenQuerySchema = z.object({ token: z.string().min(20).max(200) });
 export const changePasswordSchema = z.object({ current: z.string().min(1), next: password });
+export const googleAuthSchema = z.object({
+  credential: z
+    .string()
+    .min(20, 'Google returned an incomplete credential')
+    .max(4000, 'Credential is too large'),
+});
+export type GoogleAuthBody = z.infer<typeof googleAuthSchema>;
+export const otpRequestSchema = z.object({ email });
+export const otpVerifySchema = z.object({ email, code: z.string().regex(/^\d{4}$/, 'Enter the 4-digit code') });
+export type OtpRequestBody = z.infer<typeof otpRequestSchema>;
+export type OtpVerifyBody = z.infer<typeof otpVerifySchema>;
+
+/** Sign-up is two steps: ask for a code, then verify it before the account exists. */
+export const signupRequestSchema = registerSchema.extend({
+  role: z.enum(['client', 'designer']).default('client'),
+});
+export const signupVerifySchema = z.object({
+  email,
+  code: z.string().regex(/^\d{4}$/, 'Enter the 4-digit code'),
+});
+export type SignupRequestBody = z.infer<typeof signupRequestSchema>;
+export type SignupVerifyBody = z.infer<typeof signupVerifySchema>;
+
+/** Password reset uses the same 4-digit Gmail code, then a new password. */
+export const passwordResetRequestSchema = z.object({ email });
+export const passwordResetVerifySchema = z.object({
+  email,
+  code: z.string().regex(/^\d{4}$/, 'Enter the 4-digit code'),
+  password,
+});
+export type PasswordResetRequestBody = z.infer<typeof passwordResetRequestSchema>;
+export type PasswordResetVerifyBody = z.infer<typeof passwordResetVerifySchema>;
 
 export const profileSchema = z.object({
   name: z.string().trim().min(2).max(60).optional(),

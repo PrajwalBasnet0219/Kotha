@@ -4,6 +4,8 @@ import cors, { type CorsOptions } from 'cors';
 import cookieParser from 'cookie-parser';
 import mongoSanitize from 'express-mongo-sanitize';
 import pinoHttp from 'pino-http';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { corsOrigins, env } from './config/env';
 import { logger } from './config/logger';
 import { errorHandler, notFoundHandler } from './middleware/error';
@@ -30,7 +32,15 @@ export function createApp(): express.Express {
   app.set('trust proxy', 1);
 
   app.use(requestId);
-  app.use(helmet());
+  // The client loads Google Fonts and inline SVG data URLs, so the strict
+  // default CSP would break the published sheet. Keep the other helmet guards.
+  app.use(
+    helmet({
+      contentSecurityPolicy: false,
+      crossOriginEmbedderPolicy: false,
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    }),
+  );
   app.use(cors(corsOptions));
   app.use(express.json({ limit: '32kb' }));
   app.use(cookieParser());
@@ -46,6 +56,23 @@ export function createApp(): express.Express {
   app.use(globalLimiter);
 
   app.use('/api', apiRouter);
+  // The client build and older env examples address the API as /api/v1.
+  // Keep both prefixes so a deployment does not depend on which one is used.
+  app.use('/api/v1', apiRouter);
+
+  // On Render the API and the built client ship as one service. In local dev
+  // Vite serves the client, so this block stays out of the way.
+  if (env.NODE_ENV === 'production') {
+    const clientDist = path.resolve(__dirname, '../../client/dist');
+    const indexFile = path.join(clientDist, 'index.html');
+    if (existsSync(indexFile)) {
+      app.use(express.static(clientDist, { index: false, maxAge: '1h' }));
+      app.get('*', (req, res, next) => {
+        if (req.path.startsWith('/api')) return next();
+        return res.sendFile(indexFile);
+      });
+    }
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

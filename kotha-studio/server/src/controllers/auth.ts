@@ -1,4 +1,15 @@
-import { loginSchema, registerSchema, ROLES } from '@kotha/shared';
+import {
+  loginSchema,
+  registerSchema,
+  ROLES,
+  googleAuthSchema,
+  otpRequestSchema,
+  otpVerifySchema,
+  signupRequestSchema,
+  signupVerifySchema,
+  passwordResetRequestSchema,
+  passwordResetVerifySchema,
+} from '@kotha/shared';
 import { z } from 'zod';
 import * as authService from '../services/auth';
 import {
@@ -18,8 +29,23 @@ export const registerBodySchema = registerSchema.extend({
 
 export const loginBodySchema = loginSchema;
 
+export const googleAuthBodySchema = googleAuthSchema;
+
 export type RegisterBody = z.infer<typeof registerBodySchema>;
 export type LoginBody = z.infer<typeof loginBodySchema>;
+export type GoogleAuthBody = z.infer<typeof googleAuthSchema>;
+export type OtpRequestBody = z.infer<typeof otpRequestSchema>;
+export type OtpVerifyBody = z.infer<typeof otpVerifySchema>;
+export type SignupRequestBody = z.infer<typeof signupRequestSchema>;
+export type SignupVerifyBody = z.infer<typeof signupVerifySchema>;
+export type PasswordResetRequestBody = z.infer<typeof passwordResetRequestSchema>;
+export type PasswordResetVerifyBody = z.infer<typeof passwordResetVerifySchema>;
+export type AdminPasswordBody = authService.AdminPasswordInput;
+
+export const signupRequestBodySchema = signupRequestSchema;
+export const signupVerifyBodySchema = signupVerifySchema;
+export const passwordResetRequestBodySchema = passwordResetRequestSchema;
+export const passwordResetVerifyBodySchema = passwordResetVerifySchema;
 
 const startSession = (res: Response, session: authService.SessionPayload): void => {
   res.cookie(REFRESH_COOKIE, session.refreshToken, refreshCookieOptions(session.refreshExpiresAt));
@@ -48,6 +74,64 @@ export const login = asyncHandler(async (req, res) => {
   const session = await authService.login(body);
   startSession(res, session);
   return ok(res, sessionResponse(session));
+});
+
+export const googleAuth = asyncHandler(async (req, res) => {
+  const body = validated<GoogleAuthBody>(req, 'body');
+  const session = await authService.googleAuth(body);
+  startSession(res, session);
+  return ok(res, sessionResponse(session));
+});
+
+export const otpRequest = asyncHandler(async (req, res) => {
+  const body = validated<OtpRequestBody>(req, 'body');
+  const { expiresInSeconds } = await authService.requestOtp(body);
+  return ok(res, { expiresInSeconds });
+});
+
+export const otpVerify = asyncHandler(async (req, res) => {
+  const body = validated<OtpVerifyBody>(req, 'body');
+  const session = await authService.verifyOtp(body);
+  startSession(res, session);
+  return ok(res, sessionResponse(session));
+});
+
+/** Sign-up step 1: validate the details and email a 4-digit code. */
+export const signupRequest = asyncHandler(async (req, res) => {
+  const body = validated<SignupRequestBody>(req, 'body');
+  const { expiresInSeconds } = await authService.requestSignup({
+    name: body.name,
+    email: body.email,
+    password: body.password,
+    role: body.role === 'designer' ? 'designer' : 'client',
+  });
+  return ok(res, { expiresInSeconds });
+});
+
+/** Sign-up step 2: the account is only created after this succeeds. */
+export const signupVerify = asyncHandler(async (req, res) => {
+  const body = validated<SignupVerifyBody>(req, 'body');
+  const session = await authService.verifySignup(body);
+  startSession(res, session);
+  return created(res, sessionResponse(session));
+});
+
+export const passwordResetRequest = asyncHandler(async (req, res) => {
+  const body = validated<PasswordResetRequestBody>(req, 'body');
+  const { expiresInSeconds } = await authService.requestPasswordReset(body);
+  return ok(res, { expiresInSeconds });
+});
+
+export const passwordResetVerify = asyncHandler(async (req, res) => {
+  const body = validated<PasswordResetVerifyBody>(req, 'body');
+  const { email } = await authService.verifyPasswordReset(body);
+  return ok(res, { email });
+});
+
+export const adminPassword = asyncHandler(async (req, res) => {
+  const body = validated<AdminPasswordBody>(req, 'body');
+  const { sentTo } = await authService.adminPasswordChange(body);
+  return ok(res, { sentTo });
 });
 
 export const refresh = asyncHandler(async (req, res) => {

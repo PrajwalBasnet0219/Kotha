@@ -2513,3 +2513,290 @@
   color: var(--ink-38);
   white-space: nowrap;
 }
+
+/* ---------------------------------------------------------------- blueprint code strip */
+
+.bp-code {
+  position: relative;
+  margin: 4px 0 10px;
+  padding: 11px 12px 9px;
+  border: 1px solid var(--hair);
+  background-color: var(--paper-2);
+  background-image:
+    linear-gradient(var(--hair-2) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hair-2) 1px, transparent 1px);
+  background-size: 14px 14px;
+  animation: bp-code-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.bp-code::before,
+.bp-code::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-color: var(--ink-38);
+  border-style: solid;
+  pointer-events: none;
+}
+
+.bp-code::before {
+  top: 4px;
+  left: 4px;
+  border-width: 1px 0 0 1px;
+}
+
+.bp-code::after {
+  right: 4px;
+  bottom: 4px;
+  border-width: 0 1px 1px 0;
+}
+
+.bp-code__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.bp-code__title {
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.bp-code__ref {
+  font-size: 8.5px;
+  letter-spacing: 0.12em;
+  color: var(--ink-38);
+  white-space: nowrap;
+}
+
+.bp-code__scale {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 5px 0 6px;
+  color: var(--ink-38);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+}
+
+.bp-code__scale-line {
+  flex: 1;
+  height: 5px;
+  border-top: 1px solid var(--ink-38);
+  border-bottom: 1px solid var(--hair);
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 7px,
+    var(--ink-38) 7px 8px
+  );
+  background-size: 100% 3px;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 0.7;
+}
+
+.bp-code__row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.bp-code__cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 62px;
+  border: 1px dashed var(--ink-38);
+  background: color-mix(in srgb, var(--paper) 86%, transparent);
+  cursor: text;
+  transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+}
+
+.bp-code__cell.is-next {
+  border-color: var(--ink);
+  border-style: solid;
+  background: var(--paper);
+}
+
+.bp-code__cell.is-filled {
+  border-style: solid;
+  border-color: var(--ink-55);
+}
+
+.bp-code__cell:focus-within {
+  border-style: solid;
+  border-color: var(--ink);
+  transform: translateY(-1px);
+}
+
+.bp-code__cell input {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 2px 0 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 28px;
+  line-height: 1;
+  text-align: center;
+  caret-color: var(--ink);
+  outline: none;
+}
+
+.bp-code__cell input:disabled {
+  color: var(--ink-38);
+}
+
+.bp-code__index {
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  color: var(--ink-38);
+  pointer-events: none;
+}
+
+.bp-code__corner {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-color: var(--ink);
+  border-style: solid;
+  opacity: 0;
+  transition: opacity 140ms ease;
+  pointer-events: none;
+}
+
+.bp-code__corner--tl { top: 2px; left: 2px; border-width: 1px 0 0 1px; }
+.bp-code__corner--tr { top: 2px; right: 2px; border-width: 1px 1px 0 0; }
+.bp-code__corner--bl { bottom: 2px; left: 2px; border-width: 0 0 1px 1px; }
+.bp-code__corner--br { right: 2px; bottom: 2px; border-width: 0 1px 1px 0; }
+
+.bp-code__cell:focus-within .bp-code__corner,
+.bp-code__cell.is-next .bp-code__corner,
+.bp-code.is-full .bp-code__corner {
+  opacity: 1;
+}
+
+.bp-code__hint {
+  margin: 7px 0 0;
+  min-height: 13px;
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  color: var(--ink-55);
+}
+
+.bp-code__hint.is-error,
+.bp-code.is-error .bp-code__hint {
+  color: #b3261e;
+}
+
+.bp-code.is-error .bp-code__cell {
+  border-color: #b3261e;
+}
+
+.bp-code.is-full .bp-code__cell {
+  border-color: var(--ink);
+}
+
+@keyframes bp-code-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-code,
+  .bp-code__cell,
+  .bp-code__corner {
+    animation: none;
+    transition: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .bp-code__row {
+    gap: 7px;
+  }
+
+  .bp-code__cell {
+    height: 54px;
+  }
+
+  .bp-code__cell input {
+    font-size: 24px;
+  }
+}
+
+/* ---------------------------------------------------------------- sign-up verification step */
+
+.signup-review {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0 12px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.signup-review__label {
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-38);
+}
+
+.signup-review__name {
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.signup-review__mail {
+  margin-top: 1px;
+  font-size: 10.5px;
+  color: var(--ink-55);
+  word-break: break-all;
+}
+
+.signup-review__note {
+  margin: 8px 0 2px;
+  padding: 7px 9px;
+  border-left: 2px solid var(--ink-38);
+  background: var(--hair-2);
+  font-size: 10px;
+  letter-spacing: 0.03em;
+  color: var(--ink-55);
+}
+
+.signup-resend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.signup-resend .link-btn:disabled {
+  color: var(--ink-38);
+  cursor: default;
+  text-decoration: none;
+}
+
+.signup-resend__note {
+  font-size: 8.5px;
+  letter-spacing: 0.05em;
+  color: var(--ink-38);
+}

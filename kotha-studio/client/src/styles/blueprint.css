@@ -1052,6 +1052,59 @@
   border: 0;
 }
 
+.bp-field select {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--hair);
+  border-radius: 6px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.bp-field select:focus {
+  outline: none;
+  border-color: var(--ink-38);
+  background: var(--paper);
+}
+
+.bp-field__input {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--hair);
+  border-radius: 6px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.bp-field__input:focus {
+  outline: none;
+  border-color: var(--ink-38);
+  background: var(--paper);
+}
+
+.bp-saved-row {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+  margin-top: 6px;
+}
+
+.bp-saved-row__apply {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bp-saved-row .bp-mini {
+  width: 30px;
+}
+
 .bp-form__row {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -6,3 +6,4 @@ export { Category, type CategoryDoc } from './Category';
 export { Order, ORDER_TRANSITIONS, type OrderDoc } from './Order';
 export { Review, type ReviewDoc } from './Review';
 export { Notification, type NotificationDoc } from './Notification';
+export { SignupRequest, type SignupRequestDoc } from './SignupRequest';

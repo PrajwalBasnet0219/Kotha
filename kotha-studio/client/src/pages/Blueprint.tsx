@@ -49,15 +49,18 @@ import { COMMANDS, parseCommand, type ParsedCommand } from '../blueprint/command
 import { CommandLine } from '../components/blueprint/CommandLine';
 import { ToolSets } from '../components/blueprint/ToolSets';
 import { FurniturePicker } from '../components/blueprint/FurniturePicker';
+import { DOOR_STYLES, WINDOW_STYLES, readOpeningTypes, removeOpeningType, saveOpeningType, type CustomOpeningType } from '../lib/openingTypes';
 import { pushNotice } from '../lib/store';
-import type { Floor, FurnitureItem, Note, Opening, Pt, Room, Tool, Wall } from '../blueprint/types';
+import type { Floor, FurnitureItem, Note, Opening, OpeningStyle, Pt, Room, RoomKind, RoofType, Tool, Wall } from '../blueprint/types';
 import '../styles/blueprint.css';
 
 const TOOLS: Array<{ id: Tool; label: string; key: string; group: string; icon: string }> = [
   { id: 'select', label: 'Select', key: 'V', group: 'Navigate', icon: 'M5 3l14 9-6 1-3 6z' },
+  { id: 'pan', label: 'Hand', key: 'H', group: 'Navigate', icon: 'M8 13V5a2 2 0 0 1 4 0v6M12 11V4a2 2 0 0 1 4 0v7M16 11V6a2 2 0 0 1 4 0v8a7 7 0 0 1-7 7h-1a7 7 0 0 1-7-7v-4a2 2 0 0 1 4 0' },
   { id: 'wall', label: 'Wall', key: 'W', group: 'Draw', icon: 'M3 20h18M4 20L20 4' },
   { id: 'room', label: 'Room', key: 'R', group: 'Draw', icon: 'M4 5h16v14H4z' },
   { id: 'stair', label: 'Stair', key: 'T', group: 'Draw', icon: 'M4 19h4v-4h4v-4h4V7h4' },
+  { id: 'balcony', label: 'Balcony', key: 'B', group: 'Draw', icon: 'M3 15h18v5H3zM3 15V9M21 15V9M7 15V9M11 15V9M15 15V9M19 15V9' },
   { id: 'door', label: 'Door', key: 'D', group: 'Openings', icon: 'M5 20V5h9v15M14 12h6' },
   { id: 'window', label: 'Window', key: 'N', group: 'Openings', icon: 'M4 6h16v12H4zM12 6v12' },
   { id: 'furniture', label: 'Furniture', key: 'F', group: 'Place', icon: 'M6 10V5h12v5M5 10h14v6H5zM7 16v3M17 16v3' },
@@ -90,7 +93,7 @@ export function Blueprint() {
   const room = useMemo(() => sharedRoom || roomFor(projectKey), [sharedRoom, projectKey]);
   const [collabEnabled, setCollabEnabled] = useState(Boolean(sharedRoom));
   const isClient = user?.role === 'client';
-  const clientTools: Tool[] = ['select', 'sketch', 'furniture', 'note', 'measure'];
+  const clientTools: Tool[] = ['select', 'pan', 'sketch', 'furniture', 'note', 'measure'];
   const visibleTools = TOOLS.filter((entry) => !isClient || clientTools.includes(entry.id));
   const [shareOpen, setShareOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
@@ -114,6 +117,7 @@ export function Blueprint() {
     canUndo,
     canRedo,
     setWallHeight,
+    setGhostOpacity,
     renameProject,
     addFloor,
     deleteFloor,
@@ -179,6 +183,7 @@ export function Blueprint() {
   const [fitSignal, setFitSignal] = useState(0);
   const [pendingBlock, setPendingBlock] = useState<Block | null>(null);
   const [blocks, setBlocks] = useState<Block[]>(() => readBlocks());
+  const [openingTypes, setOpeningTypes] = useState<CustomOpeningType[]>(() => readOpeningTypes());
   const clipboard = useRef<string[]>([]);
 
   const notify = (message: string, tone: StatusTone = 'info') => {
@@ -1188,6 +1193,7 @@ export function Blueprint() {
                     floors={doc.floors}
                     stacked={stackFloors}
                     wallHeight={doc.wallHeight}
+                    ghostOpacity={doc.ghostOpacity ?? 0.16}
                     selectedId={selected?.id ?? null}
                     onSelect={(kind, id) => setSelected({ kind, id })}
                     onMoveFurniture={moveFurniture3D}
@@ -1297,7 +1303,29 @@ export function Blueprint() {
                 }));
               }} onAll={applyWallThickness} onTrim={(start, end) => trimWall(selectedWall, start, end)} onDelete={deleteSelected} />
             ) : selectedOpening ? (
-              <OpeningInspector opening={selectedOpening} onPatch={(patch) => patchOpening(selectedOpening, patch)} onDelete={deleteSelected} />
+              <OpeningInspector
+                opening={selectedOpening}
+                openingTypes={openingTypes}
+                onPatch={(patch) => patchOpening(selectedOpening, patch)}
+                onSaveType={(name) => {
+                  const next = saveOpeningType({
+                    name,
+                    kind: selectedOpening.kind,
+                    width: selectedOpening.width,
+                    height: selectedOpening.height,
+                    sill: selectedOpening.sill,
+                    style: selectedOpening.style ?? (selectedOpening.kind === 'door' ? 'single' : 'casement'),
+                    panels: selectedOpening.panels ?? (selectedOpening.kind === 'window' ? 2 : 1),
+                  });
+                  setOpeningTypes(next);
+                  notify(`Saved “${name}” for reuse.`, 'ok');
+                }}
+                onRemoveType={(id) => {
+                  setOpeningTypes(removeOpeningType(id));
+                  notify('Saved opening removed.', 'ok');
+                }}
+                onDelete={deleteSelected}
+              />
             ) : selectedItem ? (
               <FurnitureInspector item={selectedItem} onPatch={(patch) => patchItem(selectedItem, patch)} onRotate={(delta) => rotateItem(selectedItem, delta)} onDelete={deleteSelected} />
             ) : selectedRoom ? (
@@ -1358,6 +1386,89 @@ export function Blueprint() {
                   <p className="bp-note mono">
                     Applies to this floor in the plan and 3D preview.
                   </p>
+                </div>
+
+                <div className="bp-form__block">
+                  <p className="mono bp-form__label">Roof</p>
+                  <label className="bp-field">
+                    <span className="mono">Shape</span>
+                    <select
+                      value={floor.roof?.type ?? 'none'}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        updateFloor((current) => ({
+                          ...current,
+                          roof:
+                            value === 'none'
+                              ? undefined
+                              : {
+                                  type: value as RoofType,
+                                  pitch: current.roof?.pitch ?? 28,
+                                  overhang: current.roof?.overhang ?? 450,
+                                },
+                        }));
+                      }}
+                    >
+                      <option value="none">No roof</option>
+                      <option value="flat">Flat</option>
+                      <option value="shed">Shed</option>
+                      <option value="gable">Gable</option>
+                      <option value="hip">Hip</option>
+                    </select>
+                  </label>
+                  {floor.roof && floor.roof.type !== 'flat' ? (
+                    <label className="bp-field">
+                      <span className="mono">Pitch · {floor.roof.pitch}°</span>
+                      <input
+                        type="range"
+                        min={5}
+                        max={55}
+                        step={1}
+                        value={floor.roof.pitch}
+                        onChange={(event) =>
+                          updateFloor((current) => ({
+                            ...current,
+                            roof: current.roof ? { ...current.roof, pitch: Number(event.target.value) } : current.roof,
+                          }))
+                        }
+                      />
+                    </label>
+                  ) : null}
+                  {floor.roof ? (
+                    <label className="bp-field">
+                      <span className="mono">Overhang · {floor.roof.overhang} mm</span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={1200}
+                        step={50}
+                        value={floor.roof.overhang}
+                        onChange={(event) =>
+                          updateFloor((current) => ({
+                            ...current,
+                            roof: current.roof ? { ...current.roof, overhang: Number(event.target.value) } : current.roof,
+                          }))
+                        }
+                      />
+                    </label>
+                  ) : null}
+                  <p className="bp-note mono">Optional. The 3D preview shows it over this floor.</p>
+                </div>
+
+                <div className="bp-form__block">
+                  <p className="mono bp-form__label">Floors below · 3D</p>
+                  <label className="bp-field">
+                    <span className="mono">Opacity · {Math.round((doc.ghostOpacity ?? 0.16) * 100)}%</span>
+                    <input
+                      type="range"
+                      min={3}
+                      max={60}
+                      step={1}
+                      value={Math.round((doc.ghostOpacity ?? 0.16) * 100)}
+                      onChange={(event) => setGhostOpacity(Number(event.target.value) / 100)}
+                    />
+                  </label>
+                  <p className="bp-note mono">Faint floors stay readable without hiding the active one.</p>
                 </div>
 
                 <div className="bp-form__block">
@@ -1768,13 +1879,26 @@ function WallInspector({
 
 function OpeningInspector({
   opening,
+  openingTypes,
   onPatch,
+  onSaveType,
+  onRemoveType,
   onDelete,
 }: {
   opening: Opening;
+  openingTypes: CustomOpeningType[];
   onPatch: (patch: Partial<Opening>) => void;
+  onSaveType: (name: string) => void;
+  onRemoveType: (id: string) => void;
   onDelete: () => void;
 }) {
+  const styles = opening.kind === 'door' ? DOOR_STYLES : WINDOW_STYLES;
+  const style = opening.style ?? styles[0].value;
+  const panels = opening.panels ?? (opening.kind === 'window' ? 2 : 1);
+  const stackable = opening.kind === 'window' || ['sliding', 'folding', 'double'].includes(style);
+  const saved = openingTypes.filter((entry) => entry.kind === opening.kind);
+  const [name, setName] = useState('');
+
   return (
     <div className="bp-form">
       <p className="bp-form__value">{opening.kind === 'door' ? 'Door' : 'Window'}</p>
@@ -1802,6 +1926,35 @@ function OpeningInspector({
           <input type="number" step={50} value={opening.height} onChange={(event) => onPatch({ height: Number(event.target.value) })} />
         </label>
       </div>
+
+      <label className="bp-field">
+        <span className="mono">Pattern</span>
+        <select
+          value={style}
+          onChange={(event) => onPatch({ style: event.target.value as OpeningStyle })}
+        >
+          {styles.map((entry) => (
+            <option key={entry.value} value={entry.value}>
+              {entry.label}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      {stackable ? (
+        <label className="bp-field">
+          <span className="mono">Panels · {panels}</span>
+          <input
+            type="number"
+            min={1}
+            max={6}
+            step={1}
+            value={panels}
+            onChange={(event) => onPatch({ panels: Math.max(1, Math.min(6, Number(event.target.value))) })}
+          />
+        </label>
+      ) : null}
+
       {opening.kind === 'window' ? (
         <label className="bp-field">
           <span className="mono">Sill height · mm</span>
@@ -1816,6 +1969,62 @@ function OpeningInspector({
           Flip swing · {opening.swing === 1 ? 'left' : 'right'}
         </button>
       )}
+
+      {saved.length ? (
+        <div className="bp-form__block">
+          <p className="mono bp-form__label">Saved openings</p>
+          {saved.map((entry) => (
+            <div key={entry.id} className="bp-saved-row">
+              <button
+                type="button"
+                className="bp-btn bp-saved-row__apply"
+                onClick={() =>
+                  onPatch({
+                    width: entry.width,
+                    height: entry.height,
+                    sill: entry.sill,
+                    style: entry.style,
+                    panels: entry.panels,
+                  })
+                }
+                title={`${entry.width} × ${entry.height} mm · ${entry.style}`}
+              >
+                {entry.name}
+              </button>
+              <button
+                type="button"
+                className="bp-mini"
+                onClick={() => onRemoveType(entry.id)}
+                aria-label={`Remove ${entry.name}`}
+              >
+                ×
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="bp-form__row">
+        <input
+          className="bp-field__input"
+          value={name}
+          placeholder="Name this opening"
+          onChange={(event) => setName(event.target.value)}
+          aria-label="Saved opening name"
+        />
+        <button
+          type="button"
+          className="bp-btn"
+          disabled={!name.trim()}
+          onClick={() => {
+            onSaveType(name.trim());
+            setName('');
+          }}
+        >
+          Save
+        </button>
+      </div>
+
       <button type="button" className="bp-btn bp-btn--wide bp-btn--danger" onClick={onDelete}>
         Remove {opening.kind}
       </button>
@@ -1888,9 +2097,21 @@ function RoomInspector({
         <span className="mono">Room name</span>
         <input value={room.name} onChange={(event) => onRename(event.target.value)} />
       </label>
+      <label className="bp-field">
+        <span className="mono">Space type</span>
+        <select value={room.kind} onChange={(event) => onPatch({ kind: event.target.value as RoomKind })}>
+          <option value="room">Indoor room</option>
+          <option value="balcony">Balcony · outdoor</option>
+          <option value="stair">Stair void</option>
+        </select>
+      </label>
       <p className="bp-form__value">{m2(Math.abs(polygonArea(room.points)) / 1_000_000)}</p>
       <p className="mono bp-form__sub">
-        {room.kind === 'stair' ? 'Stair void' : 'Floor area'} · perimeter {(polygonPerimeter(room.points) / 1000).toFixed(2)} m
+        {room.kind === 'stair'
+          ? 'Stair void · not counted as floor area'
+          : room.kind === 'balcony'
+            ? 'Balcony · counted outdoors, never as indoor floor area'
+            : 'Floor area'} · perimeter {(polygonPerimeter(room.points) / 1000).toFixed(2)} m
       </p>
 
       <div className="bp-form__block">

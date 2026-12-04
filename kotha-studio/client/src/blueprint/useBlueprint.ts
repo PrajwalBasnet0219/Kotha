@@ -63,6 +63,7 @@ function newDoc(projectId: string, name: string): BlueprintDoc {
     projectId,
     name,
     wallHeight: 2800,
+    ghostOpacity: 0.16,
     updatedAt: new Date().toISOString(),
     floors: [starterFloor()],
   };
@@ -80,6 +81,7 @@ function load(projectId: string, name: string): BlueprintDoc {
       ...newDoc(projectId, name),
       ...parsed,
       name: parsed.name || name,
+      ghostOpacity: typeof parsed.ghostOpacity === 'number' ? parsed.ghostOpacity : 0.16,
       // Older saves predate finish colours; give every floor the defaults.
       floors: parsed.floors.map((floor) => ({
         ...floor,
@@ -87,6 +89,12 @@ function load(projectId: string, name: string): BlueprintDoc {
         floorColor: floor.floorColor ?? DEFAULT_FLOOR_COLOR,
         notes: floor.notes ?? [],
         sketches: floor.sketches ?? [],
+        rooms: floor.rooms.map((room) => ({ ...room, kind: room.kind ?? 'room' })),
+        openings: floor.openings.map((opening) => ({
+          ...opening,
+          style: opening.style ?? (opening.kind === 'door' ? 'single' : 'casement'),
+          panels: opening.panels ?? (opening.kind === 'window' ? 2 : 1),
+        })),
       })),
     };
   } catch {
@@ -174,6 +182,15 @@ export function useBlueprint(projectId: string, projectName: string) {
 
   const setWallHeight = useCallback(
     (value: number) => commit((current) => ({ ...current, wallHeight: value })),
+    [commit],
+  );
+
+  const setGhostOpacity = useCallback(
+    (value: number) =>
+      commit((current) => ({
+        ...current,
+        ghostOpacity: Math.max(0.03, Math.min(1, value)),
+      })),
     [commit],
   );
 
@@ -280,6 +297,7 @@ export function useBlueprint(projectId: string, projectName: string) {
     canUndo: past.current.length > 0,
     canRedo: future.current.length > 0,
     setWallHeight,
+    setGhostOpacity,
     renameProject,
     addFloor,
     deleteFloor,

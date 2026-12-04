@@ -248,27 +248,14 @@ export function Intro({ compact = false }: { compact?: boolean }) {
         .to(studio, { opacity: 1, y: 0, duration: 0.55, stagger: 0.045 }, 2.4)
         .to(rules, { scaleX: 1, duration: 0.8, ease: 'expo.out' }, 2.45)
         .to(note, { opacity: 1, duration: 0.6 }, 2.6)
-        .call(() => say('Lifting the plan'), [], 2.95)
-        .to(stage, { rotateX: 72, scale: 0.9, y: '7%', duration: 0.85, ease: 'power3.inOut' }, 3)
-        .to(type, { opacity: 0.18, duration: 0.5, ease: 'power2.inOut' }, 3.2)
-        .to(plan, { opacity: 1, duration: 0.4 }, 3.35)
-        .to(planFill, { opacity: 0.55, duration: 0.6 }, 3.6)
-        .to(planPaths, {
-          strokeDashoffset: 0,
-          duration: 0.85,
-          stagger: 0.02,
-          ease: 'power2.out',
-        }, 3.4)
-        .to(planLabels, { opacity: 1, duration: 0.4, stagger: 0.08 }, 3.95)
-        .call(() => say('Returning to the sheet'), [], 4.4)
-        .to(plan, { opacity: 0, duration: 0.4 }, 4.45)
-        .to(stage, { rotateX: 0, scale: 1, y: 0, duration: 0.9, ease: 'power3.inOut' }, 4.47)
-        .to(type, { opacity: 1, duration: 0.45 }, 4.6)
-        .call(() => say('Handing over'), [], 5.2)
-        .to(meta, { opacity: 0, duration: 0.3 }, 5.25)
-        .to(root, { yPercent: -100, duration: 1, ease: 'power4.inOut' }, 5.25)
-        .call(begin, [], 5.25)
-        .to(type, { opacity: 0, duration: 0.5, ease: 'power2.in' }, 5.57);
+        // No "goes flat" beat: we do not tilt the sheet to 72° or overlay a
+        // separate flat blueprint. The drafted wordmark settles smoothly and
+        // hands off to the hero without a flat animation.
+        .call(() => say('Handing over'), [], 3.2)
+        .to(meta, { opacity: 0, duration: 0.3 }, 3.25)
+        .to(root, { yPercent: -100, duration: 1, ease: 'power4.inOut' }, 3.25)
+        .call(begin, [], 3.25)
+        .to(type, { opacity: 0, duration: 0.5, ease: 'power2.in' }, 3.55);
 
       if (compact) timeline.timeScale(2.15);
     };

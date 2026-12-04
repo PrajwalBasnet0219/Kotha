@@ -1,8 +1,11 @@
-import { MAX_REFRESH_TOKENS, type Role } from '@kotha/shared';
+import { MAX_REFRESH_TOKENS, type Role, password } from '@kotha/shared';
 import { env } from '../config/env';
 import { logger } from '../config/logger';
 import { User, type UserDoc } from '../models/User';
-import { conflict, forbidden, unauthorized } from '../utils/errors';
+import { SignupRequest } from '../models/SignupRequest';
+import { verifyGoogleCredential } from './google';
+import { sendOtpEmail } from './mail';
+import { conflict, badRequest, forbidden, gone, notFound, tooMany, unauthorized } from '../utils/errors';
 import { hashPassword, verifyDummyPassword, verifyPassword } from './password';
 import {
   sha256,
@@ -16,6 +19,7 @@ export interface PublicUser {
   name: string;
   email: string;
   role: Role;
+  source: 'password' | 'google';
   isVerified: boolean;
   avatarUrl: string;
   phone: string;
@@ -45,6 +49,33 @@ export interface LoginInput {
   password: string;
 }
 
+export interface GoogleAuthInput {
+  credential: string;
+}
+
+export interface AdminPasswordInput {
+  userId: string;
+  newPassword: string;
+}
+
+export interface SignupRequestInput {
+  name: string;
+  email: string;
+  password: string;
+  role: 'client' | 'designer';
+}
+
+export interface SignupVerifyInput {
+  email: string;
+  code: string;
+}
+
+export interface PasswordResetVerifyInput {
+  email: string;
+  code: string;
+  password: string;
+}
+
 type UserDocument = InstanceType<typeof User>;
 
 /**
@@ -58,6 +89,7 @@ export function toPublicUser(user: UserDoc): PublicUser {
     name: user.name,
     email: user.email,
     role: user.role as Role,
+    source: user.source as 'password' | 'google',
     isVerified: user.isVerified,
     avatarUrl: user.avatarUrl ?? '',
     phone: user.phone ?? '',
@@ -163,7 +195,12 @@ export async function login(input: LoginInput): Promise<SessionPayload> {
     throw unauthorized('INVALID_CREDENTIALS', 'Invalid email or password');
   }
 
-  const valid = await verifyPassword(input.password, user.passwordHash);
+  if (user.source === 'google') {
+    // Google accounts authenticate with an ID token, never with a password.
+    throw unauthorized('GOOGLE_ACCOUNT', 'This account uses Google sign-in. Continue with Google instead.');
+  }
+
+  const valid = await verifyPassword(input.password, user.passwordHash ?? '');
   if (!valid) {
     throw unauthorized('INVALID_CREDENTIALS', 'Invalid email or password');
   }
@@ -174,6 +211,290 @@ export async function login(input: LoginInput): Promise<SessionPayload> {
 
   logger.info({ userId: String(user._id) }, 'user signed in');
   return issueSession(user);
+}
+
+/**
+ * Google Identity: the client sends the ID token credential from Google
+ * Identity Services, we verify it against Google's keys, then sign into the
+ * matching account or provision a Google-only account.
+ */
+export async function googleAuth(input: GoogleAuthInput): Promise<SessionPayload> {
+  const google = await verifyGoogleCredential(input.credential);
+  const email = normalizeEmail(google.email);
+
+  const existing = await User.findOne({ email });
+  if (existing) {
+    if (!existing.isActive) {
+      throw unauthorized('ACCOUNT_INACTIVE', 'This account is not available');
+    }
+    logger.info({ userId: String(existing._id), via: 'google' }, 'user signed in with Google');
+    return issueSession(existing);
+  }
+
+  const user = await User.create({
+    name: google.name || email.split('@')[0],
+    email,
+    passwordHash: '',
+    source: 'google',
+    role: 'client',
+    isVerified: google.verified,
+    isActive: true,
+  });
+
+  logger.info({ userId: String(user._id), via: 'google', isVerified: google.verified }, 'user signed in with Google');
+  return issueSession(user);
+}
+
+/* ---------------------------------------------------------------- gmail otp */
+
+const OTP_TTL_MS = 5 * 60 * 1000;
+
+const fourDigitCode = (): string => String(Math.floor(1000 + Math.random() * 9000));
+
+/**
+ * Step one of sign-up. Nothing is created in the user collection yet: the
+ * request waits in `SignupRequest` until the Gmail code comes back.
+ */
+export async function requestSignup(input: SignupRequestInput): Promise<{ expiresInSeconds: number }> {
+  const email = normalizeEmail(input.email);
+  const role: 'client' | 'designer' = input.role === 'designer' ? 'designer' : 'client';
+
+  const existing = await User.findOne({ email }).select('_id').lean();
+  if (existing) throw conflict('EMAIL_TAKEN', 'An account already exists for that email.');
+
+  const recent = await SignupRequest.findOne({ email }).select('createdAt').lean();
+  if (recent?.createdAt && Date.now() - new Date(recent.createdAt).getTime() < 45_000) {
+    throw tooMany('A code was just sent. Wait a minute before asking for another one.', 45);
+  }
+
+  const code = fourDigitCode();
+  await SignupRequest.findOneAndUpdate(
+    { email },
+    {
+      name: input.name.trim(),
+      email,
+      passwordHash: await hashPassword(input.password),
+      role,
+      codeHash: sha256(code),
+      expiresAt: new Date(Date.now() + OTP_TTL_MS),
+      attempts: 0,
+      createdAt: new Date(),
+    },
+    { upsert: true, new: true, setDefaultsOnInsert: true },
+  );
+
+  await sendOtpEmail({ to: email, code, expiresInMinutes: 5, purpose: 'signup' });
+  logger.info({ email, role, expiresInSeconds: OTP_TTL_MS / 1000 }, 'signup code issued');
+  return { expiresInSeconds: OTP_TTL_MS / 1000 };
+}
+
+/**
+ * Step two of sign-up. The account is created only after the 4-digit code in
+ * the email matches. A verified code also proves ownership, so the user starts
+ * with `isVerified: true`.
+ */
+export async function verifySignup(input: SignupVerifyInput): Promise<SessionPayload> {
+  const email = normalizeEmail(input.email);
+  const pending = await SignupRequest.findOne({ email });
+  if (!pending) {
+    throw gone('That sign-up code has expired. Start again to get a new one.');
+  }
+  if (pending.expiresAt.getTime() <= Date.now()) {
+    await pending.deleteOne();
+    throw gone('That sign-up code has expired. Start again to get a new one.');
+  }
+
+  if (pending.codeHash !== sha256(input.code)) {
+    const attempts = (pending.attempts ?? 0) + 1;
+    if (attempts >= 5) {
+      await pending.deleteOne();
+      throw tooMany('Too many wrong codes. Start again to get a new one.', 60);
+    }
+    pending.attempts = attempts;
+    await pending.save();
+    throw unauthorized('CODE_INVALID', 'That code did not match. Check the email and try again.');
+  }
+
+  const existing = await User.findOne({ email }).select('_id').lean();
+  if (existing) {
+    await pending.deleteOne();
+    throw conflict('EMAIL_TAKEN', 'An account already exists for that email.');
+  }
+
+  let user: UserDocument;
+  try {
+    user = await User.create({
+      name: pending.name,
+      email,
+      passwordHash: pending.passwordHash,
+      role: pending.role,
+      source: 'password',
+      isVerified: true,
+      isActive: true,
+      roleAudit:
+        pending.role === 'designer'
+          ? [{ role: 'designer', note: 'designer account created after Gmail verification', at: new Date() }]
+          : [],
+    });
+  } catch (err) {
+    if ((err as { code?: number }).code === 11000) {
+      throw conflict('EMAIL_TAKEN', 'An account already exists for that email.');
+    }
+    throw err;
+  }
+
+  await pending.deleteOne();
+  logger.info({ userId: String(user._id), role: user.role }, 'signup verified and account created');
+  return issueSession(user);
+}
+
+/** Sends a reset code to the address on file. The reply never reveals whether it exists. */
+export async function requestPasswordReset(input: { email: string }): Promise<{ expiresInSeconds: number }> {
+  const email = normalizeEmail(input.email);
+  const user = await User.findOne({ email });
+
+  // Always answer the same way so this cannot be used to discover accounts.
+  if (!user || user.source === 'google') return { expiresInSeconds: OTP_TTL_MS / 1000 };
+
+  const code = fourDigitCode();
+  user.otp = sha256(code);
+  user.otpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
+  await user.save();
+
+  await sendOtpEmail({ to: email, code, expiresInMinutes: 5, purpose: 'reset' });
+  logger.info({ email, expiresInSeconds: OTP_TTL_MS / 1000 }, 'password reset code issued');
+  return { expiresInSeconds: OTP_TTL_MS / 1000 };
+}
+
+/** Checks the reset code, writes the new password and revokes old sessions. */
+export async function verifyPasswordReset(input: PasswordResetVerifyInput): Promise<{ email: string }> {
+  const email = normalizeEmail(input.email);
+  const user = await User.findOne({ email }).select('+otp +otpExpiresAt');
+  if (!user) throw unauthorized('CODE_INVALID', 'That reset code did not match. Request a new one.');
+  if (user.source === 'google') {
+    throw badRequest('This account signs in with Google, so it has no studio password.');
+  }
+
+  const matches =
+    user.otp === sha256(input.code) &&
+    user.otpExpiresAt !== null &&
+    (user.otpExpiresAt?.getTime() ?? 0) > Date.now();
+  if (!matches) {
+    throw unauthorized('CODE_INVALID', 'That reset code did not match. Request a new one.');
+  }
+
+  user.passwordHash = await hashPassword(input.password);
+  user.otp = '';
+  user.otpExpiresAt = null;
+  // A password reset signs every other device out.
+  user.refreshTokens.splice(0, user.refreshTokens.length);
+  await user.save();
+
+  logger.info({ email }, 'password reset completed');
+  return { email };
+}
+
+
+/** The one-time code a person types in to finish signing in with their Gmail. */
+export async function requestOtp(input: { email: string }): Promise<{ expiresInSeconds: number }> {
+  const email = normalizeEmail(input.email);
+  const user = await User.findOne({ email });
+  if (!user) throw notFound('No account found for that address.');
+
+  const code = String(Math.floor(1000 + Math.random() * 9000));
+  user.otp = sha256(code);
+  user.otpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
+  await user.save();
+
+  await sendOtpEmail({ to: email, code, expiresInMinutes: 5 });
+  logger.info({ email, expiresInSeconds: OTP_TTL_MS / 1000 }, 'otp issued');
+  return { expiresInSeconds: OTP_TTL_MS / 1000 };
+}
+
+/** Verifies the typed code and finishes the sign-in with that account. */
+export async function verifyOtp(input: { email: string; code: string }): Promise<SessionPayload> {
+  const email = normalizeEmail(input.email);
+  const user = await User.findOne({ email }).select('+otp +otpExpiresAt');
+  if (!user) throw unauthorized('OTP_INVALID', 'No account found for that address.');
+
+  const codeHash = sha256(input.code);
+  const matches = user.otp === codeHash && user.otpExpiresAt !== null && (user.otpExpiresAt?.getTime() ?? 0) > Date.now();
+  if (!matches) {
+    throw unauthorized('OTP_INVALID', 'The code did not match. Request a new one.');
+  }
+
+  user.otp = '';
+  user.otpExpiresAt = null;
+  await user.save();
+
+  logger.info({ email }, 'otp verified, session issued');
+  return issueSession(user);
+}
+
+/**
+ * Admin password change, step one.
+ *
+ * The new password is hashed and held as `pendingPasswordHash`; the current
+ * `passwordHash` is NOT touched. A 4-digit code is sent to the account's
+ * Gmail. Nothing is accepted until `adminPasswordVerify` succeeds.
+ */
+export async function adminPasswordChange(input: AdminPasswordInput): Promise<{ sentTo: string }> {
+  const user = await User.findById(input.userId);
+  if (!user) throw notFound('No account found for that address.');
+  if (user.source === 'google') {
+    throw badRequest('This account signs in with Google, so it has no studio password.');
+  }
+
+  const parsed = password.safeParse(input.newPassword);
+  if (!parsed.success) {
+    throw badRequest(parsed.error.issues[0]?.message ?? 'Password is not acceptable.');
+  }
+
+  const code = fourDigitCode();
+  user.pendingPasswordHash = await hashPassword(input.newPassword);
+  user.adminOtp = sha256(code);
+  user.adminOtpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
+  await user.save();
+
+  await sendOtpEmail({ to: user.email, code, expiresInMinutes: 5, purpose: 'admin' });
+  logger.info({ userId: String(user._id), email: user.email }, 'admin password change issued otp');
+  return { sentTo: user.email };
+}
+
+export interface AdminPasswordVerifyInput {
+  userId: string;
+  code: string;
+}
+
+/**
+ * Admin password change, step two. The pending password is applied only when
+ * the 4-digit Gmail code matches. Old sessions are revoked.
+ */
+export async function adminPasswordVerify(input: AdminPasswordVerifyInput): Promise<{ email: string }> {
+  const user = await User.findById(input.userId).select('+pendingPasswordHash +adminOtp +adminOtpExpiresAt');
+  if (!user) throw notFound('No account found for that address.');
+
+  const matches =
+    user.adminOtp === sha256(input.code) &&
+    user.adminOtpExpiresAt !== null &&
+    (user.adminOtpExpiresAt?.getTime() ?? 0) > Date.now();
+  if (!matches) {
+    throw unauthorized('CODE_INVALID', 'That code did not match. Request a new change.');
+  }
+  if (!user.pendingPasswordHash) {
+    throw badRequest('No pending password change. Start again.');
+  }
+
+  user.passwordHash = user.pendingPasswordHash;
+  user.pendingPasswordHash = '';
+  user.adminOtp = '';
+  user.adminOtpExpiresAt = null;
+  // A password change signs every other device out.
+  user.refreshTokens.splice(0, user.refreshTokens.length);
+  await user.save();
+
+  logger.info({ userId: String(user._id), email: user.email }, 'admin password change verified and applied');
+  return { email: user.email };
 }
 
 export async function refresh(presentedToken: string): Promise<SessionPayload> {

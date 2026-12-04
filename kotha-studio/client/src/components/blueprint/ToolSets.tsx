@@ -33,6 +33,7 @@ const DRAFTING: Group[] = [
       { id: 'wall', label: 'Wall', icon: 'M3 20h18M4 20L20 4', tool: 'wall', large: true },
       { id: 'room', label: 'Room', icon: 'M4 5h16v14H4z', tool: 'room', large: true },
       { id: 'stair', label: 'Stair', icon: 'M4 19h4v-4h4v-4h4V7h4', tool: 'stair' },
+      { id: 'balcony', label: 'Balcony', icon: 'M3 15h18v5H3zM3 15V9M21 15V9M7 15V9M11 15V9M15 15V9M19 15V9', tool: 'balcony' },
       { id: 'door', label: 'Door', icon: 'M5 20V5h9v15M14 12h6', tool: 'door' },
       { id: 'window', label: 'Window', icon: 'M4 6h16v12H4zM12 6v12', tool: 'window' },
       { id: 'furniture', label: 'Furniture', icon: 'M6 10V5h12v5M5 10h14v6H5zM7 16v3M17 16v3', tool: 'furniture' },
@@ -98,6 +99,7 @@ const DRAFTING: Group[] = [
     label: 'Sheet',
     actions: [
       { id: 'select', label: 'Select', icon: 'M5 3l14 9-6 1-3 6z', tool: 'select', large: true },
+      { id: 'pan', label: 'Hand / pan', icon: 'M8 13V5a2 2 0 0 1 4 0v6M12 11V4a2 2 0 0 1 4 0v7M16 11V6a2 2 0 0 1 4 0v8a7 7 0 0 1-7 7h-1a7 7 0 0 1-7-7v-4a2 2 0 0 1 4 0', tool: 'pan', large: true },
       { id: 'fit', label: 'Fit sheet', icon: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', command: 'fit', large: true },
       { id: 'layers', label: 'Layers', icon: 'M12 3 3 8l9 5 9-5-9-5ZM3 13l9 5 9-5', command: 'layers' },
       { id: 'materials', label: 'Materials', icon: 'M4 6h16v12H4zM8 6v12M16 6v12', command: 'materials' },

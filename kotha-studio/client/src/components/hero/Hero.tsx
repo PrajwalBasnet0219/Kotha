@@ -121,7 +121,7 @@ export function Hero() {
       start: 'top top',
       end: 'bottom top',
       onUpdate: (self) => {
-        scatterTarget.current = self.progress;
+        scatterTarget.current = clamp(self.progress);
       },
     });
     return () => trigger.kill();
@@ -154,7 +154,8 @@ export function Hero() {
       const { a, b, cx, cy, unit, word } = metrics.current;
       if (a > 0 && visible.current) {
         scatter.current += (scatterTarget.current - scatter.current) * 0.075;
-        const s = clamp(scatter.current);
+        scatter.current = clamp(scatter.current);
+        const s = scatter.current;
         const drift = easeOutCubic(s);
         const clock = still ? 0 : elapsed;
 
@@ -184,12 +185,14 @@ export function Hero() {
           if (word) {
             const dx = Math.max(word.x0 - px, 0, px - word.x1);
             const dy = Math.max(word.y0 - py, 0, py - word.y1);
-            clear = clamp(Math.hypot(dx, dy) / 64);
+            clear = Math.max(0.25, clamp(Math.hypot(dx, dy) / 64));
           }
 
           const scale = (0.58 + 0.42 * intro) * unit * (1 + drift * 0.06);
           const rot = item.tilt + (still ? 0 : Math.sin(elapsed * 0.44 + index) * 1.4);
-          const opacity = (front ? 1 : 0.82) * intro * (1 - drift * 0.95) * clear;
+          const opacity = ready.current
+            ? Math.max(0.12, (front ? 1 : 0.82) * intro * (1 - drift * 0.95) * clear)
+            : 0;
 
           el.style.zIndex = front ? '4' : '1';
           el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -50%) rotate(${rot.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
@@ -197,7 +200,7 @@ export function Hero() {
         });
 
         center.style.transform = `translate3d(0, ${(-72 * drift).toFixed(1)}px, 0) scale(${(1 + drift * 0.05).toFixed(3)})`;
-        center.style.opacity = armed ? Math.max(0, 1 - drift * 1.25).toFixed(3) : '0';
+        center.style.opacity = ready.current ? Math.max(0, 1 - drift * 1.25).toFixed(3) : '1';
         hero.style.setProperty('--s', s.toFixed(4));
       }
       raf = requestAnimationFrame(paint);
@@ -297,13 +300,6 @@ export function Hero() {
           <p className="mono">Live specimen — living / 4.20 × 3.60 m</p>
           <p className="mono hero__spec-dim">15.12 m² · 15.60 m perimeter · wall 120 mm</p>
         </div>
-
-        <a href="#blueprint" className="scroll-cue" aria-label="Scroll to the blueprint">
-          <span className="scroll-cue__line">
-            <span className="scroll-cue__dot" />
-          </span>
-          <span className="mono">Scroll to draw</span>
-        </a>
 
         <div className="hero__readout">
           <span className="mono" ref={readoutRef}>
