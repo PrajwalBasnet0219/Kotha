@@ -5,7 +5,7 @@ import { User, type UserDoc } from '../models/User';
 import { SignupRequest } from '../models/SignupRequest';
 import { verifyGoogleCredential } from './google';
 import { sendOtpEmail } from './mail';
-import { conflict, badRequest, forbidden, gone, notFound, tooMany, unauthorized } from '../utils/errors';
+import { conflict, badRequest, forbidden, gone, notFound, serviceUnavailable, tooMany, unauthorized } from '../utils/errors';
 import { hashPassword, verifyDummyPassword, verifyPassword } from './password';
 import {
   sha256,
@@ -283,7 +283,16 @@ export async function requestSignup(input: SignupRequestInput): Promise<{ expire
     { upsert: true, new: true, setDefaultsOnInsert: true },
   );
 
-  await sendOtpEmail({ to: email, code, expiresInMinutes: 5, purpose: 'signup' });
+  try {
+    await sendOtpEmail({ to: email, code, expiresInMinutes: 5, purpose: 'signup' });
+  } catch (err) {
+    // No code was sent: drop the pending request so it can be retried cleanly.
+    await SignupRequest.deleteOne({ email });
+    logger.error({ email, err }, 'could not send signup code');
+    throw serviceUnavailable(
+      'We could not send the verification email. Check Gmail SMTP (SMTP_USER + app password) and try again.',
+    );
+  }
   logger.info({ email, role, expiresInSeconds: OTP_TTL_MS / 1000 }, 'signup code issued');
   return { expiresInSeconds: OTP_TTL_MS / 1000 };
 }
