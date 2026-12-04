@@ -51,7 +51,6 @@ export function AuthShell({ eyebrow, title, lede, children, foot }: AuthShellPro
         </div>
 
         <div className="auth__art-foot">
-          <span className="mono">27.7172° N · 85.3240° E</span>
           <span className="mono">Kathmandu</span>
         </div>
       </aside>
