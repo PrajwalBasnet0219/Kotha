@@ -2833,3 +2833,46 @@
 .auth .role-choice__option { padding: 7px 9px; }
 .auth .role-choice__name { font-size: 15px; }
 .auth .role-choice__desc { font-size: 11px; }
+
+/* ---------------------------------------------------------------- blueprint code popup */
+.bp-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--paper) 70%, transparent);
+  backdrop-filter: blur(2px);
+  animation: bp-code-in 200ms ease both;
+}
+.bp-modal {
+  width: min(420px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--ink-38);
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--hair-2) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hair-2) 1px, transparent 1px);
+  background-size: 16px 16px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.18);
+}
+.bp-modal .signup-review { padding-top: 4px; }
+@media (prefers-reduced-motion: reduce) { .bp-modal-backdrop { animation: none; } }
+
+/* keep login/signup compact — no need to scroll to submit */
+.auth { min-height: 100vh; }
+.auth .auth__panel { padding: clamp(12px, 2vw, 22px); justify-content: center; }
+.auth .auth__top { margin-bottom: 10px; }
+.auth .auth__card { flex: 0 1 auto; }
+.auth .auth__title { font-size: clamp(22px, 2.6vw, 30px); margin-bottom: 6px; }
+.auth .auth__lede { margin-bottom: 10px; }
+.auth .form { gap: 8px; }
+.auth .role-choice { padding: 8px; }
+.auth .role-choice__option { padding: 6px 8px; }
+.auth .role-choice__desc { display: none; }
+.auth .auth__note { font-size: 11px; margin-top: 4px; }
+.auth .form__submit { padding: 10px 16px; }
