@@ -10,7 +10,14 @@ const schema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   CLIENT_URL: z.string().url().default('http://localhost:5173'),
 
-  MONGO_URI: z.string().min(1).default('mongodb://127.0.0.1:27017/kotha'),
+  // Prefer MONGO_URI. MONGODB_URI (e.g. from Atlas) is accepted as an alias.
+  MONGO_URI: z.string().min(1).optional(),
+  MONGODB_URI: z.string().min(1).optional().default(''),
+  // Separate Atlas DB-user credentials; used to fill an empty/<password>
+  // placeholder inside MONGO_URI / MONGODB_URI. Never logged. Secrets stay in
+  // `.env` / host env, never in code.
+  MONGODB_USERNAME: z.string().optional().default(''),
+  MONGODB_PASSWORD: z.string().optional().default(''),
 
   GOOGLE_CLIENT_ID: z.string().trim().min(1).optional(),
   GOOGLE_CLIENT_SECRET: z.string().trim().optional().default(''),
@@ -50,7 +57,7 @@ if (!parsed.success) {
   process.exit(1);
 }
 
-export const env = parsed.data;
+export const env = { ...parsed.data, MONGO_URI: resolveMongoUri(parsed.data) };
 export const isProd = env.NODE_ENV === 'production';
 export const isTest = env.NODE_ENV === 'test';
 
@@ -60,3 +67,40 @@ export const corsOrigins = [env.CLIENT_URL, 'http://localhost:5173', 'http://127
 
 export const mailEnabled = Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
 export const khaltiEnabled = Boolean(env.KHALTI_SECRET_KEY);
+
+
+/**
+ * Build the MongoDB connection string without ever printing secrets.
+ * Prefer `MONGO_URI`, fall back to `MONGODB_URI`, fill an empty or
+ * `<password>` placeholder from `MONGODB_USERNAME` / `MONGODB_PASSWORD`, and
+ * default to local dev Mongo.
+ */
+function resolveMongoUri(data: {
+  MONGO_URI?: string;
+  MONGODB_URI?: string;
+  MONGODB_USERNAME?: string;
+  MONGODB_PASSWORD?: string;
+}): string {
+  const base = (data.MONGO_URI ?? '').trim() || (data.MONGODB_URI ?? '').trim() || 'mongodb://127.0.0.1:27017/kotha';
+  const user = (data.MONGODB_USERNAME ?? '').trim();
+  const pass = (data.MONGODB_PASSWORD ?? '').trim();
+
+  // Only rewrite when we have a well-formed URL to edit.
+  let url: URL;
+  try {
+    url = new URL(base);
+  } catch {
+    return base;
+  }
+
+  const rawPass = decodeURIComponent(url.password || '');
+  const placeholder = rawPass === '' || rawPass === '<password>' || rawPass === 'password' || rawPass === 'PASS';
+  // Node's URL setter percent-encodes userinfo; assign raw values once.
+  if (user && !url.username) url.username = user;
+  if (placeholder && pass) url.password = pass;
+
+  // Re-assemble; strip a trailing '?' when there are no query params.
+  let out = url.toString();
+  out = out.replace(/\?$/, '');
+  return out;
+}
