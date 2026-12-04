@@ -237,8 +237,10 @@ export function SignUp() {
             The account is created only after the code is verified.
           </p>
         </form>
-      ) : (
-        <form className="form" onSubmit={verifyAndCreate}>
+      ) : null}
+      {step === 'code' ? (
+        <div className="bp-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !verifying) backToDetails(); }}>
+        <form className="form bp-modal" role="dialog" aria-modal="true" aria-label="Email verification code" onSubmit={verifyAndCreate}>
           <div className="signup-review">
             <div>
               <p className="mono signup-review__label">Creating account for</p>
@@ -289,7 +291,8 @@ export function SignUp() {
             Not the right address? <button type="button" className="link-btn" onClick={backToDetails}>Use different details</button>
           </p>
         </form>
-      )}
+        </div>
+      ) : null}
     </AuthShell>
   );
 }
