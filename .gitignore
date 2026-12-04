@@ -39,6 +39,9 @@ Thumbs.db
 Kotha_Studio_Project_Proposal (copy 1).docx
 
 # proposal / doc deliverables (kept locally, not tracked)
+proposal/
+assest/
+assets-reference/
 *.pdf
 *.docx
 *.pptx
