@@ -2800,3 +2800,36 @@
   letter-spacing: 0.05em;
   color: var(--ink-38);
 }
+
+/* ---------------------------------------------------------------- compact auth (no scroll to submit) */
+.auth .auth__panel { padding: clamp(16px, 2.5vw, 28px); }
+.auth .auth__top { margin-bottom: clamp(12px, 1.8vw, 18px); }
+.auth .auth__eyebrow { margin-bottom: 8px; }
+.auth .auth__title {
+  font-size: clamp(24px, 3vw, 34px);
+  line-height: 1;
+  margin-bottom: 8px;
+}
+.auth .auth__lede {
+  font-size: 12.5px;
+  line-height: 1.45;
+  margin-bottom: 14px;
+}
+.auth .auth__foot { margin-top: 12px; }
+
+.auth .form { gap: 9px; }
+.auth .field { gap: 4px; }
+.auth .field .mono { font-size: 10px; }
+.auth .field input,
+.auth .field select,
+.auth .field textarea { padding: 9px 10px; font-size: 13.5px; }
+.auth .field__hint { font-size: 10px; margin-top: 1px; }
+.auth .form__submit { padding: 11px 18px; }
+.auth .form__row { font-size: 12px; }
+
+.auth .check { font-size: 12px; line-height: 1.4; }
+
+.auth .role-choice { padding: 9px; gap: 6px; }
+.auth .role-choice__option { padding: 7px 9px; }
+.auth .role-choice__name { font-size: 15px; }
+.auth .role-choice__desc { font-size: 11px; }
