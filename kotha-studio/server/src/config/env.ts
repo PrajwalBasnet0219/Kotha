@@ -97,11 +97,10 @@ function resolveMongoUri(data: {
     return base;
   }
 
-  const rawPass = decodeURIComponent(url.password || '');
-  const placeholder = rawPass === '' || rawPass === '<password>' || rawPass === 'password' || rawPass === 'PASS';
   // Node's URL setter percent-encodes userinfo; assign raw values once.
-  if (user && !url.username) url.username = user;
-  if (placeholder && pass) url.password = pass;
+  // Separate credentials, when provided, always win over anything in the URI.
+  if (user) url.username = user;
+  if (pass) url.password = pass;
 
   // Re-assemble; strip a trailing '?' when there are no query params.
   let out = url.toString();
