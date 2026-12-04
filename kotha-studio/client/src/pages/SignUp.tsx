@@ -175,14 +175,6 @@ export function SignUp() {
             ))}
           </fieldset>
 
-          {role === 'designer' ? (
-            <p className="field__hint mono">
-              Designer accounts can review any shared project and leave pinned comments.
-            </p>
-          ) : null}
-
-          <p className="field__hint mono">Admin accounts are issued by Gritfeat, not created here.</p>
-
           <label className="field">
             <span className="mono">Password</span>
             <div className="field__row">

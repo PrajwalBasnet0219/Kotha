@@ -296,11 +296,6 @@ export function Hero() {
       </div>
 
       <div className="hero__foot">
-        <div className="hero__spec">
-          <p className="mono">Live specimen — living / 4.20 × 3.60 m</p>
-          <p className="mono hero__spec-dim">15.12 m² · 15.60 m perimeter · wall 120 mm</p>
-        </div>
-
         <div className="hero__readout">
           <span className="mono" ref={readoutRef}>
             X 4200 · Y 3600
