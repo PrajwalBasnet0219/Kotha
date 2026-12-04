@@ -53,3 +53,8 @@ kotha-studio/Profile *.png
 # working notes / archives (kept locally)
 *.zip
 Background music.mp3
+
+# local credentials / env secrets (never commit)
+*.env
+*atlas-credentials*.env
+!*.env.example
