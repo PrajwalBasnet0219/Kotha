@@ -14,7 +14,9 @@ const userSchema = new Schema(
   {
     name: { type: String, required: true, trim: true, minlength: 2, maxlength: 60 },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
-    passwordHash: { type: String, required: true, select: false },
+    // Google accounts sign in with an ID token, so they never have a password.
+    passwordHash: { type: String, required: false, select: false, default: '' },
+    source: { type: String, enum: ['password', 'google'], default: 'password', index: true },
     role: { type: String, enum: ROLES, default: 'client', index: true },
     isVerified: { type: Boolean, default: false },
     avatarUrl: { type: String, default: '' },
@@ -30,6 +32,13 @@ const userSchema = new Schema(
     },
     verifyToken: { type: tokenSchema, default: null },
     resetToken: { type: tokenSchema, default: null },
+    otp: { type: String, default: '' },
+    otpExpiresAt: { type: Date, default: null },
+    // Admin-initiated password change waiting for Gmail verification.
+    // Kept separate from `otp` so a reset code can never verify this.
+    pendingPasswordHash: { type: String, default: '', select: false },
+    adminOtp: { type: String, default: '', select: false },
+    adminOtpExpiresAt: { type: Date, default: null, select: false },
     isActive: { type: Boolean, default: true },
     roleAudit: {
       type: [{ role: String, note: String, by: { type: Schema.Types.ObjectId, ref: 'User' }, at: Date }],
@@ -48,6 +57,11 @@ userSchema.set('toJSON', {
     delete (ret as Record<string, unknown>).refreshTokens;
     delete (ret as Record<string, unknown>).verifyToken;
     delete (ret as Record<string, unknown>).resetToken;
+    delete (ret as Record<string, unknown>).otp;
+    delete (ret as Record<string, unknown>).otpExpiresAt;
+    delete (ret as Record<string, unknown>).pendingPasswordHash;
+    delete (ret as Record<string, unknown>).adminOtp;
+    delete (ret as Record<string, unknown>).adminOtpExpiresAt;
     return ret;
   },
 });

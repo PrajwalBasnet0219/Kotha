@@ -2,14 +2,14 @@
  * Google Identity Services bridge.
  *
  * With VITE_GOOGLE_CLIENT_ID set, the button opens Google's real account
- * picker and the ID token is exchanged with the API when VITE_API_URL is set.
- * Until the API exists, the token's payload is decoded locally only to get
- * the email and name for the device-level account. That is NOT a security
- * boundary — the server must verify the token when the API goes live.
+ * picker and the ID token is exchanged with the API (which verifies it against
+ * Google's keys) when VITE_API_URL is set. The API returns the session user.
  *
  * With no client ID, the UI falls back to the local GoogleDialog so the app
  * remains usable offline.
  */
+
+import { type UserRecord, uid } from './store';
 
 const CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '').trim();
 const API_URL = (import.meta.env.VITE_API_URL ?? '').trim();
@@ -28,7 +28,7 @@ declare global {
   }
 }
 
-export type GoogleIdentity = { email: string; name: string; picture?: string; verified: boolean };
+export type GoogleIdentity = { email: string; name: string; picture?: string; verified: boolean; user?: UserRecord };
 
 export function googleEnabled(): boolean {
   return CLIENT_ID.length > 0;
@@ -84,11 +84,41 @@ async function exchangeWithApi(credential: string): Promise<GoogleIdentity | nul
     body: JSON.stringify({ credential }),
   });
   if (!response.ok) throw new Error('The studio could not verify your Google account.');
-  const data = (await response.json()) as { email?: string; name?: string; user?: { email?: string; name?: string } };
-  const email = data.email ?? data.user?.email;
-  const name = data.name ?? data.user?.name;
+  const body = (await response.json().catch(() => null)) as {
+    data?: {
+      user?: {
+        id?: string;
+        name?: string;
+        email?: string;
+        role?: string;
+        source?: string;
+        isVerified?: boolean;
+        createdAt?: string;
+        avatarUrl?: string;
+      };
+      accessToken?: string;
+      expiresIn?: number;
+      refreshToken?: string;
+    };
+  } | null;
+  const payload = body?.data;
+  const googleUser = payload?.user;
+  const email = (googleUser?.email ?? '').trim().toLowerCase();
   if (!email) throw new Error('The studio did not receive a Google email address.');
-  return { email, name: name || email.split('@')[0], verified: true };
+  const name = googleUser?.name?.trim() || email.split('@')[0];
+  const user: UserRecord | undefined = googleUser
+    ? {
+        id: googleUser.id ?? uid('user'),
+        name,
+        email,
+        role: googleUser.role === 'designer' ? 'designer' : googleUser.role === 'admin' ? 'admin' : 'client',
+        source: 'google',
+        secret: '',
+        createdAt: googleUser.createdAt ?? new Date().toISOString(),
+        profile: googleUser.avatarUrl ? { avatarUrl: googleUser.avatarUrl } : undefined,
+      }
+    : undefined;
+  return { email, name, verified: googleUser?.isVerified ?? true, user };
 }
 
 export async function startGoogleSignIn(): Promise<GoogleIdentity> {
@@ -107,9 +137,8 @@ export async function startGoogleSignIn(): Promise<GoogleIdentity> {
 
     window.google!.accounts.id.initialize({
       client_id: CLIENT_ID,
-      ux_mode: 'popup',
+      ux_mode: 'redirect',
       auto_select: false,
-      cancel_on_tap_outside: true,
       callback: (response: { credential?: string; error?: string }) => {
         if (response.error) finish(new Error('Google sign-in was cancelled.'));
         else finish(undefined, response.credential);

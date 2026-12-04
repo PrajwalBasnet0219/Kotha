@@ -263,6 +263,58 @@ export function passwordIssue(value: string): string | null {
 export const ADMIN_INVITE_CODE =
   (import.meta.env.VITE_ADMIN_INVITE as string | undefined) ?? 'KOTHA-GRITFEAT-2026';
 
+/**
+ * Catalogue pieces added after the first release. Kept separate so an existing
+ * local database can receive them without losing any edits to the old entries.
+ */
+const CATEGORY_ADDITIONS: Category[] = [
+  { id: 'cat_bedroom', name: 'Bedroom' },
+  { id: 'cat_bath', name: 'Bath' },
+  { id: 'cat_kitchen', name: 'Kitchen' },
+  { id: 'cat_decor', name: 'Decor' },
+];
+
+const CATALOG_ADDITIONS: Product[] = [
+  ['prd_armchair', 'Reading armchair', 'Seating', 820, 840, 760, 'Linen, oak', 46000],
+  ['prd_bench', 'Dining bench', 'Seating', 1500, 380, 450, 'Sal wood', 18000],
+  ['prd_ottoman', 'Round ottoman', 'Seating', 620, 620, 420, 'Wool, foam', 14500],
+  ['prd_coffee', 'Coffee table', 'Tables', 1100, 600, 400, 'Walnut, glass', 26000],
+  ['prd_desk', 'Writing desk', 'Tables', 1300, 650, 740, 'Teak, steel', 38000],
+  ['prd_side', 'Side table', 'Tables', 450, 450, 520, 'Ash', 9500],
+  ['prd_wardrobe', 'Wardrobe, two door', 'Storage', 1200, 600, 2100, 'Plywood, laminate', 47000],
+  ['prd_bookshelf', 'Low bookshelf', 'Storage', 1800, 350, 900, 'Pine', 24000],
+  ['prd_console', 'Console table', 'Storage', 1200, 350, 800, 'Mango wood', 21000],
+  ['prd_pendant', 'Pendant light', 'Lighting', 420, 420, 320, 'Brass, opal glass', 12500],
+  ['prd_tablelamp', 'Table lamp', 'Lighting', 280, 280, 540, 'Ceramic, linen', 7800],
+  ['prd_planter', 'Planter, tall', 'Plant', 420, 420, 900, 'Terracotta', 3200],
+  ['prd_palm', 'Areca palm', 'Plant', 600, 600, 1700, 'Dypsis lutescens', 4800],
+  ['prd_runner', 'Hall runner', 'Textile', 2400, 800, 10, 'Wool, cotton warp', 16000],
+  ['prd_curtain', 'Linen curtain', 'Textile', 1400, 120, 2400, 'Washed linen', 11000],
+  ['prd_bed_king', 'King bed', 'Bedroom', 1930, 2030, 950, 'Teak, cotton', 112000],
+  ['prd_nightstand', 'Nightstand', 'Bedroom', 480, 400, 550, 'Teak', 12500],
+  ['prd_dresser', 'Six-drawer dresser', 'Bedroom', 1600, 450, 800, 'Walnut veneer', 52000],
+  ['prd_bathtub', 'Freestanding tub', 'Bath', 1700, 800, 580, 'Acrylic', 68000],
+  ['prd_vanity', 'Vanity, single basin', 'Bath', 900, 500, 850, 'Ceramic, oak', 34000],
+  ['prd_shower', 'Shower tray', 'Bath', 900, 900, 60, 'Stone resin', 22000],
+  ['prd_kitchen_run', 'Kitchen run, 3 unit', 'Kitchen', 1800, 600, 900, 'Plywood, quartz', 96000],
+  ['prd_island', 'Kitchen island', 'Kitchen', 1600, 900, 900, 'Oak, quartz', 74000],
+  ['prd_fridge', 'Refrigerator', 'Kitchen', 700, 700, 1850, 'Steel', 88000],
+  ['prd_mirror', 'Wall mirror', 'Decor', 800, 60, 1600, 'Oak, glass', 15500],
+  ['prd_art', 'Framed print', 'Decor', 600, 40, 800, 'Paper, oak', 6500],
+  ['prd_shelf_decor', 'Object shelf', 'Decor', 900, 220, 40, 'Brass', 7200],
+].map(([id, name, category, w, d, h, material, price]) => ({
+  id: id as string,
+  name: name as string,
+  category: category as string,
+  w: w as number,
+  d: d as number,
+  h: h as number,
+  material: material as string,
+  price: price as number,
+  state: 'published' as ProductState,
+  updatedAt: '2026-11-24T10:00:00+05:45',
+}));
+
 function seed(): Db {
   return {
     // No seeded accounts. Every account is created through signup, so the
@@ -275,8 +327,10 @@ function seed(): Db {
       { id: 'cat_lighting', name: 'Lighting' },
       { id: 'cat_plant', name: 'Plant' },
       { id: 'cat_textile', name: 'Textile' },
+      ...CATEGORY_ADDITIONS,
     ],
     products: [
+      ...CATALOG_ADDITIONS,
       {
         id: 'prd_sofa',
         name: 'Two-seat sofa',
@@ -434,6 +488,20 @@ function read(): Db {
       activity: parsed.activity ?? [],
       deletedAccounts: parsed.deletedAccounts ?? [],
     };
+
+    // Catalogue growth: add the pieces and groups introduced after this local
+    // database was first saved. Existing entries are left untouched.
+    const missingProducts = CATALOG_ADDITIONS.filter(
+      (entry) => !db.products.some((product) => product.id === entry.id),
+    );
+    const missingCategories = CATEGORY_ADDITIONS.filter(
+      (entry) => !db.categories.some((category) => category.id === entry.id),
+    );
+    if (missingProducts.length || missingCategories.length) {
+      db.products = [...db.products, ...missingProducts];
+      db.categories = [...db.categories, ...missingCategories];
+      window.localStorage.setItem(KEY, JSON.stringify(db));
+    }
 
     // The owner address was once entered with an extra "k". Move that local
     // account onto the correct address so its plans and profile are kept.

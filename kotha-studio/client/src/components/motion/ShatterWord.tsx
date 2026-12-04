@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { gsap, reducedMotion } from '../../lib/motion';
+import TechText from '../reactbits/TechText';
 
 /** Four irregular slices per letter — just enough to read as a break without
  *  turning the wordmark into confetti. Shared edges tile the glyph box. */
@@ -65,11 +66,66 @@ export function ShatterWord({ text, className = '', play = true, delay = 0 }: Sh
     return () => ctx.revert();
   }, [delay, play]);
 
-  const shatter = () => {
+  const resetShatter = () => {
+    const el = ref.current;
+    if (!el) return;
+    const pieces = Array.from(el.querySelectorAll<HTMLElement>('.shatter-piece'));
+    if (!pieces.length) return;
+    gsap.killTweensOf(pieces);
+    pieces.forEach((piece) => piece.classList.remove('is-shattered'));
+    gsap.to(pieces, {
+      x: 0,
+      y: 0,
+      rotate: 0,
+      opacity: 1,
+      duration: reducedMotion() ? 0 : 0.55,
+      ease: 'power3.inOut',
+      stagger: { each: 0.01, from: 'start' },
+    });
+    busy.current = false;
+  };
+
+  const shatter = (event?: React.PointerEvent<HTMLElement>) => {
     const el = ref.current;
     if (!el || busy.current || reducedMotion()) return;
-    const pieces = el.querySelectorAll<HTMLElement>('.shatter-piece');
+    const pieces = Array.from(el.querySelectorAll<HTMLElement>('.shatter-piece'));
     if (!pieces.length) return;
+
+    // Localized shatter: only the slices under (or nearest) the cursor break.
+    // The whole word never shatters at once.
+    let targets = pieces;
+    if (event) {
+      const rect = el.getBoundingClientRect();
+      const cx = event.clientX - rect.left;
+      const cy = event.clientY - rect.top;
+      const radius = 96;
+      const inside = pieces.filter((piece) => {
+        const r = piece.getBoundingClientRect();
+        const px = r.left + r.width / 2 - rect.left;
+        const py = r.top + r.height / 2 - rect.top;
+        return Math.hypot(px - cx, py - cy) <= radius;
+      });
+      if (inside.length) {
+        targets = inside;
+      } else {
+        let best = pieces[0];
+        let bestD = Infinity;
+        for (const piece of pieces) {
+          const r = piece.getBoundingClientRect();
+          const px = r.left + r.width / 2 - rect.left;
+          const py = r.top + r.height / 2 - rect.top;
+          const d = Math.hypot(px - cx, py - cy);
+          if (d < bestD) {
+            bestD = d;
+            best = piece;
+          }
+        }
+        targets = [best];
+      }
+    } else {
+      // No cursor: shatter a single quiet slice, never the whole wordmark.
+      targets = [pieces[Math.floor(Math.random() * pieces.length)]];
+    }
 
     busy.current = true;
     const timeline = gsap.timeline({
@@ -78,29 +134,17 @@ export function ShatterWord({ text, className = '', play = true, delay = 0 }: Sh
       },
     });
 
-    timeline
-      .to(pieces, {
-        x: (i: number) => DRIFT[i % 4].x,
-        y: (i: number) => DRIFT[i % 4].y,
-        rotate: (i: number) => DRIFT[i % 4].rotate,
-        opacity: 0.82,
-        duration: 0.26,
-        ease: 'power2.out',
-        stagger: { each: 0.006, from: 'start' },
-      })
-      .to(
-        pieces,
-        {
-          x: 0,
-          y: 0,
-          rotate: 0,
-          opacity: 1,
-          duration: 0.66,
-          ease: 'power3.inOut',
-          stagger: { each: 0.014, from: 'random' },
-        },
-        0.3,
-      );
+    // Shattered slices float independently while the cursor is on the word.
+    targets.forEach((piece) => piece.classList.add('is-shattered'));
+    timeline.to(targets, {
+      x: (i: number) => DRIFT[i % 4].x,
+      y: (i: number) => DRIFT[i % 4].y,
+      rotate: (i: number) => DRIFT[i % 4].rotate,
+      opacity: 0.9,
+      duration: 0.28,
+      ease: 'power2.out',
+      stagger: { each: 0.006, from: 'start' },
+    });
   };
 
   // One quiet shatter after the arrival, so the mark shows what it does.
@@ -118,11 +162,15 @@ export function ShatterWord({ text, className = '', play = true, delay = 0 }: Sh
       ref={ref}
       className={`wordmark shatter ${className}`.trim()}
       aria-label={text}
-      onPointerEnter={() => {
+      onPointerMove={(event) => {
         setHovered(true);
-        shatter();
+        // Localized shatter only; don't stack animations or reassemble.
+        if (!busy.current) shatter(event);
       }}
-      onPointerLeave={() => setHovered(false)}
+      onPointerLeave={() => {
+        setHovered(false);
+        resetShatter();
+      }}
     >
       <span className="shatter-word" aria-hidden="true">
         {Array.from(text).map((char, charIndex) => (
@@ -143,6 +191,22 @@ export function ShatterWord({ text, className = '', play = true, delay = 0 }: Sh
             </span>
           </span>
         ))}
+      </span>
+      {/* React Bits TechText: dashed-vector surround on the shattered piece.
+          No duplicate shattered word; it only adds the frame/speck effect. */}
+      <span className="shatter-tech" aria-hidden="true">
+        <TechText
+          text=""
+          reveal="area"
+          selection={false}
+          draggable={false}
+          clickKick={false}
+          labels={false}
+          specks={10}
+          sweep={false}
+          intro="none"
+          guides={false}
+        />
       </span>
     </h1>
   );

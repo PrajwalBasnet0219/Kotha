@@ -1,0 +1,57 @@
+# Render full-stack blueprint for Kotha Studio.
+# Connect the Kotha GitHub repo, then "Create > Blueprint" and point it at
+# this file. Secrets (SMTP password, JWT secrets, Google keys) are entered in
+# the Render dashboard — never commit them. See DEPLOY.md.
+services:
+  - type: web
+    name: kotha-studio
+    runtime: node
+    region: oregon
+    plan: starter
+    rootDir: kotha-studio
+    branch: main
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: '22'
+      # Where the browser reaches the API. Leave empty on Render: the client is
+      # served by the same service, so it uses a relative /api/v1.
+      - key: VITE_API_URL
+        value: ''
+      # A MongoDB Atlas connection string. Required. Enter in dashboard.
+      - key: MONGO_URI
+        sync: false
+      # Client origin for CORS + cookies. Set to the Render URL after first deploy.
+      - key: CLIENT_URL
+        value: https://kotha-studio.onrender.com
+      # Signing keys. Generate long random strings; enter in dashboard.
+      - key: JWT_ACCESS_SECRET
+        sync: false
+      - key: JWT_REFRESH_SECRET
+        sync: false
+      # Gmail SMTP for the 4-digit verification codes. Enter in dashboard.
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: '465'
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      # Optional Google Identity Services (not required for Gmail-code signup).
+      - key: VITE_GOOGLE_CLIENT_ID
+        value: ''
+      - key: GOOGLE_CLIENT_ID
+        value: ''
+      - key: GOOGLE_CLIENT_SECRET
+        value: ''
+      # Admin bootstrap. Admin accounts are provisioned by Gritfeat.
+      - key: ADMIN_INVITE_CODE
+        sync: false

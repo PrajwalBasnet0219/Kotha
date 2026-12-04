@@ -307,6 +307,30 @@ export function uniqueWalls(floor: Floor): Wall[] {
   return out;
 }
 
+/** Corners where two or more wall ends meet. The plan draws a join tick here. */
+export function wallJoints(floor: Floor): Array<{ point: Pt; count: number }> {
+  const map = new Map<string, { point: Pt; count: number }>();
+  for (const wall of floor.walls) {
+    for (const point of [wall.a, wall.b]) {
+      const key = `${Math.round(point.x / 10)}:${Math.round(point.y / 10)}`;
+      const found = map.get(key);
+      if (found) found.count += 1;
+      else map.set(key, { point: { ...point }, count: 1 });
+    }
+  }
+  return [...map.values()].filter((joint) => joint.count > 1);
+}
+
+/** True when every vertex of `inner` sits inside `outer`. */
+export function polygonInsidePolygon(inner: Pt[], outer: Pt[]): boolean {
+  return inner.length >= 3 && inner.every((point) => pointInPolygon(point, outer));
+}
+
+/** Stair polygons on a floor. The floor above must cut a void over each one. */
+export function stairVoids(floor: Floor): Pt[][] {
+  return floor.rooms.filter((room) => room.kind === 'stair').map((room) => room.points);
+}
+
 export function validateOpening(
   floor: Floor,
   wallId: string,
@@ -374,7 +398,9 @@ export function validateFurniture(
   if (floor.rooms.length === 0) {
     return { ok: false, reason: 'Draw a closed room before placing furniture.' };
   }
-  const homes = floor.rooms.filter((room) => footprintInsideRoom(item, room));
+  const homes = floor.rooms.filter(
+    (room) => room.kind !== 'stair' && footprintInsideRoom(item, room),
+  );
   if (homes.length === 0) {
     return {
       ok: false,
@@ -398,6 +424,8 @@ export function validateFurniture(
 
 export type Estimate = {
   floorArea: number;
+  /** Balcony area, counted outdoors and never added to indoor floor area. */
+  balconyArea: number;
   wallLength: number;
   wallVolume: number;
   wallArea: number;
@@ -405,6 +433,7 @@ export type Estimate = {
   doors: number;
   windows: number;
   rooms: number;
+  balconies: number;
   pieces: number;
   cementBags: number;
   sand: number;
@@ -420,7 +449,10 @@ export type Estimate = {
 
 export function estimate(floor: Floor, wallHeight: number): Estimate {
   const walls = uniqueWalls(floor);
-  const floorAreaMm2 = floor.rooms.reduce((sum, room) => sum + Math.abs(polygonArea(room.points)), 0);
+  const indoorRooms = floor.rooms.filter((room) => room.kind === 'room');
+  const balconyRooms = floor.rooms.filter((room) => room.kind === 'balcony');
+  const floorAreaMm2 = indoorRooms.reduce((sum, room) => sum + Math.abs(polygonArea(room.points)), 0);
+  const balconyAreaMm2 = balconyRooms.reduce((sum, room) => sum + Math.abs(polygonArea(room.points)), 0);
   const wallLengthMm = walls.reduce((sum, wall) => sum + wallLength(wall), 0);
   const wallVolumeMm3 = walls.reduce(
     (sum, wall) => sum + wallLength(wall) * wall.thickness * wallHeight,
@@ -434,6 +466,7 @@ export function estimate(floor: Floor, wallHeight: number): Estimate {
   const netWallAreaMm2 = Math.max(0, grossWallAreaMm2 - openingAreaMm2);
 
   const floorArea = floorAreaMm2 / 1_000_000;
+  const balconyArea = balconyAreaMm2 / 1_000_000;
   const wallVolume = wallVolumeMm3 / 1_000_000_000;
   const wallArea = grossWallAreaMm2 / 1_000_000;
   const openingArea = openingAreaMm2 / 1_000_000;
@@ -442,17 +475,19 @@ export function estimate(floor: Floor, wallHeight: number): Estimate {
 
   const doors = floor.openings.filter((o) => o.kind === 'door').length;
   const windows = floor.openings.filter((o) => o.kind === 'window').length;
-  const wetRooms = floor.rooms.filter((r) => /kitchen|bath|toilet|wash/i.test(r.name)).length;
+  const wetRooms = indoorRooms.filter((r) => /kitchen|bath|toilet|wash/i.test(r.name)).length;
 
   return {
     floorArea,
+    balconyArea,
     wallLength: wallLengthMm / 1000,
     wallVolume,
     wallArea,
     openingArea,
     doors,
     windows,
-    rooms: floor.rooms.length,
+    rooms: indoorRooms.length,
+    balconies: balconyRooms.length,
     pieces: floor.furniture.length,
     cementBags: Math.ceil(brickwork * 1.4 + slabVolume * 6),
     sand: +(brickwork * 0.25 + slabVolume * 0.45).toFixed(2),
@@ -461,8 +496,8 @@ export function estimate(floor: Floor, wallHeight: number): Estimate {
     bricks: Math.ceil(brickwork * 500),
     paint: Math.ceil((netWallAreaMm2 / 1_000_000) * 0.25),
     primer: Math.ceil((netWallAreaMm2 / 1_000_000) * 0.1),
-    plywoodSheets: Math.ceil(floorArea / 2.88),
-    electrical: floor.rooms.length * 4 + 2,
+    plywoodSheets: Math.ceil((floorArea + balconyArea) / 2.88),
+    electrical: indoorRooms.length * 4 + 2,
     plumbing: wetRooms * 3 + 2,
   };
 }
@@ -473,6 +508,7 @@ export function totalEstimate(doc: BlueprintDoc): Estimate {
       const e = estimate(floor, doc.wallHeight);
       return {
         floorArea: sum.floorArea + e.floorArea,
+        balconyArea: sum.balconyArea + e.balconyArea,
         wallLength: sum.wallLength + e.wallLength,
         wallVolume: sum.wallVolume + e.wallVolume,
         wallArea: sum.wallArea + e.wallArea,
@@ -480,6 +516,7 @@ export function totalEstimate(doc: BlueprintDoc): Estimate {
         doors: sum.doors + e.doors,
         windows: sum.windows + e.windows,
         rooms: sum.rooms + e.rooms,
+        balconies: sum.balconies + e.balconies,
         pieces: sum.pieces + e.pieces,
         cementBags: sum.cementBags + e.cementBags,
         sand: +(sum.sand + e.sand).toFixed(2),
@@ -494,8 +531,8 @@ export function totalEstimate(doc: BlueprintDoc): Estimate {
       };
     },
     {
-      floorArea: 0, wallLength: 0, wallVolume: 0, wallArea: 0, openingArea: 0,
-      doors: 0, windows: 0, rooms: 0, pieces: 0, cementBags: 0, sand: 0,
+      floorArea: 0, balconyArea: 0, wallLength: 0, wallVolume: 0, wallArea: 0, openingArea: 0,
+      doors: 0, windows: 0, rooms: 0, balconies: 0, pieces: 0, cementBags: 0, sand: 0,
       aggregate: 0, steel: 0, bricks: 0, paint: 0, primer: 0,
       plywoodSheets: 0, electrical: 0, plumbing: 0,
     },

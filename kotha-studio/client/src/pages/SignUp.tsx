@@ -1,15 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth, roleHome } from '../auth/AuthProvider';
 import { AuthShell } from '../components/auth/AuthShell';
-import { GoogleDialog } from '../components/ui/GoogleDialog';
-import { googleEnabled, startGoogleSignIn } from '../lib/googleAuth';
+import { CodeInput } from '../components/auth/CodeInput';
+import { requestSignupCode, verifySignupCode } from '../lib/otp';
 import type { Role } from '../lib/store';
 import { passwordIssue } from '../lib/store';
 
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RESEND_SECONDS = 45;
+
 export function SignUp() {
   const navigate = useNavigate();
-  const { signUp, signInWithGoogle } = useAuth();
+  const { completeSignup } = useAuth();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -19,84 +22,106 @@ export function SignUp() {
   const [terms, setTerms] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [googleOpen, setGoogleOpen] = useState(false);
-  const [googleBusy, setGoogleBusy] = useState(false);
+
+  const [step, setStep] = useState<'details' | 'code'>('details');
+  const [code, setCode] = useState('');
+  const [codeError, setCodeError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [sending, setSending] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+  const [sentTo, setSentTo] = useState('');
 
   const passwordMessage = passwordIssue(password);
   const validPassword = passwordMessage === null;
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setInterval(() => setCooldown((value) => Math.max(0, value - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldown]);
+
+  const validateDetails = (): string | null => {
+    if (!name.trim()) return 'Please add your name so the studio knows who is drawing.';
+    if (!EMAIL.test(email.trim())) return 'Add a valid email address so we can send the code.';
+    if (!validPassword) return `Password: ${passwordMessage}`;
+    if (password !== confirm) return 'The two passwords do not match.';
+    if (!terms) return 'Please agree to the studio terms before creating the account.';
+    return null;
+  };
+
+  const sendCode = async (event?: React.FormEvent) => {
+    event?.preventDefault();
     setError('');
-
-    if (!name.trim()) {
-      setError('Please add your name so the studio knows who is drawing.');
-      return;
-    }
-    if (!validPassword) {
-      setError(`Password: ${passwordMessage}`);
-      return;
-    }
-    if (password !== confirm) {
-      setError('The two passwords do not match.');
-      return;
-    }
-    if (!terms) {
-      setError('Please agree to the studio terms before creating the account.');
+    setCodeError('');
+    setNotice('');
+    const problem = validateDetails();
+    if (problem) {
+      setError(problem);
       return;
     }
 
-    setSubmitting(true);
-    const result = await signUp({ name, email, password, role, remember: true });
-    setSubmitting(false);
+    setSending(true);
+    const result = await requestSignupCode({
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      password,
+      role,
+    });
+    setSending(false);
+
     if (!result.ok) {
       setError(result.error);
       return;
     }
-    navigate(roleHome(result.user.role), { replace: true });
+    setSentTo(email.trim().toLowerCase());
+    setCode('');
+    setStep('code');
+    setCooldown(RESEND_SECONDS);
+    setNotice(`A 4-digit code is on its way to ${email.trim().toLowerCase()}.`);
   };
 
-  const startGoogle = async () => {
-    if (!googleEnabled()) {
-      setGoogleOpen(true);
-      return;
-    }
-    setGoogleBusy(true);
-    setError('');
-    try {
-      const identity = await startGoogleSignIn();
-      continueGoogle(identity.email, identity.name, identity.verified);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Google sign-in failed.');
-    } finally {
-      setGoogleBusy(false);
-    }
-  };
-
-  const continueGoogle = (googleEmail: string, googleName: string, verified = false) => {
-    setGoogleOpen(false);
-    const result = signInWithGoogle(googleEmail, googleName, verified);
+  const verifyAndCreate = async (event?: React.FormEvent) => {
+    event?.preventDefault();
+    if (code.length !== 4 || verifying) return;
+    setCodeError('');
+    setVerifying(true);
+    const result = await verifySignupCode(sentTo, code);
     if (!result.ok) {
-      setError(result.error);
+      setVerifying(false);
+      setCodeError(result.error);
+      setCode('');
       return;
     }
-    navigate(roleHome(result.user.role), { replace: true });
+    const local = await completeSignup(result.user, password);
+    setVerifying(false);
+    if (!local.ok) {
+      setCodeError(local.error);
+      return;
+    }
+    navigate(roleHome(local.user.role), { replace: true });
+  };
+
+  const backToDetails = () => {
+    setStep('details');
+    setCode('');
+    setCodeError('');
+    setNotice('');
   };
 
   return (
-    <>
-      <AuthShell
-        eyebrow="New account"
-        title="Open a plan."
-        lede="A client draws and previews; a designer reviews and approves. Admin accounts are provisioned by Gritfeat."
-        foot={
-          <p className="auth__switch">
-            Already have a key? <Link to="/signin">Sign in</Link>
-          </p>
-        }
-      >
-        <form className="form" onSubmit={submit}>
+    <AuthShell
+      eyebrow="New account"
+      title="Open a plan."
+      lede="A client draws and previews; a designer reviews and approves. Admin accounts are provisioned by Gritfeat."
+      foot={
+        <p className="auth__switch">
+          Already have a key? <Link to="/signin">Sign in</Link>
+        </p>
+      }
+    >
+      {step === 'details' ? (
+        <form className="form" onSubmit={sendCode}>
           <label className="field">
             <span className="mono">Name</span>
             <input
@@ -117,12 +142,13 @@ export function SignUp() {
               type="email"
               value={email}
               autoComplete="email"
-              placeholder="you@studio.np"
+              placeholder="you@gmail.com"
               onChange={(event) => {
                 setEmail(event.target.value);
                 setError('');
               }}
             />
+            <span className="field__hint mono">We email a 4-digit code here before the account exists.</span>
           </label>
 
           <fieldset className="role-choice" aria-label="Role">
@@ -156,7 +182,6 @@ export function SignUp() {
           ) : null}
 
           <p className="field__hint mono">Admin accounts are issued by Gritfeat, not created here.</p>
-
 
           <label className="field">
             <span className="mono">Password</span>
@@ -210,26 +235,69 @@ export function SignUp() {
             </span>
           </label>
 
-          {error ? <p className="form__error">{error}</p> : null}
+          {error ? <p className="form__error" role="alert">{error}</p> : null}
 
-          <button type="submit" className="btn btn--solid form__submit" disabled={submitting}>
-            {submitting ? 'Creating…' : 'Create account'}
+          <button type="submit" className="btn btn--solid form__submit" disabled={sending}>
+            {sending ? 'Sending the code…' : 'Send verification code'}
           </button>
 
-          <div className="form__divider">
-            <span className="mono">or</span>
+          <p className="auth__note mono">
+            The account is created only after the code is verified.
+          </p>
+        </form>
+      ) : (
+        <form className="form" onSubmit={verifyAndCreate}>
+          <div className="signup-review">
+            <div>
+              <p className="mono signup-review__label">Creating account for</p>
+              <p className="signup-review__name">{name.trim()}</p>
+              <p className="mono signup-review__mail">{sentTo}</p>
+            </div>
+            <button type="button" className="btn btn--sm" onClick={backToDetails} disabled={verifying}>
+              Change
+            </button>
           </div>
 
-          <button type="button" className="btn google-btn" onClick={startGoogle} disabled={googleBusy}>
-            <span className="google-btn__g" aria-hidden="true">
-              G
-            </span>
-            {googleBusy ? 'Opening Google…' : 'Continue with Google'}
-          </button>
-        </form>
-      </AuthShell>
+          {notice ? <p className="mono signup-review__note" aria-live="polite">{notice}</p> : null}
 
-      <GoogleDialog open={googleOpen} onClose={() => setGoogleOpen(false)} onContinue={continueGoogle} />
-    </>
+          <CodeInput
+            value={code}
+            onChange={(next) => {
+              setCode(next);
+              setCodeError('');
+            }}
+            disabled={verifying}
+            error={codeError}
+            label="Email verification code"
+          />
+
+          {error ? <p className="form__error" role="alert">{error}</p> : null}
+
+          <button
+            type="submit"
+            className="btn btn--solid form__submit"
+            disabled={verifying || code.length !== 4}
+          >
+            {verifying ? 'Verifying the code…' : 'Verify & create account'}
+          </button>
+
+          <div className="signup-resend">
+            <button
+              type="button"
+              className="link-btn mono"
+              onClick={sendCode}
+              disabled={sending || cooldown > 0 || verifying}
+            >
+              {sending ? 'Sending…' : cooldown > 0 ? `Send another code in ${cooldown}s` : 'Send another code'}
+            </button>
+            <span className="mono signup-resend__note">The code expires after 5 minutes.</span>
+          </div>
+
+          <p className="auth__note mono">
+            Not the right address? <button type="button" className="link-btn" onClick={backToDetails}>Use different details</button>
+          </p>
+        </form>
+      )}
+    </AuthShell>
   );
 }

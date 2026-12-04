@@ -8,7 +8,18 @@ type Props = {
   onClose: () => void;
 };
 
-const CATEGORY_ORDER = ['Seating', 'Tables', 'Storage', 'Lighting', 'Plant', 'Textile'];
+const CATEGORY_ORDER = [
+  'Seating',
+  'Tables',
+  'Storage',
+  'Bedroom',
+  'Kitchen',
+  'Bath',
+  'Lighting',
+  'Textile',
+  'Plant',
+  'Decor',
+];
 
 /** A plan-view footprint sketch so the catalogue reads like a drawing, not a shop. */
 function Footprint({ product }: { product: Product }) {
@@ -61,6 +72,38 @@ function Footprint({ product }: { product: Product }) {
       }
       case 'Textile':
         return <rect x={x + 3} y={y + 3} width={rw - 6} height={rh - 6} strokeDasharray="3 2" />;
+      case 'Bedroom':
+        return (
+          <>
+            <line x1={x} y1={y + rh * 0.3} x2={x + rw} y2={y + rh * 0.3} />
+            <rect x={x + rw * 0.12} y={y + rh * 0.08} width={rw * 0.28} height={rh * 0.18} />
+            <rect x={x + rw * 0.6} y={y + rh * 0.08} width={rw * 0.28} height={rh * 0.18} />
+          </>
+        );
+      case 'Kitchen':
+        return (
+          <>
+            <line x1={x} y1={y + rh * 0.32} x2={x + rw} y2={y + rh * 0.32} />
+            <circle cx={x + rw * 0.3} cy={y + rh * 0.64} r={Math.max(3, rh * 0.16)} />
+            <circle cx={x + rw * 0.7} cy={y + rh * 0.64} r={Math.max(3, rh * 0.16)} />
+          </>
+        );
+      case 'Bath':
+        return (
+          <>
+            <rect x={x + rw * 0.08} y={y + rh * 0.12} width={rw * 0.84} height={rh * 0.76} rx={rh * 0.34} />
+            <circle cx={x + rw * 0.5} cy={y + rh * 0.5} r={Math.max(3, rh * 0.16)} />
+          </>
+        );
+      case 'Decor': {
+        const r = Math.min(rw, rh) / 2;
+        return (
+          <>
+            <circle cx={x + rw / 2} cy={y + rh / 2} r={Math.max(4, r * 0.8)} />
+            <circle cx={x + rw / 2} cy={y + rh / 2} r={Math.max(2, r * 0.42)} />
+          </>
+        );
+      }
       default:
         return <line x1={x} y1={y} x2={x + rw} y2={y + rh} />;
     }

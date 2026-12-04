@@ -1,0 +1,138 @@
+import type { Role, UserRecord } from './store';
+
+/**
+ * Sign-up / reset verification codes.
+ *
+ * The published site serves the API from the same Render service, so a
+ * relative `/api/v1` works everywhere. Set `VITE_API_URL` only when the API
+ * lives on another host.
+ */
+const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined)?.trim() || '/api/v1').replace(
+  /\/$/,
+  '',
+);
+
+type ApiError = { error?: { code?: string; message?: string } };
+
+type ServerUser = {
+  id?: string;
+  name?: string;
+  email?: string;
+  role?: string;
+  source?: string;
+  isVerified?: boolean;
+  createdAt?: string;
+  avatarUrl?: string;
+};
+
+type SessionBody = {
+  data?: {
+    user?: ServerUser;
+    accessToken?: string;
+    expiresIn?: number;
+  };
+};
+
+export type VerifyResult =
+  | { ok: true; user: UserRecord; accessToken: string }
+  | { ok: false; error: string; code?: string };
+
+export type RequestResult = { ok: true; expiresInSeconds: number } | { ok: false; error: string; code?: string };
+
+async function post(path: string, body: unknown): Promise<{ ok: boolean; status: number; body: unknown }> {
+  try {
+    const response = await fetch(`${API_BASE}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(body),
+    });
+    const parsed = (await response.json().catch(() => null)) as unknown;
+    return { ok: response.ok, status: response.status, body: parsed };
+  } catch {
+    return {
+      ok: false,
+      status: 0,
+      body: { error: { message: 'The studio could not reach the server. Check your connection.' } },
+    };
+  }
+}
+
+function messageOf(body: unknown, fallback: string): { error: string; code?: string } {
+  const error = (body as ApiError | null)?.error;
+  return { error: error?.message?.trim() || fallback, code: error?.code };
+}
+
+function toUserRecord(raw: ServerUser): UserRecord | null {
+  const email = (raw.email ?? '').trim().toLowerCase();
+  if (!email) return null;
+  const role: Role = raw.role === 'admin' ? 'admin' : raw.role === 'designer' ? 'designer' : 'client';
+  return {
+    id: String(raw.id ?? email),
+    name: raw.name?.trim() || email.split('@')[0],
+    email,
+    role,
+    source: raw.source === 'google' ? 'google' : 'password',
+    // The local store keeps a hash for offline-friendly sign-in. The server
+    // remains the source of truth for creating the account.
+    secret: '',
+    createdAt: raw.createdAt ?? new Date().toISOString(),
+    profile: raw.avatarUrl ? { avatarUrl: raw.avatarUrl } : undefined,
+  };
+}
+
+/** Step 1: ask the API to email a 4-digit code. No account exists yet. */
+export async function requestSignupCode(input: {
+  name: string;
+  email: string;
+  password: string;
+  role: Role;
+}): Promise<RequestResult> {
+  const response = await post('/auth/signup/request', {
+    name: input.name,
+    email: input.email,
+    password: input.password,
+    role: input.role === 'designer' ? 'designer' : 'client',
+  });
+  if (!response.ok) {
+    return { ok: false, ...messageOf(response.body, 'We could not send the sign-up code. Try again.') };
+  }
+  const data = (response.body as { data?: { expiresInSeconds?: number } } | null)?.data;
+  return { ok: true, expiresInSeconds: data?.expiresInSeconds ?? 300 };
+}
+
+/** Step 2: the account is created only when this returns a session. */
+export async function verifySignupCode(
+  email: string,
+  code: string,
+): Promise<VerifyResult> {
+  const response = await post('/auth/signup/verify', { email, code });
+  if (!response.ok) {
+    return { ok: false, ...messageOf(response.body, 'That code did not match. Check the email and try again.') };
+  }
+  const data = (response.body as SessionBody | null)?.data;
+  const user = data?.user ? toUserRecord(data.user) : null;
+  if (!user) return { ok: false, error: 'The studio could not finish creating the account.' };
+  return { ok: true, user, accessToken: data?.accessToken ?? '' };
+}
+
+export async function requestResetCode(email: string): Promise<RequestResult> {
+  const response = await post('/auth/password/request', { email });
+  if (!response.ok) {
+    return { ok: false, ...messageOf(response.body, 'We could not send a reset code. Try again.') };
+  }
+  const data = (response.body as { data?: { expiresInSeconds?: number } } | null)?.data;
+  return { ok: true, expiresInSeconds: data?.expiresInSeconds ?? 300 };
+}
+
+export async function verifyResetCode(
+  email: string,
+  code: string,
+  password: string,
+): Promise<{ ok: true } | { ok: false; error: string; code?: string }> {
+  const response = await post('/auth/password/verify', { email, code, password });
+  if (!response.ok) {
+    return { ok: false, ...messageOf(response.body, 'That reset code did not match. Request a new one.') };
+  }
+  return { ok: true };
+}

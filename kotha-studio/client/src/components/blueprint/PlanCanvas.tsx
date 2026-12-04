@@ -17,6 +17,7 @@ import {
   validateFurniture,
   validateOpening,
   wallAngle,
+  wallJoints,
   wallLength,
   wallSegmentsFor,
   visibleWalls,
@@ -436,6 +437,26 @@ export function PlanCanvas({
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.code === 'Space') space.current = event.type === 'keydown';
+      if (event.type !== 'keydown') return;
+      const target = event.target as HTMLElement | null;
+      if (target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) return;
+      const panStep = size.w / zoom * 0.12;
+      const moves: Record<string, [number, number]> = {
+        ArrowLeft: [-panStep, 0],
+        ArrowRight: [panStep, 0],
+        ArrowUp: [0, -panStep],
+        ArrowDown: [0, panStep],
+      };
+      const move = moves[event.key];
+      if (move) {
+        event.preventDefault();
+        setCenter((current) => ({ x: current.x + move[0], y: current.y + move[1] }));
+        return;
+      }
+      if (event.key === 'Home') {
+        event.preventDefault();
+        fit();
+      }
     };
     window.addEventListener('keydown', onKey);
     window.addEventListener('keyup', onKey);
@@ -443,7 +464,7 @@ export function PlanCanvas({
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('keyup', onKey);
     };
-  }, []);
+  }, [fit, size.w, zoom]);
 
   // Native wheel listener so zooming can cancel the page scroll.
   useEffect(() => {
@@ -557,16 +578,24 @@ export function PlanCanvas({
       b: points[(i + 1) % points.length],
       thickness: DEFAULT_WALL_THICKNESS,
     }));
-    const name = `Room ${floor.rooms.length + 1}`;
+    const name = tool === 'balcony' ? `Balcony ${floor.rooms.filter((room) => room.kind === 'balcony').length + 1}` : `Room ${floor.rooms.filter((room) => room.kind === 'room').length + 1}`;
+    const kind = tool === 'stair' ? 'stair' : tool === 'balcony' ? 'balcony' : 'room';
     commitFloor((current) => {
-      const added = walls.filter((wall) => !current.walls.some((existing) => sameWall(existing, wall)));
+      const added = kind === 'balcony'
+        ? []
+        : walls.filter((wall) => !current.walls.some((existing) => sameWall(existing, wall)));
       return {
         ...current,
         walls: [...current.walls, ...added],
-        rooms: [...current.rooms, { id: uid('room'), name, kind: tool === 'stair' ? 'stair' : 'room', points }],
+        rooms: [...current.rooms, { id: uid('room'), name, kind, points }],
       };
     });
-    onStatus(`${tool === 'stair' ? 'Stair void' : 'Room'} added — ${((x2 - x1) * (y2 - y1) / 1_000_000).toFixed(2)} m².`, 'ok');
+    onStatus(
+      kind === 'balcony'
+        ? `Balcony added — ${((x2 - x1) * (y2 - y1) / 1_000_000).toFixed(2)} m² outdoors. Add a door on the wall behind it.`
+        : `${kind === 'stair' ? 'Stair void' : 'Room'} added — ${((x2 - x1) * (y2 - y1) / 1_000_000).toFixed(2)} m².`,
+      'ok',
+    );
   };
 
   const placeOpening = (p: Pt, kind: 'door' | 'window') => {
@@ -591,6 +620,8 @@ export function PlanCanvas({
       height: kind === 'door' ? 2100 : 1350,
       sill: kind === 'door' ? 0 : 900,
       swing: 1,
+      style: kind === 'door' ? 'single' : 'casement',
+      panels: kind === 'door' ? 1 : 2,
     };
     commitFloor((current) => ({ ...current, openings: [...current.openings, opening] }));
     onSelect({ kind: 'opening', id: opening.id });
@@ -636,7 +667,12 @@ export function PlanCanvas({
   };
 
   const onBackgroundPointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
-    if (event.button === 1 || space.current) {
+    const wantsPan =
+      event.button === 1 ||
+      space.current ||
+      tool === 'pan' ||
+      (event.pointerType === 'touch' && tool === 'select');
+    if (wantsPan) {
       event.preventDefault();
       setDrag({ kind: 'pan', startClient: { x: event.clientX, y: event.clientY }, startCenter: center });
       (event.currentTarget as Element).setPointerCapture(event.pointerId);
@@ -665,7 +701,7 @@ export function PlanCanvas({
       setDraft([...draft, next]);
       return;
     }
-    if (tool === 'room' || tool === 'stair') {
+    if (tool === 'room' || tool === 'stair' || tool === 'balcony') {
       setRectStart(p);
       setHover(p);
       return;
@@ -1080,6 +1116,22 @@ export function PlanCanvas({
       ? nearestSnap(floor, hover)
       : null;
 
+  /** A corner that is close but not actually joined. Show the gap in millimetres. */
+  const nearMiss = (() => {
+    const target = draftPreview;
+    if (!target) return null;
+    let best: { point: Pt; distance: number } | null = null;
+    for (const wall of floor.walls) {
+      for (const point of [wall.a, wall.b]) {
+        const distance = dist(target, point);
+        if (distance > 1 && distance < 700 && (!best || distance < best.distance)) {
+          best = { point, distance };
+        }
+      }
+    }
+    return best;
+  })();
+
   const dragCheck =
     drag?.kind === 'furniture' ? validateFurniture(floor, drag.preview, drag.id) : null;
 
@@ -1087,7 +1139,7 @@ export function PlanCanvas({
     <div className="plan-canvas" ref={wrapRef}>
       <svg
         ref={svgRef}
-        className={`plan-canvas__svg ${tool !== 'select' ? 'is-drawing' : ''}`}
+        className={`plan-canvas__svg ${tool !== 'select' && tool !== 'pan' ? 'is-drawing' : ''} ${tool === 'pan' ? 'is-panning' : ''}`}
         viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
         preserveAspectRatio="xMidYMid meet"
         onPointerDown={onBackgroundPointerDown}
@@ -1123,15 +1175,29 @@ export function PlanCanvas({
               return (
                 <g key={lower.id}>
                   {lower.rooms.map((room) => (
-                    <polygon
-                      key={room.id}
-                      points={room.points.map((p) => `${p.x},${p.y}`).join(' ')}
-                      fill="none"
-                      stroke="var(--ink)"
-                      strokeWidth={14}
-                      strokeDasharray="70 46"
-                      opacity={Math.max(0.06, fade)}
-                    />
+                    <g key={room.id}>
+                      <polygon
+                        points={room.points.map((p) => `${p.x},${p.y}`).join(' ')}
+                        fill="none"
+                        stroke={room.kind === 'stair' ? 'var(--select-blue)' : 'var(--ink)'}
+                        strokeWidth={room.kind === 'stair' ? 20 : 14}
+                        strokeDasharray={room.kind === 'stair' ? '110 60' : '70 46'}
+                        opacity={room.kind === 'stair' ? 0.55 : Math.max(0.06, fade)}
+                      />
+                      {room.kind === 'stair' ? (() => {
+                        const c = polygonCentroid(room.points);
+                        return (
+                          <g style={{ pointerEvents: 'none' }}>
+                            <text x={c.x} y={c.y} textAnchor="middle" fontSize={200} className="mono" fill="var(--select-blue)">
+                              VOID
+                            </text>
+                            <text x={c.x} y={c.y + 230} textAnchor="middle" fontSize={150} className="mono" fill="var(--ink-38)">
+                              STAIR OPENING · {lower.name.toUpperCase()}
+                            </text>
+                          </g>
+                        );
+                      })() : null}
+                    </g>
                   ))}
                   {lower.walls.map((wall) => (
                     <line
@@ -1211,10 +1277,20 @@ export function PlanCanvas({
                         ? `url(#${zip}-hatch)`
                         : (room.floorColor ?? floor.floorColor ?? 'var(--ink)')
                     }
-                    fillOpacity={room.kind === 'stair' ? 1 : isSelected ? 0.55 : isHighlighted ? 0.5 : isHovered ? 0.48 : 0.42}
-                    stroke={isSelected ? 'var(--ink)' : isHighlighted || isHovered ? 'var(--select-blue)' : 'none'}
-                    strokeWidth={isHighlighted || isHovered ? 30 : 20}
-                    strokeDasharray={isHighlighted && !isSelected ? '70 40' : undefined}
+                    fillOpacity={
+                      room.kind === 'stair'
+                        ? 1
+                        : room.kind === 'balcony'
+                          ? isSelected ? 0.32 : 0.18
+                          : isSelected ? 0.55 : isHighlighted ? 0.5 : isHovered ? 0.48 : 0.42
+                    }
+                    stroke={
+                      room.kind === 'balcony'
+                        ? 'var(--ink-55)'
+                        : isSelected ? 'var(--ink)' : isHighlighted || isHovered ? 'var(--select-blue)' : 'none'
+                    }
+                    strokeWidth={room.kind === 'balcony' ? 18 : isHighlighted || isHovered ? 30 : 20}
+                    strokeDasharray={room.kind === 'balcony' ? '90 54' : isHighlighted && !isSelected ? '70 40' : undefined}
                     onPointerDown={(event) => startRoomDrag(event, room)}
                     onPointerEnter={() => setHoverId(room.id)}
                     onPointerLeave={() => setHoverId((id) => (id === room.id ? null : id))}
@@ -1230,6 +1306,27 @@ export function PlanCanvas({
                     />
                   ) : null}
                   {room.kind === 'stair' ? <StairSymbol points={shownPoints} /> : null}
+                  {room.kind === 'balcony' ? (() => {
+                    const c = polygonCentroid(shownPoints);
+                    const rail = shownPoints.map((point) => ({ x: point.x, y: point.y }));
+                    return (
+                      <g style={{ pointerEvents: 'none' }} aria-hidden="true">
+                        {rail.map((point, index) => {
+                          const next = rail[(index + 1) % rail.length];
+                          const steps = Math.max(2, Math.round(dist(point, next) / 400));
+                          return Array.from({ length: steps }, (_, step) => {
+                            const t = step / steps;
+                            const px = point.x + (next.x - point.x) * t;
+                            const py = point.y + (next.y - point.y) * t;
+                            return <circle key={`${index}-${step}`} cx={px} cy={py} r={26} fill="var(--ink-55)" />;
+                          });
+                        })}
+                        <text x={c.x} y={c.y - text * 0.4} textAnchor="middle" fontSize={small * 1.1} className="mono" fill="var(--ink-55)">
+                          RAIL
+                        </text>
+                      </g>
+                    );
+                  })() : null}
                   <text
                     x={c.x}
                     y={c.y - text * 0.2}
@@ -1249,7 +1346,7 @@ export function PlanCanvas({
                     fill="var(--ink-55, #666)"
                     style={{ pointerEvents: 'none' }}
                   >
-                    {area.toFixed(2)} m² · {room.kind === 'stair' ? 'stair void' : 'floor'}
+                    {area.toFixed(2)} m² · {room.kind === 'stair' ? 'stair void' : room.kind === 'balcony' ? 'balcony · outdoor' : 'floor'}
                   </text>
                 </g>
               );
@@ -1348,6 +1445,57 @@ export function PlanCanvas({
             })
           : null}
 
+        {layers.walls ? (
+          <g style={{ pointerEvents: 'none' }} aria-hidden="true">
+            {wallJoints(floor).map((joint, index) => (
+              <g key={`joint-${index}`}>
+                <line
+                  x1={joint.point.x - 170}
+                  y1={joint.point.y - 170}
+                  x2={joint.point.x + 170}
+                  y2={joint.point.y + 170}
+                  stroke="var(--ink)"
+                  strokeWidth={14}
+                  opacity={0.55}
+                />
+                <line
+                  x1={joint.point.x - 170}
+                  y1={joint.point.y + 170}
+                  x2={joint.point.x + 170}
+                  y2={joint.point.y - 170}
+                  stroke="var(--ink)"
+                  strokeWidth={14}
+                  opacity={0.55}
+                />
+              </g>
+            ))}
+            {nearMiss ? (
+              <g>
+                <line
+                  x1={draftPreview?.x ?? 0}
+                  y1={draftPreview?.y ?? 0}
+                  x2={nearMiss.point.x}
+                  y2={nearMiss.point.y}
+                  stroke="var(--select-blue)"
+                  strokeWidth={16}
+                  strokeDasharray="40 28"
+                />
+                <circle cx={nearMiss.point.x} cy={nearMiss.point.y} r={90} fill="none" stroke="var(--select-blue)" strokeWidth={14} strokeDasharray="30 24" />
+                <text
+                  x={(draftPreview?.x ?? 0) + (nearMiss.point.x - (draftPreview?.x ?? 0)) / 2}
+                  y={(draftPreview?.y ?? 0) + (nearMiss.point.y - (draftPreview?.y ?? 0)) / 2 - 130}
+                  textAnchor="middle"
+                  fontSize={small * 1.15}
+                  className="mono"
+                  fill="var(--select-blue)"
+                >
+                  NOT JOINED · {Math.round(nearMiss.distance)} mm
+                </text>
+              </g>
+            ) : null}
+          </g>
+        ) : null}
+
         {layers.openings
           ? floor.openings.map((opening) => {
               const span = openingSpan(floor, opening);
@@ -1363,6 +1511,13 @@ export function PlanCanvas({
               const prevEnd = pointOnWall(wall, previewOffset + opening.width / 2);
               const hinge = opening.swing === 1 ? prevStart : prevEnd;
               const leafEnd = { x: hinge.x + normal.x * opening.width, y: hinge.y + normal.y * opening.width };
+              const along = (t: number, offset = 0): Pt => ({
+                x: prevStart.x + (prevEnd.x - prevStart.x) * t + normal.x * offset,
+                y: prevStart.y + (prevEnd.y - prevStart.y) * t + normal.y * offset,
+              });
+              const panelCount = Math.max(1, Math.round(opening.panels ?? (opening.kind === 'window' ? 2 : 1)));
+              const ink = isSelected ? 'var(--ink)' : isHighlighted || isHovered ? 'var(--select-blue)' : 'var(--ink-55, #666)';
+              const style = opening.style ?? (opening.kind === 'door' ? 'single' : 'casement');
               return (
                 <g
                   key={opening.id}
@@ -1371,9 +1526,9 @@ export function PlanCanvas({
                   onPointerLeave={() => setHoverId((id) => (id === opening.id ? null : id))}
                   style={{ cursor: tool === 'select' ? 'grab' : 'crosshair' }}
                 >
+                  <line x1={prevStart.x} y1={prevStart.y} x2={prevEnd.x} y2={prevEnd.y} stroke="var(--paper, #fff)" strokeWidth={wall.thickness + 20} />
                   {opening.kind === 'window' ? (
                     <>
-                      <line x1={prevStart.x} y1={prevStart.y} x2={prevEnd.x} y2={prevEnd.y} stroke="var(--paper, #fff)" strokeWidth={wall.thickness + 20} />
                       {[-1, 1].map((side) => (
                         <line
                           key={side}
@@ -1381,16 +1536,76 @@ export function PlanCanvas({
                           y1={prevStart.y + normal.y * (wall.thickness / 2) * side}
                           x2={prevEnd.x + normal.x * (wall.thickness / 2) * side}
                           y2={prevEnd.y + normal.y * (wall.thickness / 2) * side}
-                          stroke={isSelected ? 'var(--ink)' : isHighlighted || isHovered ? 'var(--select-blue)' : 'var(--ink-55, #666)'}
+                          stroke={ink}
                           strokeWidth={22}
                         />
                       ))}
+                      {Array.from({ length: panelCount - 1 }, (_, index) => {
+                        const t = (index + 1) / panelCount;
+                        return (
+                          <line
+                            key={`mullion-${index}`}
+                            x1={along(t, -wall.thickness / 2).x}
+                            y1={along(t, -wall.thickness / 2).y}
+                            x2={along(t, wall.thickness / 2).x}
+                            y2={along(t, wall.thickness / 2).y}
+                            stroke={ink}
+                            strokeWidth={16}
+                          />
+                        );
+                      })}
+                      {style === 'bay' ? (
+                        <polyline
+                          points={[along(0, 0), along(0.5, 260), along(1, 0)].map((p) => `${p.x},${p.y}`).join(' ')}
+                          fill="none"
+                          stroke={ink}
+                          strokeWidth={18}
+                        />
+                      ) : null}
+                      {style === 'arched' ? (
+                        <path
+                          d={`M ${along(0, 0).x} ${along(0, 0).y} Q ${along(0.5, 320).x} ${along(0.5, 320).y} ${along(1, 0).x} ${along(1, 0).y}`}
+                          fill="none"
+                          stroke={ink}
+                          strokeWidth={14}
+                          strokeDasharray="50 30"
+                        />
+                      ) : null}
                       <line x1={prevStart.x} y1={prevStart.y} x2={prevEnd.x} y2={prevEnd.y} stroke="var(--ink-38, #999)" strokeWidth={10} />
                     </>
                   ) : (
                     <>
-                      <line x1={prevStart.x} y1={prevStart.y} x2={prevEnd.x} y2={prevEnd.y} stroke="var(--paper, #fff)" strokeWidth={wall.thickness + 20} />
-                      <line x1={hinge.x} y1={hinge.y} x2={leafEnd.x} y2={leafEnd.y} stroke={isSelected ? 'var(--ink)' : isHighlighted || isHovered ? 'var(--select-blue)' : 'var(--ink-55, #666)'} strokeWidth={isHighlighted || isHovered ? 34 : 22} />
+                      {style === 'opening' ? null : style === 'sliding' ? (
+                        <>
+                          <line x1={along(0, wall.thickness * 0.18).x} y1={along(0, wall.thickness * 0.18).y} x2={along(0.56, wall.thickness * 0.18).x} y2={along(0.56, wall.thickness * 0.18).y} stroke={ink} strokeWidth={22} />
+                          <line x1={along(0.44, -wall.thickness * 0.18).x} y1={along(0.44, -wall.thickness * 0.18).y} x2={along(1, -wall.thickness * 0.18).x} y2={along(1, -wall.thickness * 0.18).y} stroke={ink} strokeWidth={22} />
+                          <line x1={prevStart.x} y1={prevStart.y} x2={prevEnd.x} y2={prevEnd.y} stroke={ink} strokeWidth={10} strokeDasharray="30 30" />
+                        </>
+                      ) : style === 'double' ? (
+                        <>
+                          {[0, 1].map((side) => {
+                            const from = along(side, 0);
+                            const to = along(side, 0);
+                            const leaf = { x: to.x + normal.x * (opening.width / 2) * opening.swing, y: to.y + normal.y * (opening.width / 2) * opening.swing };
+                            return <line key={side} x1={from.x} y1={from.y} x2={side === 0 ? leaf.x : leaf.x} y2={side === 0 ? leaf.y : leaf.y} stroke={ink} strokeWidth={22} />;
+                          })}
+                        </>
+                      ) : style === 'folding' ? (
+                        <>
+                          {[0, 1, 2, 3].map((index) => {
+                            const from = along(index / 4, 0);
+                            const to = along((index + 1) / 4, index % 2 === 0 ? opening.width * 0.16 : 0);
+                            return <line key={index} x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke={ink} strokeWidth={20} />;
+                          })}
+                        </>
+                      ) : style === 'pocket' ? (
+                        <>
+                          <line x1={along(0, 0).x} y1={along(0, 0).y} x2={along(0.55, 0).x} y2={along(0.55, 0).y} stroke={ink} strokeWidth={22} />
+                          <line x1={along(0.55, -wall.thickness * 0.32).x} y1={along(0.55, -wall.thickness * 0.32).y} x2={along(1.2, -wall.thickness * 0.32).x} y2={along(1.2, -wall.thickness * 0.32).y} stroke="var(--ink-38, #999)" strokeWidth={12} strokeDasharray="40 26" />
+                        </>
+                      ) : (
+                        <line x1={hinge.x} y1={hinge.y} x2={leafEnd.x} y2={leafEnd.y} stroke={ink} strokeWidth={isHighlighted || isHovered ? 34 : 22} />
+                      )}
                       <line x1={prevStart.x} y1={prevStart.y} x2={prevEnd.x} y2={prevEnd.y} stroke="var(--ink)" strokeWidth={12} opacity={0.5} strokeDasharray="30 30" />
                     </>
                   )}
@@ -1686,9 +1901,11 @@ export function PlanCanvas({
             ? `${highlight.length} highlighted`
             : selected
               ? '1 selected'
-              : 'Nothing selected'}
+              : tool === 'pan'
+                ? 'Pan mode · drag to move the sheet'
+                : 'Nothing selected'}
         </span>
-        <span>{est.floorArea.toFixed(2)} m² · {floor.rooms.length} rooms · {floor.furniture.length} pieces</span>
+        <span>{est.floorArea.toFixed(2)} m² · {est.rooms} rooms · {floor.furniture.length} pieces{est.balconies ? ` · ${est.balconies} balcony` : ''}</span>
       </div>
 
       {floor.rooms.length === 0 && floor.walls.length === 0 ? (
@@ -1717,13 +1934,22 @@ export function PlanCanvas({
       ) : null}
 
       <div className="plan-canvas__zoom">
+        <button
+          type="button"
+          className={`plan-tool mono ${tool === 'pan' ? 'is-active' : ''}`}
+          onClick={() => onRequestTool?.('pan')}
+          aria-label="Pan the sheet"
+          title="Hand · drag the sheet (H)"
+        >
+          ✋
+        </button>
         <button type="button" className="plan-tool" onClick={() => setZoom((z) => Math.min(2.5, z * 1.25))} aria-label="Zoom in">
           +
         </button>
         <button type="button" className="plan-tool" onClick={() => setZoom((z) => Math.max(0.01, z / 1.25))} aria-label="Zoom out">
           −
         </button>
-        <button type="button" className="plan-tool plan-tool--wide mono" onClick={fit}>
+        <button type="button" className="plan-tool plan-tool--wide mono" onClick={fit} title="Fit the plan (Home)">
           Fit
         </button>
       </div>

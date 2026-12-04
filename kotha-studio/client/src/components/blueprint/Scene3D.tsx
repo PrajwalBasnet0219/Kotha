@@ -4,8 +4,8 @@ import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { gsap, reducedMotion } from '../../lib/motion';
-import { openingSpan, projectOnWall, snap, validateOpening, wallAngle, wallLength, wallSegmentsFor, visibleWalls } from '../../blueprint/geometry';
-import type { Floor, FurnitureItem, Opening, Wall } from '../../blueprint/types';
+import { openingSpan, polygonInsidePolygon, projectOnWall, snap, validateOpening, wallAngle, wallLength, wallSegmentsFor, visibleWalls } from '../../blueprint/geometry';
+import type { Floor, FurnitureItem, Opening, Pt, Wall } from '../../blueprint/types';
 
 type SceneProps = {
   floor: Floor;
@@ -13,6 +13,8 @@ type SceneProps = {
   floors?: Floor[];
   stacked?: boolean;
   wallHeight: number;
+  /** Opacity for every floor except the one being viewed. */
+  ghostOpacity?: number;
   selectedId: string | null;
   onSelect: (kind: 'furniture' | 'opening', id: string) => void;
   onMoveFurniture: (id: string, x: number, y: number) => void;
@@ -49,14 +51,17 @@ function WallMesh({
   height,
   colour = '#e8e4da',
   ghost = false,
+  opacity = 0.16,
 }: {
   wall: Wall;
   floor: Floor;
   height: number;
   colour?: string;
   ghost?: boolean;
+  opacity?: number;
 }) {
   const angle = wallAngle(wall);
+  const shade = ghost ? opacity : 1;
   return (
     <group>
       {wallSegments(floor, wall).map(([from, to], index) => {
@@ -74,7 +79,13 @@ function WallMesh({
             receiveShadow
           >
             <boxGeometry args={[length, height / 1000, wall.thickness / 1000]} />
-            <meshStandardMaterial color={colour} roughness={0.96} transparent={ghost} opacity={ghost ? 0.16 : 1} depthWrite={!ghost} />
+            <meshStandardMaterial
+              color={colour}
+              roughness={0.96}
+              transparent={shade < 1}
+              opacity={shade}
+              depthWrite={shade >= 1}
+            />
           </mesh>
         );
       })}
@@ -88,12 +99,14 @@ function OpeningMesh({
   height,
   offset,
   colour = '#e8e4da',
+  opacity = 1,
 }: {
   opening: Opening;
   floor: Floor;
   height: number;
   offset?: number;
   colour?: string;
+  opacity?: number;
 }) {
   const span = openingSpan(floor, opening);
   if (!span) return null;
@@ -104,38 +117,123 @@ function OpeningMesh({
   const sill = opening.sill / 1000;
   const head = (opening.sill + opening.height) / 1000;
   const above = Math.max(0.05, height / 1000 - head);
+  const shade = Math.max(0.04, opacity);
+  const style = opening.style ?? (opening.kind === 'door' ? 'single' : 'casement');
+  const panels = Math.max(1, Math.round(opening.panels ?? (opening.kind === 'window' ? 2 : 1)));
+  const material = (tone = colour) => (
+    <meshStandardMaterial
+      color={tone}
+      roughness={0.96}
+      transparent={shade < 1}
+      opacity={shade}
+      depthWrite={shade >= 1}
+    />
+  );
+  const leafMaterial = (
+    <meshStandardMaterial
+      color="#9a8a70"
+      roughness={0.68}
+      transparent={shade < 1}
+      opacity={shade}
+      depthWrite={shade >= 1}
+    />
+  );
+  const glassMaterial = (
+    <meshStandardMaterial
+      color="#cdd5d2"
+      transparent
+      opacity={0.32 * shade}
+      roughness={0.05}
+      depthWrite={false}
+    />
+  );
+
+  const leaves = () => {
+    if (opening.kind !== 'door') return null;
+    if (style === 'opening') return null;
+    if (style === 'sliding') {
+      return (
+        <>
+          {[0, 1].map((side) => (
+            <mesh key={side} position={[side === 0 ? -width * 0.25 : width * 0.25, head / 2, side === 0 ? -0.03 : 0.03]} castShadow>
+              <boxGeometry args={[width * 0.52, Math.max(0.1, head - 0.02), 0.025]} />
+              {leafMaterial}
+            </mesh>
+          ))}
+        </>
+      );
+    }
+    if (style === 'double') {
+      return (
+        <>
+          {[0, 1].map((side) => (
+            <group key={side} position={[side === 0 ? -width / 2 : width / 2, 0, 0]} rotation={[0, (side === 0 ? 1 : -1) * opening.swing * 1.2, 0]}>
+              <mesh position={[side === 0 ? width / 4 : -width / 4, head / 2, 0]} castShadow receiveShadow>
+                <boxGeometry args={[Math.max(0.02, width / 2 - 0.02), Math.max(0.1, head - 0.02), 0.04]} />
+                {leafMaterial}
+              </mesh>
+            </group>
+          ))}
+        </>
+      );
+    }
+    if (style === 'folding') {
+      return (
+        <>
+          {[0, 1, 2].map((index) => (
+            <group key={index} position={[-width / 2 + (width / 3) * index, 0, 0]} rotation={[0, (index % 2 === 0 ? 1 : -1) * opening.swing * 0.62, 0]}>
+              <mesh position={[width / 6, head / 2, 0]} castShadow>
+                <boxGeometry args={[Math.max(0.02, width / 3 - 0.01), Math.max(0.1, head - 0.02), 0.035]} />
+                {leafMaterial}
+              </mesh>
+            </group>
+          ))}
+        </>
+      );
+    }
+    // Single swing, pocket and unknown styles keep one clear leaf.
+    return (
+      <group position={[-width / 2, 0, 0]} rotation={[0, opening.swing * 1.32, 0]}>
+        <mesh position={[width / 2, head / 2, 0]} castShadow receiveShadow>
+          <boxGeometry args={[Math.max(0.02, width - 0.02), Math.max(0.1, head - 0.02), 0.04]} />
+          {leafMaterial}
+        </mesh>
+      </group>
+    );
+  };
+
   return (
     <group position={[center.x, 0, center.z]} rotation={[0, -angle, 0]}>
       {sill > 0.01 ? (
         <mesh position={[0, sill / 2, 0]} castShadow>
           <boxGeometry args={[width, sill, wall.thickness / 1000]} />
-          <meshStandardMaterial color={colour} roughness={0.96} />
+          {material()}
         </mesh>
       ) : null}
       {opening.kind === 'window' ? (
-        <mesh position={[0, sill + (head - sill) / 2, 0]}>
-          <boxGeometry args={[width, head - sill, 0.02]} />
-          <meshStandardMaterial color="#cdd5d2" transparent opacity={0.32} roughness={0.05} />
-        </mesh>
-      ) : null}
-      {opening.kind === 'door' ? (
         <>
-          {/* Hinge the leaf at the left jamb and swing it clear of the opening. */}
-          <group position={[-width / 2, 0, 0]} rotation={[0, opening.swing * 1.32, 0]}>
-            <mesh position={[width / 2, head / 2, 0]} castShadow receiveShadow>
-              <boxGeometry args={[Math.max(0.02, width - 0.02), Math.max(0.1, head - 0.02), 0.04]} />
-              <meshStandardMaterial color="#9a8a70" roughness={0.68} />
-            </mesh>
-          </group>
-          <mesh position={[0, 0.006, 0]} receiveShadow>
-            <boxGeometry args={[width, 0.012, wall.thickness / 1000]} />
-            <meshStandardMaterial color="#b3a894" roughness={0.9} />
+          <mesh position={[0, sill + (head - sill) / 2, 0]}>
+            <boxGeometry args={[width, head - sill, 0.02]} />
+            {glassMaterial}
           </mesh>
+          {Array.from({ length: panels - 1 }, (_, index) => (
+            <mesh key={`mullion-${index}`} position={[-width / 2 + (width / panels) * (index + 1), sill + (head - sill) / 2, 0]}>
+              <boxGeometry args={[0.035, head - sill, 0.05]} />
+              {material('#8a8375')}
+            </mesh>
+          ))}
         </>
+      ) : null}
+      {leaves()}
+      {opening.kind === 'door' ? (
+        <mesh position={[0, 0.006, 0]} receiveShadow>
+          <boxGeometry args={[width, 0.012, wall.thickness / 1000]} />
+          {material('#b3a894')}
+        </mesh>
       ) : null}
       <mesh position={[0, head + above / 2, 0]} castShadow>
         <boxGeometry args={[width, above, wall.thickness / 1000]} />
-        <meshStandardMaterial color={colour} roughness={0.96} />
+        {material()}
       </mesh>
     </group>
   );
@@ -178,7 +276,23 @@ function StairMesh({ room, height }: { room: { points: Array<{ x: number; y: num
   );
 }
 
-function RoomFloor({ floor, colour, height, ghost = false }: { floor: Floor; colour?: string; height: number; ghost?: boolean }) {
+function RoomFloor({
+  floor,
+  colour,
+  height,
+  ghost = false,
+  opacity = 0.16,
+  voids = [],
+}: {
+  floor: Floor;
+  colour?: string;
+  height: number;
+  ghost?: boolean;
+  opacity?: number;
+  /** Stair polygons from the floor below; the slab is cut over each one. */
+  voids?: Pt[][];
+}) {
+  const shade = ghost ? opacity : 1;
   return (
     <group>
       {floor.rooms.map((room) => {
@@ -188,9 +302,22 @@ function RoomFloor({ floor, colour, height, ghost = false }: { floor: Floor; col
           else shape.lineTo(point.x / 1000, point.y / 1000);
         });
         shape.closePath();
+        if (room.kind !== 'balcony') {
+          voids.forEach((voidPoints) => {
+            if (!polygonInsidePolygon(voidPoints, room.points)) return;
+            const hole = new THREE.Path();
+            voidPoints.forEach((point, index) => {
+              if (index === 0) hole.moveTo(point.x / 1000, point.y / 1000);
+              else hole.lineTo(point.x / 1000, point.y / 1000);
+            });
+            hole.closePath();
+            shape.holes.push(hole);
+          });
+        }
+        const balcony = room.kind === 'balcony';
         return (
           <group key={room.id}>
-            <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
+            <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, balcony ? 0.02 : 0, 0]} receiveShadow>
               <shapeGeometry args={[shape]} />
               <meshStandardMaterial
                 color={
@@ -200,11 +327,37 @@ function RoomFloor({ floor, colour, height, ghost = false }: { floor: Floor; col
                 }
                 roughness={0.97}
                 side={THREE.DoubleSide}
-                transparent={ghost}
-                opacity={ghost ? 0.14 : 1}
-                depthWrite={!ghost}
+                transparent={shade < 1}
+                opacity={balcony ? shade * 0.85 : shade}
+                depthWrite={shade >= 1}
               />
             </mesh>
+            {balcony
+              ? room.points.map((point, index) => {
+                  const next = room.points[(index + 1) % room.points.length];
+                  const a = { x: point.x / 1000, z: point.y / 1000 };
+                  const b = { x: next.x / 1000, z: next.y / 1000 };
+                  const length = Math.hypot(b.x - a.x, b.z - a.z);
+                  const angle = Math.atan2(b.z - a.z, b.x - a.x);
+                  return (
+                    <mesh
+                      key={`rail-${index}`}
+                      position={[(a.x + b.x) / 2, 0.52, (a.z + b.z) / 2]}
+                      rotation={[0, -angle, 0]}
+                      castShadow
+                    >
+                      <boxGeometry args={[length, 1.02, 0.05]} />
+                      <meshStandardMaterial
+                        color="#8f887a"
+                        roughness={0.55}
+                        transparent
+                        opacity={0.42 * shade}
+                        depthWrite={false}
+                      />
+                    </mesh>
+                  );
+                })
+              : null}
             {room.kind === 'stair' && !ghost ? <StairMesh room={room} height={height} /> : null}
           </group>
         );
@@ -355,10 +508,107 @@ function FurnitureMesh({
   );
 }
 
-type OrbitControlsHandle = OrbitControlsImpl;
+function RoofMesh({
+  floor,
+  height,
+  opacity = 1,
+}: {
+  floor: Floor;
+  height: number;
+  opacity?: number;
+}) {
+  const roof = floor.roof;
+  if (!roof) return null;
+  const points: Pt[] = [];
+  floor.walls.forEach((wall) => points.push(wall.a, wall.b));
+  floor.rooms.forEach((room) => points.push(...room.points));
+  if (points.length < 3) return null;
+  const xs = points.map((point) => point.x / 1000);
+  const ys = points.map((point) => point.y / 1000);
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minZ = Math.min(...ys);
+  const maxZ = Math.max(...ys);
+  const over = roof.overhang / 1000;
+  const w = Math.max(1, maxX - minX + over * 2);
+  const d = Math.max(1, maxZ - minZ + over * 2);
+  const cx = (minX + maxX) / 2;
+  const cz = (minZ + maxZ) / 2;
+  const pitch = (Math.max(0, roof.pitch) * Math.PI) / 180;
+  const shade = Math.max(0.03, opacity);
+  const material = (
+    <meshStandardMaterial
+      color="#b6ad9c"
+      roughness={0.9}
+      side={THREE.DoubleSide}
+      transparent={shade < 1}
+      opacity={shade}
+      depthWrite={shade >= 1}
+    />
+  );
+  const y = height / 1000;
 
-/** Frames the model, then animates whole-room orbits and resets. OrbitControls
- *  keeps handling free drag/zoom between commands. */
+  if (roof.type === 'flat') {
+    return (
+      <group position={[cx, y + 0.07, cz]}>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[w, 0.14, d]} />
+          {material}
+        </mesh>
+      </group>
+    );
+  }
+
+  if (roof.type === 'shed') {
+    const rise = Math.tan(pitch) * d;
+    return (
+      <group position={[cx, y + 0.07 + rise / 2, cz]} rotation={[pitch, 0, 0]}>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[w, 0.12, d]} />
+          {material}
+        </mesh>
+      </group>
+    );
+  }
+
+  if (roof.type === 'gable') {
+    const halfD = d / 2;
+    const rise = Math.tan(pitch) * halfD;
+    return (
+      <group position={[cx, y + 0.07, cz]}>
+        {[-1, 1].map((side) => (
+          <mesh
+            key={side}
+            position={[0, rise / 2, (side * halfD) / 2]}
+            rotation={[side * pitch, 0, 0]}
+            castShadow
+            receiveShadow
+          >
+            <boxGeometry args={[w, 0.12, halfD + 0.04]} />
+            {material}
+          </mesh>
+        ))}
+      </group>
+    );
+  }
+
+  const radius = Math.hypot(w, d) / 2;
+  const rise = Math.tan(pitch) * Math.min(w, d) / 2;
+  return (
+    <mesh
+      position={[cx, y + 0.07 + rise / 2, cz]}
+      rotation={[0, Math.PI / 4, 0]}
+      scale={[w / (2 * radius), 1, d / (2 * radius)]}
+      castShadow
+      receiveShadow
+    >
+      <coneGeometry args={[radius, Math.max(0.2, rise), 4]} />
+      {material}
+    </mesh>
+  );
+}
+
+type OrbitControlsHandle = OrbitControlsImpl;
 function CameraRig({
   controls,
   cx,
@@ -522,6 +772,7 @@ function Scene({
   floors,
   stacked,
   wallHeight,
+  ghostOpacity = 0.16,
   selectedId,
   onSelect,
   onMoveFurniture,
@@ -626,9 +877,16 @@ function Scene({
 
       {lowerFloors.map((entry, index) => (
         <group key={`ghost-${entry.id}`} position={[0, -(lowerFloors.length - index) * step, 0]}>
-          <RoomFloor floor={entry} colour={entry.floorColor} height={wallHeight} ghost />
+          <RoomFloor
+            floor={entry}
+            colour={entry.floorColor}
+            height={wallHeight}
+            ghost
+            opacity={ghostOpacity}
+            voids={index > 0 ? lowerFloors[index - 1].rooms.filter((room) => room.kind === 'stair').map((room) => room.points) : []}
+          />
           {visibleWalls(entry).map((wall) => (
-            <WallMesh key={wall.id} wall={wall} floor={entry} height={wallHeight} colour={entry.wallColor} ghost />
+            <WallMesh key={wall.id} wall={wall} floor={entry} height={wallHeight} colour={entry.wallColor} ghost opacity={ghostOpacity} />
           ))}
         </group>
       ))}
@@ -636,11 +894,31 @@ function Scene({
       {shown.map((entry, index) => {
         const y = index * step;
         const isActive = entry.id === floor.id;
+        const docIndex = floors ? floors.findIndex((item) => item.id === entry.id) : -1;
+        const lower = docIndex > 0 && floors ? floors[docIndex - 1] : null;
+        const voids = lower
+          ? lower.rooms.filter((room) => room.kind === 'stair').map((room) => room.points)
+          : [];
         return (
           <group key={entry.id} position={[0, y, 0]}>
-            <RoomFloor floor={entry} colour={entry.floorColor} height={wallHeight} />
+            <RoomFloor
+              floor={entry}
+              colour={entry.floorColor}
+              height={wallHeight}
+              ghost={!isActive}
+              opacity={ghostOpacity}
+              voids={voids}
+            />
             {visibleWalls(entry).map((wall) => (
-              <WallMesh key={wall.id} wall={wall} floor={entry} height={wallHeight} colour={entry.wallColor} />
+              <WallMesh
+                key={wall.id}
+                wall={wall}
+                floor={entry}
+                height={wallHeight}
+                colour={entry.wallColor}
+                ghost={!isActive}
+                opacity={ghostOpacity}
+              />
             ))}
             {entry.openings.map((opening) => (
               <OpeningMesh
@@ -650,21 +928,25 @@ function Scene({
                 height={wallHeight}
                 offset={isActive ? previewOffset(opening) : undefined}
                 colour={entry.wallColor}
+                opacity={isActive ? 1 : ghostOpacity}
               />
             ))}
-            {entry.furniture.map((item) => (
-              <FurnitureMesh
-                key={item.id}
-                item={item}
-                selected={isActive && selectedId === item.id}
-                preview={
-                  isActive && drag?.kind === 'furniture' && drag.id === item.id
-                    ? { x: drag.x, y: drag.y }
-                    : null
-                }
-                onPointerDown={isActive ? beginDrag : () => undefined}
-              />
-            ))}
+            {isActive
+              ? entry.furniture.map((item) => (
+                  <FurnitureMesh
+                    key={item.id}
+                    item={item}
+                    selected={selectedId === item.id}
+                    preview={
+                      drag?.kind === 'furniture' && drag.id === item.id
+                        ? { x: drag.x, y: drag.y }
+                        : null
+                    }
+                    onPointerDown={beginDrag}
+                  />
+                ))
+              : null}
+            <RoofMesh floor={entry} height={wallHeight} opacity={isActive ? 1 : ghostOpacity} />
             {isActive
               ? entry.openings.map((opening) => {
                   const centre = wallPoint(

@@ -58,5 +58,8 @@ export const tooMany = (message = 'Too many requests', retryAfter = 60) =>
 export const badGateway = (message = 'The upstream service did not answer') =>
   new AppError(502, 'UPSTREAM_ERROR', message);
 
+export const serviceUnavailable = (message = 'The service is temporarily unavailable') =>
+  new AppError(503, 'SERVICE_UNAVAILABLE', message);
+
 export const paymentRequired = (message = 'Payment was not completed') =>
   new AppError(402, 'PAYMENT_INCOMPLETE', message);

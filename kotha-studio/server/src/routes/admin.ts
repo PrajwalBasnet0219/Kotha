@@ -1,9 +1,12 @@
 import { Router } from 'express';
+import { z } from 'zod';
 import { Furniture, Project, User } from '../models';
+import * as authService from '../services/auth';
 import { authenticate } from '../middleware/auth';
 import { adminLimiter } from '../middleware/rateLimit';
 import { adminOnly } from '../middleware/role';
 import { asyncHandler, ok } from '../utils/http';
+import { validate } from '../middleware/validate';
 
 export const adminRouter = Router();
 
@@ -22,5 +25,27 @@ adminRouter.get(
       Furniture.countDocuments(),
     ]);
     return ok(res, { users, projects, furniture });
+  }),
+);
+
+/** Admin sets a new password; nothing is applied until Gmail verification. */
+adminRouter.post(
+  '/users/password',
+  validate({ body: z.object({ userId: z.string().min(1), newPassword: z.string().min(1) }) }),
+  asyncHandler(async (req, res) => {
+    const body = req.validated?.body as { userId: string; newPassword: string };
+    const { sentTo } = await authService.adminPasswordChange(body);
+    return ok(res, { sentTo });
+  }),
+);
+
+/** Step two: apply the pending password once the 4-digit Gmail code matches. */
+adminRouter.post(
+  '/users/password/verify',
+  validate({ body: z.object({ userId: z.string().min(1), code: z.string().regex(/^\d{4}$/) }) }),
+  asyncHandler(async (req, res) => {
+    const body = req.validated?.body as { userId: string; code: string };
+    const { email } = await authService.adminPasswordVerify(body);
+    return ok(res, { email });
   }),
 );

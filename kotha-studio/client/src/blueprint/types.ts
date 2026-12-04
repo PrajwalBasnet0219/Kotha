@@ -9,6 +9,19 @@ export type Wall = {
 
 export type OpeningKind = 'door' | 'window';
 
+/** Leaf / frame pattern for a custom opening. */
+export type OpeningStyle =
+  | 'single'
+  | 'double'
+  | 'sliding'
+  | 'folding'
+  | 'pocket'
+  | 'opening'
+  | 'fixed'
+  | 'casement'
+  | 'bay'
+  | 'arched';
+
 export type Opening = {
   id: string;
   wallId: string;
@@ -22,12 +35,29 @@ export type Opening = {
   sill: number;
   /** Door leaf opens to +1 or -1 of the wall normal. */
   swing: 1 | -1;
+  /** Custom leaf / frame pattern; older saves fall back to a single leaf. */
+  style?: OpeningStyle;
+  /** Window panels or door leaves. */
+  panels?: number;
 };
+
+export type RoofType = 'flat' | 'shed' | 'gable' | 'hip';
+
+/** Optional roof. A plan is valid without one. */
+export type Roof = {
+  type: RoofType;
+  /** Degrees from horizontal; flat roofs ignore this. */
+  pitch: number;
+  /** Eaves overhang past the outer wall, in millimetres. */
+  overhang: number;
+};
+
+export type RoomKind = 'room' | 'stair' | 'balcony';
 
 export type Room = {
   id: string;
   name: string;
-  kind: 'room' | 'stair';
+  kind: RoomKind;
   points: Pt[];
   /** Optional per-room finishes; fall back to the floor's colours when absent. */
   wallColor?: string;
@@ -71,6 +101,8 @@ export type Floor = {
   /** Finish colours are chosen per floor and shared by its walls and rooms. */
   wallColor?: string;
   floorColor?: string;
+  /** Optional roof over this floor; never required for a valid plan. */
+  roof?: Roof;
   walls: Wall[];
   openings: Opening[];
   rooms: Room[];
@@ -85,15 +117,19 @@ export type BlueprintDoc = {
   projectId: string;
   name: string;
   wallHeight: number;
+  /** Opacity for floors other than the one being viewed in 3D. */
+  ghostOpacity?: number;
   updatedAt: string;
   floors: Floor[];
 };
 
 export type Tool =
   | 'select'
+  | 'pan'
   | 'wall'
   | 'room'
   | 'stair'
+  | 'balcony'
   | 'door'
   | 'window'
   | 'furniture'
