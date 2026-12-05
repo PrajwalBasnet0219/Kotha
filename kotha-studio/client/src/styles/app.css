@@ -2863,8 +2863,12 @@
 }
 
 /* Genuinely short window: scroll inside the panel, never the page itself. */
-@media (max-height: 560px) {
+@media (max-height: 660px) {
   .auth .auth__panel { justify-content: flex-start; overflow-y: auto; }
+  .auth .auth__top { margin-bottom: 4px; }
+  .auth .auth__title { margin-bottom: 8px; }
+  .auth .signup-review { padding: 4px 0 8px; }
+  .auth .signup-resend__note { display: none; }
 }
 
 /* ---------------------------------------------------------------- email code sheet (popup) */
