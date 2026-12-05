@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, roleHome } from '../auth/AuthProvider';
-import { AuthShell } from '../components/auth/AuthShell';
+import { AccessShell } from '../components/auth/AccessShell';
 import { CodeInput } from '../components/auth/CodeInput';
 import { requestResetCode, verifyResetCode } from '../lib/otp';
 import { passwordIssue } from '../lib/store';
@@ -133,38 +133,46 @@ export function SignIn() {
     setEmail(resetEmail);
   };
 
+  const idle = resetStage === 'idle';
+
   return (
-    <AuthShell
-      eyebrow={resetStage === 'idle' ? 'Member access' : 'Account recovery'}
-      title={resetStage === 'idle' ? 'Sign in.' : 'Reset the key.'}
+    <AccessShell
+      kind="signin"
+      eyebrow={idle ? 'Member sign in' : 'Password reset'}
+      title={idle ? 'Sign in' : 'Reset your password'}
       lede={
-        resetStage === 'idle'
-          ? 'Return to your drawings, comments and rooms.'
-          : 'Confirm the address, then choose a new key.'
+        idle
+          ? 'Clients and designers sign in here.'
+          : 'We will email a 4-digit code, then you can choose a new password.'
       }
       foot={
-        <p className="auth__switch">
-          {resetStage === 'idle' ? (
-            <>
-              New here? <Link to="/signup">Create an account</Link>
-            </>
-          ) : (
-            <button type="button" className="link-btn" onClick={closeReset}>
-              Back to sign in
+        idle ? (
+          <>
+            <p>
+              New to Kotha Studio? <Link to="/signup">Create an account</Link>
+            </p>
+            <span className="ax-foot__alt mono">
+              <Link to="/admin/login">Admin sign in →</Link>
+            </span>
+          </>
+        ) : (
+          <p>
+            <button type="button" className="ax-link" onClick={closeReset}>
+              ← Back to sign in
             </button>
-          )}
-        </p>
+          </p>
+        )
       }
     >
-      {resetStage === 'idle' ? (
-        <form className="form" onSubmit={submit}>
-          <label className="field">
+      {idle ? (
+        <form className="ax-form" onSubmit={submit} noValidate>
+          <label className="ax-field">
             <span className="mono">Email</span>
             <input
               type="email"
               value={email}
               autoComplete="email"
-              placeholder="you@studio.np"
+              placeholder="you@gmail.com"
               onChange={(event) => {
                 setEmail(event.target.value);
                 setError('');
@@ -172,61 +180,53 @@ export function SignIn() {
             />
           </label>
 
-          <label className="field">
+          <label className="ax-field">
             <span className="mono">Password</span>
-            <div className="field__row">
+            <div className="ax-field__row">
               <input
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 autoComplete="current-password"
-                placeholder="••••••••••"
+                placeholder="Your password"
                 onChange={(event) => {
                   setPassword(event.target.value);
                   setError('');
                 }}
               />
-              <button
-                type="button"
-                className="field__peek mono"
-                onClick={() => setShowPassword((value) => !value)}
-              >
+              <button type="button" className="ax-field__peek mono" onClick={() => setShowPassword((value) => !value)}>
                 {showPassword ? 'Hide' : 'Show'}
               </button>
             </div>
           </label>
 
-          <div className="form__row">
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={remember}
-                onChange={(event) => setRemember(event.target.checked)}
-              />
+          <div className="ax-row">
+            <label className="ax-check">
+              <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
               <span>Keep me signed in</span>
             </label>
-            <button type="button" className="link-btn" onClick={openReset}>
+            <button type="button" className="ax-link" onClick={openReset}>
               Forgot password?
             </button>
           </div>
 
-          {error ? <p className="form__error" role="alert">{error}</p> : null}
+          {error ? <p className="ax-error" role="alert">{error}</p> : null}
 
-          <button type="submit" className="btn btn--solid form__submit" disabled={submitting}>
-            {submitting ? 'Checking…' : 'Sign in'}
+          <button type="submit" className="ax-btn" disabled={submitting}>
+            {submitting ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
       ) : resetStage === 'done' ? (
-        <div className="form">
-          <p className="mono signup-review__note" aria-live="polite">{resetNotice}</p>
-          <button type="button" className="btn btn--solid form__submit" onClick={closeReset}>
+        <div className="ax-form">
+          <p className="ax-note" aria-live="polite">{resetNotice}</p>
+          <button type="button" className="ax-btn" onClick={closeReset}>
             Back to sign in
           </button>
         </div>
       ) : (
-        <form className="form" onSubmit={resetStage === 'email' ? sendReset : submitReset}>
+        <form className="ax-form" onSubmit={resetStage === 'email' ? sendReset : submitReset} noValidate>
           {resetStage === 'email' ? (
             <>
-              <label className="field">
+              <label className="ax-field">
                 <span className="mono">Account email</span>
                 <input
                   type="email"
@@ -240,9 +240,9 @@ export function SignIn() {
                 />
               </label>
 
-              {resetError ? <p className="form__error" role="alert">{resetError}</p> : null}
+              {resetError ? <p className="ax-error" role="alert">{resetError}</p> : null}
 
-              <button type="submit" className="btn btn--solid form__submit" disabled={resetBusy}>
+              <button type="submit" className="ax-btn" disabled={resetBusy}>
                 {resetBusy ? 'Sending the code…' : 'Send reset code'}
               </button>
             </>
@@ -258,7 +258,7 @@ export function SignIn() {
                 </button>
               </div>
 
-              {resetNotice ? <p className="mono signup-review__note" aria-live="polite">{resetNotice}</p> : null}
+              {resetNotice ? <p className="ax-note" aria-live="polite">{resetNotice}</p> : null}
 
               <CodeInput
                 value={resetCode}
@@ -271,9 +271,9 @@ export function SignIn() {
                 label="Reset code"
               />
 
-              <label className="field">
+              <label className="ax-field">
                 <span className="mono">New password</span>
-                <div className="field__row">
+                <div className="ax-field__row">
                   <input
                     type={resetShow ? 'text' : 'password'}
                     value={resetPasswordValue}
@@ -284,17 +284,13 @@ export function SignIn() {
                       setResetError('');
                     }}
                   />
-                  <button
-                    type="button"
-                    className="field__peek mono"
-                    onClick={() => setResetShow((value) => !value)}
-                  >
+                  <button type="button" className="ax-field__peek mono" onClick={() => setResetShow((value) => !value)}>
                     {resetShow ? 'Hide' : 'Show'}
                   </button>
                 </div>
               </label>
 
-              <label className="field">
+              <label className="ax-field">
                 <span className="mono">Confirm new password</span>
                 <input
                   type={resetShow ? 'text' : 'password'}
@@ -308,31 +304,22 @@ export function SignIn() {
                 />
               </label>
 
-              {resetError ? <p className="form__error" role="alert">{resetError}</p> : null}
+              {resetError ? <p className="ax-error" role="alert">{resetError}</p> : null}
 
-              <button
-                type="submit"
-                className="btn btn--solid form__submit"
-                disabled={resetBusy || resetCode.length !== 4}
-              >
+              <button type="submit" className="ax-btn" disabled={resetBusy || resetCode.length !== 4}>
                 {resetBusy ? 'Checking the code…' : 'Reset password'}
               </button>
 
-              <div className="signup-resend">
-                <button
-                  type="button"
-                  className="link-btn mono"
-                  onClick={sendReset}
-                  disabled={resetBusy || resetCooldown > 0}
-                >
+              <div className="ax-row">
+                <button type="button" className="ax-link" onClick={sendReset} disabled={resetBusy || resetCooldown > 0}>
                   {resetCooldown > 0 ? `Send another code in ${resetCooldown}s` : 'Send another code'}
                 </button>
-                <span className="mono signup-resend__note">The code expires after 5 minutes.</span>
+                <span className="mono ax-field__hint">Code expires after 5 minutes.</span>
               </div>
             </>
           )}
         </form>
       )}
-    </AuthShell>
+    </AccessShell>
   );
 }
