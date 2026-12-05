@@ -40,21 +40,35 @@ export type VerifyResult =
 export type RequestResult = { ok: true; expiresInSeconds: number } | { ok: false; error: string; code?: string };
 
 async function post(path: string, body: unknown): Promise<{ ok: boolean; status: number; body: unknown }> {
+  // SMTP on a host that blocks port 465/587 can hang for a long time. Give the
+  // request a hard ceiling so the button never spins forever.
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 25_000);
   try {
     const response = await fetch(`${API_BASE}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
       body: JSON.stringify(body),
+      signal: controller.signal,
     });
     const parsed = (await response.json().catch(() => null)) as unknown;
     return { ok: response.ok, status: response.status, body: parsed };
-  } catch {
+  } catch (err) {
+    const aborted = err instanceof DOMException && err.name === 'AbortError';
     return {
       ok: false,
       status: 0,
-      body: { error: { message: 'The studio could not reach the server. Check your connection.' } },
+      body: {
+        error: {
+          message: aborted
+            ? 'The studio took too long to answer. Check your connection and try again.'
+            : 'The studio could not reach the server. Check your connection.',
+        },
+      },
     };
+  } finally {
+    window.clearTimeout(timer);
   }
 }
 

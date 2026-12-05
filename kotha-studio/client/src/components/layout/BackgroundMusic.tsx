@@ -3,13 +3,19 @@ import { useLocation } from 'react-router-dom';
 
 const MUSIC_ROUTES = /^\/(market|designers(\/[^/]+)?)?$/;
 const MUTE_KEY = 'kotha:music-muted';
-const VOLUME_KEY = 'kotha:music-volume';
-const TARGET_VOLUME = 0.26;
+// v2: the old key defaulted to 72%; the studio now starts at 10%.
+const VOLUME_KEY = 'kotha:music-volume:v2';
+const TARGET_VOLUME = 1;
 const FADE_MS = 2200;
+const DEFAULT_LEVEL = 0.1;
 
 function readNumber(key: string, fallback: number): number {
   try {
-    const value = Number(window.localStorage.getItem(key));
+    const raw = window.localStorage.getItem(key);
+    // A missing key must keep the fallback. Number(null) is 0, which used to
+    // leave the track playing at zero volume on a first visit.
+    if (raw === null || raw === '') return fallback;
+    const value = Number(raw);
     return Number.isFinite(value) && value >= 0 && value <= 1 ? value : fallback;
   } catch {
     return fallback;
@@ -37,7 +43,7 @@ export function BackgroundMusic() {
   const fadeRef = useRef<number | null>(null);
   const targetRef = useRef(0);
   const [muted, setMuted] = useState(readMuted);
-  const [level, setLevel] = useState(() => readNumber(VOLUME_KEY, 0.72));
+  const [level, setLevel] = useState(() => readNumber(VOLUME_KEY, DEFAULT_LEVEL));
   const [playing, setPlaying] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -71,6 +77,11 @@ export function BackgroundMusic() {
   const start = useCallback(() => {
     const audio = audioRef.current;
     if (!audio || !enabled || muted) return;
+    // Already running (route return, second gesture): keep the current fade.
+    if (!audio.paused && !audio.ended && audio.volume > 0) {
+      setPlaying(true);
+      return;
+    }
     audio.volume = 0;
     const attempt = audio.play();
     if (!attempt) {
@@ -100,11 +111,13 @@ export function BackgroundMusic() {
   }, [fadeTo]);
 
   // One audio element for the whole session, so moving between public pages
-  // does not restart the track.
+  // does not restart the track. The 4 MB file is not fetched until a start is
+  // actually attempted, so it no longer competes with the landing page.
   useEffect(() => {
-    const audio = new Audio('/kotha-theme.mp3');
+    const audio = new Audio();
+    audio.src = '/kotha-theme.m4a';
     audio.loop = true;
-    audio.preload = 'auto';
+    audio.preload = 'none';
     audio.volume = 0;
     audioRef.current = audio;
     return () => {
@@ -115,28 +128,47 @@ export function BackgroundMusic() {
     };
   }, []);
 
-  // React to route changes and to the mute switch.
+  // React to route changes and to the mute switch. The first attempt waits for
+  // the window load so the music never delays the first screen.
   useEffect(() => {
-    if (enabled && !muted) start();
-    else stop();
+    if (!enabled || muted) {
+      stop();
+      return;
+    }
+
+    let cancelled = false;
+    const begin = () => {
+      if (!cancelled) start();
+    };
+    if (document.readyState === 'complete') {
+      const timer = window.setTimeout(begin, 500);
+      return () => {
+        cancelled = true;
+        window.clearTimeout(timer);
+      };
+    }
+    window.addEventListener('load', begin, { once: true });
+    return () => {
+      cancelled = true;
+      window.removeEventListener('load', begin);
+    };
   }, [enabled, muted, start, stop]);
 
-  // Browsers block autoplay until the visitor touches the page. Listen once
-  // for the first gesture and try again.
+  // Browsers block autoplay until the visitor touches the page. Stay armed for
+  // every gesture until the track is actually running (not just the first one,
+  // which may land while the previous play() is still pending).
   useEffect(() => {
-    if (!enabled || muted) return;
+    if (!enabled || muted || playing) return;
     const audio = audioRef.current;
-    if (!audio || !audio.paused) return;
-    const retry = () => {
-      if (audio.paused) start();
-    };
-    window.addEventListener('pointerdown', retry, { once: true });
-    window.addEventListener('keydown', retry, { once: true });
+    if (!audio) return;
+
+    const retry = () => start();
+    const events: Array<keyof WindowEventMap> = ['pointerdown', 'touchstart', 'keydown', 'click'];
+    events.forEach((name) => window.addEventListener(name, retry, { passive: true }));
     return () => {
-      window.removeEventListener('pointerdown', retry);
-      window.removeEventListener('keydown', retry);
+      events.forEach((name) => window.removeEventListener(name, retry));
     };
-  }, [enabled, muted, start]);
+  }, [enabled, muted, playing, start]);
 
   useEffect(() => {
     try {

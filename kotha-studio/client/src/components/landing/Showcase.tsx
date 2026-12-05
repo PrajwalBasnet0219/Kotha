@@ -45,8 +45,7 @@ export function Showcase() {
             </h2>
           </div>
           <p className="showcase__note">
-            Four plans drawn in the studio. The row drifts on its own, holds while your cursor is
-            over it, and any sheet unfolds into the full drawing.
+            Four plans from the studio. Open any sheet to read the full drawing.
           </p>
         </header>
 
@@ -74,7 +73,7 @@ export function Showcase() {
         </div>
 
         <p className="mono showcase__hint">
-          The row drifts on its own · hold it with the cursor or a finger · open any sheet
+          Open any sheet
         </p>
       </div>
 

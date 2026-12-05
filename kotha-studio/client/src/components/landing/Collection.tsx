@@ -1,41 +1,67 @@
 import { useState } from 'react';
 import { CraftText } from '../motion/CraftText';
-import {
-  ChairArt,
-  LampArt,
-  PlantArt,
-  ShelfArt,
-  SofaArt,
-  TableArt,
-} from '../hero/heroArt';
+import { GroundPlanArt, RoofPlanArt, SectionArt, UpperPlanArt } from './sheetArt';
 
-type Piece = {
+type Sheet = {
   id: string;
+  code: string;
   name: string;
-  group: 'Seating' | 'Tables' | 'Storage' | 'Lighting' | 'Plant';
-  w: number;
-  d: number;
-  h: number;
-  fit: string;
-  fits: boolean;
+  tag: string;
+  note: string;
+  scale: string;
+  size: string;
   Art: () => React.ReactElement;
 };
 
-const PIECES: Piece[] = [
-  { id: 'sofa', name: 'Two-seat sofa', group: 'Seating', w: 1840, d: 860, h: 780, fit: 'Fits the long wall', fits: true, Art: SofaArt },
-  { id: 'chair', name: 'Lounge chair', group: 'Seating', w: 760, d: 800, h: 720, fit: 'Fits the corner', fits: true, Art: ChairArt },
-  { id: 'table', name: 'Dining table', group: 'Tables', w: 1600, d: 900, h: 750, fit: 'Clears the door swing', fits: true, Art: TableArt },
-  { id: 'shelf', name: 'Open shelving', group: 'Storage', w: 900, d: 320, h: 1800, fit: 'Fits the left wall', fits: true, Art: ShelfArt },
-  { id: 'lamp', name: 'Floor lamp', group: 'Lighting', w: 380, d: 380, h: 1620, fit: 'Fits beside the chair', fits: true, Art: LampArt },
-  { id: 'fig', name: 'Fiddle-leaf fig', group: 'Plant', w: 520, d: 520, h: 1500, fit: 'Fits the window corner', fits: true, Art: PlantArt },
-  { id: 'chaise', name: 'Chaise, three-seat', group: 'Seating', w: 2900, d: 980, h: 760, fit: 'Too wide · 1.90 m gap', fits: false, Art: SofaArt },
+/* Four ways to read the same room. The set is the deliverable: no catalogue,
+   no extras — one plan, one model, and the sheets that carry the numbers. */
+const SHEETS: Sheet[] = [
+  {
+    id: 'ground',
+    code: 'A-01',
+    name: 'Ground-floor plan',
+    tag: 'Walls · openings · rooms',
+    note: 'Every room named and measured, with door swings and glazing on the wall line.',
+    scale: '1:50',
+    size: 'A3',
+    Art: GroundPlanArt,
+  },
+  {
+    id: 'upper',
+    code: 'A-02',
+    name: 'Upper-floor plan',
+    tag: 'Stair · balcony · void',
+    note: 'The stair run, the balcony rail and the void over the floor below, on the same grid.',
+    scale: '1:50',
+    size: 'A3',
+    Art: UpperPlanArt,
+  },
+  {
+    id: 'roof',
+    code: 'A-03',
+    name: 'Roof plan',
+    tag: 'Ridge · slope · outlets',
+    note: 'Ridge, fall and overhang, with the gutter line and rainwater outlets.',
+    scale: '1:50',
+    size: 'A3',
+    Art: RoofPlanArt,
+  },
+  {
+    id: 'section',
+    code: 'A-04',
+    name: 'Section A–A',
+    tag: 'Floor · walls · roof',
+    note: 'The room cut in half: slab, wall thickness, ceiling height and the pitched roof.',
+    scale: '1:50',
+    size: 'A3',
+    Art: SectionArt,
+  },
 ];
 
-const GROUPS = ['All', 'Seating', 'Tables', 'Storage', 'Lighting', 'Plant'] as const;
-
 export function Collection() {
-  const [group, setGroup] = useState<(typeof GROUPS)[number]>('All');
-  const visible = group === 'All' ? PIECES : PIECES.filter((piece) => piece.group === group);
+  const [activeId, setActiveId] = useState(SHEETS[0].id);
+  const active = SHEETS.find((sheet) => sheet.id === activeId) ?? SHEETS[0];
+  const Art = active.Art;
 
   return (
     <section id="collection" className="feature feature--collection">
@@ -44,67 +70,74 @@ export function Collection() {
           <div>
             <p className="kicker">
               <span className="kicker__num">03</span>
-              The collection
+              The sheet wall
             </p>
             <CraftText
               as="h2"
-              text="If it does not fit, it does not appear."
+              text="The same room, read four ways."
               className="feature__title feature__title--wide blueprint-type"
             />
           </div>
           <p className="collection__note">
-            Every piece carries its real footprint. Only pieces that fit the room are shown.
+            Pick a sheet. The plan, the upper floor, the roof and a cut through the room all come
+            from one model.
           </p>
         </header>
 
-        <div className="collection__filters" role="group" aria-label="Filter furniture">
-          {GROUPS.map((name) => (
-            <button
-              key={name}
-              type="button"
-              className={group === name ? 'is-active' : ''}
-              onClick={() => setGroup(name)}
-              aria-pressed={group === name}
-            >
-              {name}
-            </button>
-          ))}
-          <span className="collection__count mono">
-            {String(visible.length).padStart(2, '0')} pieces
-          </span>
-        </div>
-
-        <div className="collection__grid">
-          {visible.map((piece) => {
-            const Art = piece.Art;
-            return (
-              <article
-                key={`${group}-${piece.id}`}
-                className={`piece ${piece.fits ? '' : 'piece--out'}`}
+        <div className="sheetwall">
+          <div className="sheetwall__index" role="group" aria-label="Drawing sheets">
+            {SHEETS.map((sheet) => (
+              <button
+                key={sheet.id}
+                type="button"
+                className={sheet.id === active.id ? 'is-active' : ''}
+                onClick={() => setActiveId(sheet.id)}
+                aria-pressed={sheet.id === active.id}
               >
-                <div className="piece__plate">
-                  <div className="piece__art">
-                    <Art />
-                  </div>
-                  <span className="piece__tag mono">{piece.group}</span>
+                <span className="sheetwall__code mono">{sheet.code}</span>
+                <span className="sheetwall__text">
+                  <span className="sheetwall__name">{sheet.name}</span>
+                  <span className="sheetwall__tag mono">{sheet.tag}</span>
+                </span>
+                <span className="sheetwall__mark" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+
+          <figure className="sheetview">
+            <div className="sheetview__plate">
+              <div className="sheetview__art" key={active.id}>
+                <Art />
+              </div>
+            </div>
+
+            <figcaption className="sheetview__block">
+              <div>
+                <p className="mono sheetview__code">{active.code}</p>
+                <p className="sheetview__name">{active.name}</p>
+              </div>
+              <dl className="sheetview__meta mono">
+                <div>
+                  <dt>Scale</dt>
+                  <dd>{active.scale}</dd>
                 </div>
-                <div className="piece__body">
-                  <div className="piece__row">
-                    <h3>{piece.name}</h3>
-                    <span className="piece__group mono">{piece.group}</span>
-                  </div>
-                  <p className="piece__dims mono">
-                    {piece.w} × {piece.d} × {piece.h} mm
-                  </p>
-                  <p className={`piece__fit mono ${piece.fits ? '' : 'is-out'}`}>{piece.fit}</p>
+                <div>
+                  <dt>Sheet</dt>
+                  <dd>{active.size}</dd>
                 </div>
-              </article>
-            );
-          })}
+                <div>
+                  <dt>Rev</dt>
+                  <dd>C</dd>
+                </div>
+              </dl>
+            </figcaption>
+
+            <p className="sheetview__note">{active.note}</p>
+          </figure>
         </div>
 
         <p className="collection__fine mono">
-          Dimensions in millimetres, not marketing copy · catalogue curated by the studio
+          Blueprint and 3D preview only · sheets are a design reference
         </p>
       </div>
     </section>

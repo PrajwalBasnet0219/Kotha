@@ -2,7 +2,7 @@
  * Interface sound effects are disabled.
  *
  * Only BACKGROUND MUSIC remains (`components/layout/BackgroundMusic.tsx`,
- * `/kotha-theme.mp3`). The uisfx effect engine is not created and `playCue` /
+ * `/kotha-theme.m4a`). The uisfx effect engine is not created and `playCue` /
  * `sound.*` are no-ops, so buttons, hovers, notices and toggles stay silent.
  * Preference helpers are kept so existing UI doesn't break.
  */

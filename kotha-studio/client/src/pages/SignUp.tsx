@@ -50,6 +50,7 @@ export function SignUp() {
       setCode('');
       setCodeError('');
       setNotice('');
+      setError('');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -68,31 +69,42 @@ export function SignUp() {
     event?.preventDefault();
     setError('');
     setCodeError('');
-    setNotice('');
     const problem = validateDetails();
     if (problem) {
       setError(problem);
       return;
     }
 
+    const address = email.trim().toLowerCase();
+    // Show the four code boxes straight away. If delivery fails, the reason is
+    // shown inside the same sheet instead of leaving the visitor on a form
+    // that looks like nothing happened.
+    setSentTo(address);
+    setCode('');
+    setStep('code');
+    setNotice('Sending the code…');
     setSending(true);
+
     const result = await requestSignupCode({
       name: name.trim(),
-      email: email.trim().toLowerCase(),
+      email: address,
       password,
       role,
     });
     setSending(false);
 
     if (!result.ok) {
+      setNotice('');
       setError(result.error);
+      // Keep the code sheet open for delivery/rate problems so the boxes are
+      // visible and the visitor can retry; return to the form for a bad email.
+      if (result.code && result.code !== 'SERVICE_UNAVAILABLE' && result.code !== 'RATE_LIMITED') {
+        setStep('details');
+      }
       return;
     }
-    setSentTo(email.trim().toLowerCase());
-    setCode('');
-    setStep('code');
     setCooldown(RESEND_SECONDS);
-    setNotice(`A 4-digit code is on its way to ${email.trim().toLowerCase()}.`);
+    setNotice(`A 4-digit code is on its way to ${address}.`);
   };
 
   const verifyAndCreate = async (event?: React.FormEvent) => {
@@ -121,6 +133,7 @@ export function SignUp() {
     setCode('');
     setCodeError('');
     setNotice('');
+    setError('');
   };
 
   return (

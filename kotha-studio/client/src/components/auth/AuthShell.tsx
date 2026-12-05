@@ -31,10 +31,10 @@ export function AuthShell({ eyebrow, title, lede, children, foot }: AuthShellPro
         </div>
 
         <div className="auth__art-body">
-          <p className="mono auth__art-kicker">Draw first. Furnish second.</p>
+          <p className="mono auth__art-kicker">Draw first. Build second.</p>
           <h2 className="auth__art-title">Every room begins as a line.</h2>
           <p className="auth__art-lede">
-            Set the scale. Draw the walls. The room that stands up later is the same room you drew.
+            Set the scale, draw the walls, then stand the same room up in 3D.
           </p>
 
           <svg className="auth__plan" viewBox="0 0 320 200" fill="none" aria-hidden="true">

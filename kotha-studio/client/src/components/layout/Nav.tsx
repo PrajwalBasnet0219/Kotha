@@ -8,7 +8,7 @@ import { startScroll, stopScroll } from '../../lib/smooth';
 const LINKS = [
   { href: '#blueprint', label: 'Blueprint', id: 'blueprint' },
   { href: '#room', label: 'Room', id: 'room' },
-  { href: '#collection', label: 'Collection', id: 'collection' },
+  { href: '#collection', label: 'Drawings', id: 'collection' },
   { href: '#studio', label: 'Studio', id: 'studio' },
   { href: '#handover', label: 'Handover', id: 'handover' },
 ];
@@ -146,7 +146,7 @@ export function Nav() {
                 </Link>
               </>
             )}
-            <p className="mono">Kathmandu · 27.7172° N / 85.3240° E</p>
+            <p className="mono">Kathmandu</p>
           </div>
         </div>
       </div>

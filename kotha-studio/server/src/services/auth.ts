@@ -290,7 +290,7 @@ export async function requestSignup(input: SignupRequestInput): Promise<{ expire
     await SignupRequest.deleteOne({ email });
     logger.error({ email, err }, 'could not send signup code');
     throw serviceUnavailable(
-      'We could not send the verification email. Check Gmail SMTP (SMTP_USER + app password) and try again.',
+      'The studio could not send the verification email right now. Please try again in a moment.',
     );
   }
   logger.info({ email, role, expiresInSeconds: OTP_TTL_MS / 1000 }, 'signup code issued');
@@ -370,7 +370,13 @@ export async function requestPasswordReset(input: { email: string }): Promise<{ 
   user.otpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
   await user.save();
 
-  await sendOtpEmail({ to: email, code, expiresInMinutes: 5, purpose: 'reset' });
+  try {
+    await sendOtpEmail({ to: email, code, expiresInMinutes: 5, purpose: 'reset' });
+  } catch (err) {
+    // Never reveal whether the address exists. The owner can read the log.
+    logger.error({ email, err }, 'could not send password reset code');
+    return { expiresInSeconds: OTP_TTL_MS / 1000 };
+  }
   logger.info({ email, expiresInSeconds: OTP_TTL_MS / 1000 }, 'password reset code issued');
   return { expiresInSeconds: OTP_TTL_MS / 1000 };
 }

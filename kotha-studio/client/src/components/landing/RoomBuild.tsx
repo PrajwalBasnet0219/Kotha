@@ -11,7 +11,7 @@ const STEPS = [
   { label: 'Floor', range: 0.18 },
   { label: 'Walls', range: 0.45 },
   { label: 'Openings', range: 0.6 },
-  { label: 'Furniture', range: 0.8 },
+  { label: 'Preview', range: 0.8 },
 ];
 
 export function RoomBuild() {
@@ -95,7 +95,7 @@ export function RoomBuild() {
           <CraftText as="h2" text="The plan stands up." className="feature__title blueprint-type" />
 
           <p className="feature__lede">
-            Walls extrude at the thickness you set. Doors and windows are cut where you drew them. Change a wall and the model changes with it.
+            Walls extrude at your thickness. Doors and windows cut where you drew them.
           </p>
 
           <ol className="build-steps">
@@ -115,7 +115,7 @@ export function RoomBuild() {
           </ol>
 
           <p className="feature__note">
-            The walls are the drawing, given height. Every dimension stays in millimetres.
+            The drawing, given height.
           </p>
         </div>
 

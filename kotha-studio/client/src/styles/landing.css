@@ -1481,3 +1481,451 @@ html.plan-open body {
     transform: none;
   }
 }
+
+/* ---------------------------------------------------------------- sheet wall */
+.sheetwall {
+  display: grid;
+  grid-template-columns: minmax(220px, 288px) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: start;
+  max-width: var(--max);
+  margin: clamp(36px, 5vw, 64px) auto 0;
+}
+
+.sheetwall__index {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--hair);
+}
+
+.sheetwall__index button {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 12px;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--hair);
+  background: none;
+  text-align: left;
+  color: var(--ink-55);
+  cursor: pointer;
+  transition: color 0.25s, padding 0.25s var(--ease), background 0.25s;
+}
+
+.sheetwall__index button:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.sheetwall__index button.is-active {
+  color: var(--ink);
+  padding-left: 16px;
+}
+
+.sheetwall__code {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  border: 1px solid var(--hair);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  transition: background 0.25s, color 0.25s, border-color 0.25s;
+}
+
+.sheetwall__index button.is-active .sheetwall__code {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.sheetwall__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sheetwall__name {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.sheetwall__tag {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-38);
+}
+
+.sheetwall__mark {
+  width: 8px;
+  height: 8px;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+  opacity: 0.35;
+  transition: opacity 0.25s, background 0.25s;
+}
+
+.sheetwall__index button.is-active .sheetwall__mark {
+  opacity: 1;
+  background: currentColor;
+}
+
+.sheetview {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  padding: clamp(14px, 1.6vw, 20px);
+  border: 1px solid var(--ink-38);
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--hair-2) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hair-2) 1px, transparent 1px);
+  background-size: 18px 18px;
+  box-shadow: 12px 14px 0 color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.sheetview__plate {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--hair);
+  background: var(--paper-2);
+  overflow: hidden;
+}
+
+.sheetview__art {
+  position: absolute;
+  inset: clamp(10px, 2vw, 22px);
+  color: var(--ink);
+  animation: sheetview-in 420ms var(--ease) both;
+}
+
+.sheetview__art svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@keyframes sheetview-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.sheetview__block {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hair);
+}
+
+.sheetview__code {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--ink-38);
+  margin-bottom: 4px;
+}
+
+.sheetview__name {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+.sheetview__meta {
+  display: flex;
+  gap: 18px;
+  text-align: right;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+
+.sheetview__meta dt {
+  text-transform: uppercase;
+  color: var(--ink-38);
+  margin-bottom: 4px;
+}
+
+.sheetview__meta dd {
+  font-size: 11.5px;
+  color: var(--ink-70);
+}
+
+.sheetview__note {
+  margin-top: 12px;
+  max-width: 52ch;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-55);
+}
+
+/* ---------------------------------------------------------------- plot room */
+.feature--plot {
+  background: var(--paper-2);
+}
+
+.feature__stage.plotroom {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: clamp(18px, 2vw, 26px);
+  min-height: 0;
+  overflow: visible;
+}
+
+.plotroom__controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.plotroom__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.plotroom__label {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-38);
+}
+
+.plotroom__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.plotroom__options button {
+  min-width: 52px;
+  padding: 7px 12px;
+  border: 1px solid var(--hair);
+  background: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-55);
+  cursor: pointer;
+  transition: color 0.2s, background 0.2s, border-color 0.2s;
+}
+
+.plotroom__options button:hover {
+  color: var(--ink);
+  border-color: var(--ink-38);
+}
+
+.plotroom__options button.is-active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.plotroom__checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.plotroom__checks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--ink-55);
+  cursor: pointer;
+  user-select: none;
+}
+
+.plotroom__checks label.is-on {
+  color: var(--ink);
+}
+
+.plotroom__checks input {
+  accent-color: var(--ink);
+  width: 13px;
+  height: 13px;
+}
+
+.plotroom__preview {
+  margin: 4px 0 0;
+  padding: 12px;
+  border: 1px solid var(--hair);
+  background: var(--paper);
+}
+
+.plotroom__paper {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--hair);
+  background-color: var(--paper-2);
+  background-image:
+    linear-gradient(var(--hair-2) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hair-2) 1px, transparent 1px);
+  background-size: 16px 16px;
+  overflow: hidden;
+}
+
+.plotroom__art {
+  position: absolute;
+  inset: clamp(8px, 1.4vw, 16px);
+  color: var(--ink);
+  animation: sheetview-in 360ms var(--ease) both;
+}
+
+.plotroom__art svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.plotroom__table {
+  position: absolute;
+  inset: 14px;
+  width: calc(100% - 28px);
+  border-collapse: collapse;
+  font-size: 10.5px;
+  color: var(--ink);
+  background: var(--paper-2);
+}
+
+.plotroom__table th,
+.plotroom__table td {
+  padding: 6px 8px;
+  border: 1px solid var(--hair);
+  text-align: left;
+}
+
+.plotroom__table th {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--ink-38);
+  font-size: 9px;
+}
+
+.plotroom__table td:last-child,
+.plotroom__table th:last-child {
+  text-align: right;
+}
+
+.plotroom__block {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hair);
+}
+
+.plotroom__code {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--ink-38);
+  margin-bottom: 4px;
+}
+
+.plotroom__title {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  line-height: 1.05;
+}
+
+.plotroom__meta {
+  display: flex;
+  gap: 14px;
+  text-align: right;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+.plotroom__meta dt {
+  text-transform: uppercase;
+  color: var(--ink-38);
+  margin-bottom: 4px;
+  font-size: 9px;
+}
+
+.plotroom__meta dd {
+  color: var(--ink-70);
+  font-size: 11px;
+}
+
+.plotroom__cta {
+  align-self: flex-start;
+}
+
+/* ---------------------------------------------------------------- responsive */
+@media (max-width: 980px) {
+  .sheetwall {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sheetwall__index {
+    flex-direction: row;
+    overflow-x: auto;
+    border-top: 0;
+    border-bottom: 1px solid var(--hair);
+    margin-bottom: 18px;
+    scrollbar-width: thin;
+  }
+
+  .sheetwall__index button {
+    grid-template-columns: auto minmax(0, 1fr);
+    min-width: 200px;
+    border-bottom: 0;
+    border-left: 1px solid var(--hair);
+    flex: 0 0 auto;
+  }
+
+  .sheetwall__mark {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .sheetview__block {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .sheetview__meta {
+    text-align: left;
+  }
+
+  .plotroom__row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .plotroom__block {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .plotroom__meta {
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheetview__art,
+  .plotroom__art {
+    animation: none;
+  }
+}
