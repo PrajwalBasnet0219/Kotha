@@ -2801,56 +2801,95 @@
   color: var(--ink-38);
 }
 
-/* ---------------------------------------------------------------- compact auth (no scroll to submit) */
-.auth .auth__panel { padding: clamp(16px, 2.5vw, 28px); }
-.auth .auth__top { margin-bottom: clamp(12px, 1.8vw, 18px); }
-.auth .auth__eyebrow { margin-bottom: 8px; }
-.auth .auth__title {
-  font-size: clamp(24px, 3vw, 34px);
-  line-height: 1;
-  margin-bottom: 8px;
+/* ---------------------------------------------------------------- compact auth (fits one sheet) */
+.auth {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
 }
-.auth .auth__lede {
-  font-size: 12.5px;
-  line-height: 1.45;
-  margin-bottom: 14px;
-}
-.auth .auth__foot { margin-top: 12px; }
 
-.auth .form { gap: 9px; }
-.auth .field { gap: 4px; }
+.route-view:has(.auth) {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.auth .auth__panel {
+  min-height: 0;
+  padding: clamp(10px, 1.6vw, 22px) clamp(14px, 2.2vw, 30px);
+  justify-content: center;
+  overflow: hidden;
+}
+
+.auth .auth__top { margin-bottom: clamp(6px, 1.2vw, 14px); }
+.auth .auth__card { flex: 0 1 auto; min-height: 0; }
+.auth .auth__eyebrow { margin-bottom: 6px; }
+.auth .auth__title {
+  font-size: clamp(22px, 2.6vw, 32px);
+  line-height: 1;
+  margin-bottom: 12px;
+}
+.auth .auth__foot { margin-top: 10px; }
+
+.auth .form { gap: 8px; }
+.auth .field { gap: 3px; }
 .auth .field .mono { font-size: 10px; }
 .auth .field input,
 .auth .field select,
-.auth .field textarea { padding: 9px 10px; font-size: 13.5px; }
-.auth .field__hint { font-size: 10px; margin-top: 1px; }
-.auth .form__submit { padding: 11px 18px; }
+.auth .field textarea { padding: 8px 10px; font-size: 13.5px; }
+.auth .field__hint { font-size: 9.5px; margin-top: 0; }
+.auth .form__submit { padding: 10px 16px; }
 .auth .form__row { font-size: 12px; }
+.auth .check { font-size: 11.5px; line-height: 1.35; }
+.auth .auth__note { font-size: 10px; margin-top: 4px; }
 
-.auth .check { font-size: 12px; line-height: 1.4; }
+.auth .role-choice { padding: 7px; gap: 5px; }
+.auth .role-choice__option { padding: 6px 9px; }
+.auth .role-choice__name { font-size: 14px; }
+.auth .role-choice__desc { display: none; }
 
-.auth .role-choice { padding: 9px; gap: 6px; }
-.auth .role-choice__option { padding: 7px 9px; }
-.auth .role-choice__name { font-size: 15px; }
-.auth .role-choice__desc { font-size: 11px; }
+@media (max-height: 800px) {
+  .auth .auth__panel { padding-block: 8px; }
+  .auth .auth__top { margin-bottom: 6px; }
+  .auth .auth__title { font-size: clamp(20px, 2.4vw, 27px); margin-bottom: 8px; }
+  .auth .auth__eyebrow { margin-bottom: 4px; }
+  .auth .form { gap: 6px; }
+  .auth .field input,
+  .auth .field select,
+  .auth .field textarea { padding: 7px 9px; }
+  .auth .field__hint { font-size: 9px; }
+  .auth .check { font-size: 11px; }
+  .auth .auth__foot { margin-top: 8px; }
+}
 
-/* ---------------------------------------------------------------- blueprint code popup */
-.bp-modal-backdrop {
+/* Genuinely short window: scroll inside the panel, never the page itself. */
+@media (max-height: 560px) {
+  .auth .auth__panel { justify-content: flex-start; overflow-y: auto; }
+}
+
+/* ---------------------------------------------------------------- email code sheet (popup) */
+.code-sheet-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 120;
-  display: grid;
-  place-items: center;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 16px;
-  background: color-mix(in srgb, var(--paper) 70%, transparent);
-  backdrop-filter: blur(2px);
-  animation: bp-code-in 200ms ease both;
+  background: color-mix(in srgb, var(--paper) 76%, transparent);
+  backdrop-filter: blur(3px);
+  animation: code-sheet-fade 180ms ease both;
 }
-.bp-modal {
-  width: min(420px, 100%);
-  max-height: calc(100vh - 32px);
-  overflow: auto;
+
+.code-sheet {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
   gap: 10px;
+  width: min(400px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
   padding: 16px;
   border: 1px solid var(--ink-38);
   background-color: var(--paper);
@@ -2858,21 +2897,31 @@
     linear-gradient(var(--hair-2) 1px, transparent 1px),
     linear-gradient(90deg, var(--hair-2) 1px, transparent 1px);
   background-size: 16px 16px;
-  box-shadow: 0 12px 40px rgba(0,0,0,0.18);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.22);
+  color: var(--ink);
+  animation: code-sheet-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.bp-modal .signup-review { padding-top: 4px; }
-@media (prefers-reduced-motion: reduce) { .bp-modal-backdrop { animation: none; } }
 
-/* keep login/signup compact — no need to scroll to submit */
-.auth { min-height: 100vh; }
-.auth .auth__panel { padding: clamp(12px, 2vw, 22px); justify-content: center; }
-.auth .auth__top { margin-bottom: 10px; }
-.auth .auth__card { flex: 0 1 auto; }
-.auth .auth__title { font-size: clamp(22px, 2.6vw, 30px); margin-bottom: 6px; }
-.auth .auth__lede { margin-bottom: 10px; }
-.auth .form { gap: 8px; }
-.auth .role-choice { padding: 8px; }
-.auth .role-choice__option { padding: 6px 8px; }
-.auth .role-choice__desc { display: none; }
-.auth .auth__note { font-size: 11px; margin-top: 4px; }
-.auth .form__submit { padding: 10px 16px; }
+.code-sheet .signup-review { padding: 2px 0 10px; }
+.code-sheet .auth__note { font-size: 10px; }
+.code-sheet .bp-code { margin-top: 2px; }
+
+@keyframes code-sheet-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes code-sheet-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.99); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .code-sheet-backdrop,
+  .code-sheet { animation: none; }
+}
+
+@media (max-height: 640px) {
+  .code-sheet { gap: 8px; padding: 12px; }
+  .code-sheet .signup-review { padding-bottom: 8px; }
+}
