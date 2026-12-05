@@ -2,7 +2,7 @@
   "name": "@kotha/server",
   "version": "1.0.0",
   "private": true,
-  "description": "Kotha Studio API — Express 4, Mongoose 8, Socket.IO.",
+  "description": "Kotha Studio API \u2014 Express 4, Mongoose 8, Socket.IO.",
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",
@@ -12,7 +12,8 @@
     "test": "jest --runInBand",
     "test:watch": "jest --watch",
     "test:coverage": "jest --runInBand --coverage",
-    "seed": "tsx src/scripts/seed.ts"
+    "seed": "tsx src/scripts/seed.ts",
+    "clear-accounts": "tsx src/scripts/clear-accounts.ts"
   },
   "dependencies": {
     "@kotha/shared": "*",

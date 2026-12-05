@@ -986,7 +986,6 @@ export function Blueprint() {
               </span>
               <span className="bp-furn-launch__arrow" aria-hidden="true">→</span>
             </button>
-            <p className="bp-note mono">Reference only. The studio sells the plan, not the furniture.</p>
           </div>
         </aside>
 
