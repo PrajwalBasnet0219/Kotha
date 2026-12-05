@@ -89,7 +89,7 @@ export function BlueprintFold() {
           <CraftText as="h2" text="The plan is the product." className="feature__title blueprint-type" />
 
           <p className="feature__lede">
-            No CAD file needed. Draw walls at real scale on a 100 mm grid, with door swings and window sills.
+            Draw walls at real scale on a 100 mm grid.
           </p>
 
           <ul className="spec-list">

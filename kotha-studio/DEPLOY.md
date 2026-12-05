@@ -39,8 +39,27 @@ repo — put them in the Render dashboard. `render.yaml` at
 ## 3. Gmail verification (4-digit codes for sign-up + reset + admin)
 
 Sign-up, password reset, and admin password change all send a random 4-digit
-code to Gmail. Real delivery needs Gmail SMTP. **You said you have the app
-password.**
+code by email. Two delivery paths are supported:
+
+### A. Brevo over HTTPS (works on Render Free)
+
+Render **Free** web services block outbound traffic to SMTP ports 25, 465 and
+587, so Gmail SMTP cannot connect there. A free Brevo account sends over HTTPS
+(port 443) instead.
+
+1. Create a free account at brevo.com.
+2. **Senders, Domains & IPs → Senders** → add and verify the Gmail address you
+   will send from.
+3. **SMTP & API → API Keys** → create a key. Copy it.
+4. In Render → **Environment** set:
+   - `BREVO_API_KEY` = the key
+   - `MAIL_FROM` = `Kotha Studio <your-gmail@gmail.com>` (must be the verified
+     sender)
+5. Keep `SMTP_*` too if you like: the server tries Brevo first, then SMTP.
+
+### B. Gmail SMTP (paid Render instance or self-hosted)
+
+A paid Render instance (Starter or higher) removes the SMTP block.
 
 1. Gmail account → enable 2-Step Verification.
 2. Google Account → **Security → 2-Step Verification → App passwords** → create
@@ -50,15 +69,18 @@ password.**
    - `SMTP_PORT` = `465`  (secure; `587` uses STARTTLS if you prefer)
    - `SMTP_USER` = your Gmail address
    - `SMTP_PASS` = the **app password**, not your Gmail password
-   - `MAIL_FROM` = e.g. `Kotha Studio <your-gmail@gmail.com>`
-4. Redeploy. Then **test sign-up**: `/signup` → enter a real Gmail → send code
-   → check inbox → enter the 4-digit code → account created. Forgot-password on
-   `/signin` uses the same code. Admin password change (server,
-   `POST /api/admin/users/password` then `POST /api/admin/users/password/verify`)
-   sends a code to the target account's Gmail before applying.
+   - `MAIL_FROM` = `Kotha Studio <your-gmail@gmail.com>`
 
-If SMTP is unset, the API logs the code instead of sending it (development
-only); production must have SMTP filled for real Gmail delivery. **No login
+### Test the flow
+
+`/signup` → enter a real Gmail → send code → check inbox → enter the 4-digit
+code → account created. Forgot-password on `/signin` uses the same code. Admin
+password change (server, `POST /api/admin/users/password` then
+`POST /api/admin/users/password/verify`) sends a code to the target account's
+Gmail before applying.
+
+Without a provider the API logs the code instead of sending it (development
+only); production must have `BREVO_API_KEY` or `SMTP_*` filled. **No login
 verification** — login stays email + password.
 
 ## 4. Optional Google Identity Services
@@ -71,8 +93,8 @@ keys. Admin is never created by Google self-signup.
 
 ## 5. Local `.env` (not committed)
 
-`kotha-studio/.env` (root, read by the server) and `kotha-studio/client/.env`.
-See `.env.example`. `.gitignore` excludes `.env*`. Never commit app passwords.
+`kotha-studio/server/.env` (read by the server) and `kotha-studio/client/.env`.
+`.gitignore` excludes `.env*`. Never commit app passwords or API keys.
 
 ## 6. Verify
 

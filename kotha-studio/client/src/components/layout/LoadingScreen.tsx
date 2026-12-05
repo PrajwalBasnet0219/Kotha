@@ -113,10 +113,6 @@ export function LoadingScreen({
     <div className={`plotter plotter--${variant}`} ref={rootRef} role="status" aria-live="polite">
       <div className="plotter__grid" aria-hidden="true" />
       <div className="plotter__frame" aria-hidden="true" />
-      <span className="plotter__crop plotter__crop--tl" aria-hidden="true" />
-      <span className="plotter__crop plotter__crop--tr" aria-hidden="true" />
-      <span className="plotter__crop plotter__crop--bl" aria-hidden="true" />
-      <span className="plotter__crop plotter__crop--br" aria-hidden="true" />
 
       <div className="plotter__meta mono">
         <span>Kotha Studio</span>

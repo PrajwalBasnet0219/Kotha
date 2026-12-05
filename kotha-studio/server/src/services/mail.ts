@@ -1,5 +1,5 @@
 import nodemailer from 'nodemailer';
-import { env } from '../config/env';
+import { env, isProd } from '../config/env';
 import { logger } from '../config/logger';
 
 export interface OtpMailOptions {
@@ -35,26 +35,147 @@ const copy = (purpose: OtpMailOptions['purpose']): { subject: string; line: stri
   }
 };
 
-/** Sends the one-time code. Without SMTP configured the code is only logged so the flow can be exercised. */
-export async function sendOtpEmail({ to, code, expiresInMinutes, purpose = 'signin' }: OtpMailOptions): Promise<void> {
-  const configured = Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
-  if (!configured) {
-    logger.warn({ to, code, purpose }, 'SMTP is not configured; the OTP code was not sent by email');
+/** Keep a blocked SMTP port from hanging the request forever. */
+const SMTP_TIMEOUT_MS = 9_000;
+const HTTP_TIMEOUT_MS = 10_000;
+
+/** Kept across requests so Gmail sees one connection, not a login per code. */
+let smtpTransport: nodemailer.Transporter | null = null;
+
+/** Gmail app passwords are often pasted with spaces; strip them. */
+const clean = (value: string) => value.trim().replace(/\s+/g, '');
+
+type From = { name: string; email: string };
+
+/** Accept `Name <mail@x>`, a bare address, or `Name mail@x`. */
+function parseFrom(raw: string): From {
+  const value = raw.trim();
+  const bracketed = value.match(/^(.*)<([^<>]+)>\s*$/);
+  if (bracketed) {
+    const name = bracketed[1].trim().replace(/^"|"$/g, '').trim();
+    return { name: name || 'Kotha Studio', email: bracketed[2].trim() };
+  }
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+    return { name: 'Kotha Studio', email: value };
+  }
+  const parts = value.split(/\s+/);
+  const email = parts.pop() ?? '';
+  return { name: parts.join(' ').trim() || 'Kotha Studio', email };
+}
+
+/** Never log a password or a full app-password-shaped string. */
+function describeError(err: unknown): string {
+  if (!err || typeof err !== 'object') return String(err).slice(0, 300);
+  const e = err as { code?: string; command?: string; response?: string; message?: string };
+  return [e.code, e.command, e.response, e.message].filter(Boolean).join(' | ').slice(0, 400);
+}
+
+function body(options: OtpMailOptions, line: string) {
+  const text = `${line}: ${options.code}. It expires in ${options.expiresInMinutes} minutes. If you did not ask for this, you can ignore this email.`;
+  const html = `<p>${line}:</p><p style="font-size:28px;letter-spacing:8px;font-family:monospace"><strong>${options.code}</strong></p><p>It expires in ${options.expiresInMinutes} minutes. If you did not ask for this, you can ignore this email.</p>`;
+  return { text, html };
+}
+
+/** HTTPS sender for hosts that block outbound SMTP (e.g. Render free). */
+async function sendViaBrevo(options: OtpMailOptions): Promise<void> {
+  const from = parseFrom(env.MAIL_FROM);
+  const { subject, line } = copy(options.purpose);
+  const { text, html } = body(options, line);
+
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'content-type': 'application/json',
+      'api-key': env.BREVO_API_KEY.trim(),
+    },
+    body: JSON.stringify({
+      sender: { name: from.name, email: from.email },
+      to: [{ email: options.to }],
+      subject,
+      textContent: text,
+      htmlContent: html,
+    }),
+    signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
+  });
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '');
+    throw new Error(`Brevo ${response.status}: ${detail.replace(/\s+/g, ' ').slice(0, 200)}`);
+  }
+}
+
+async function sendViaSmtp(options: OtpMailOptions): Promise<void> {
+  const { subject, line } = copy(options.purpose);
+  const { text, html } = body(options, line);
+
+  // Reuse one pooled connection: repeated Gmail logins are slower and more
+  // likely to be throttled than a kept-alive socket.
+  if (!smtpTransport) {
+    smtpTransport = nodemailer.createTransport({
+      host: env.SMTP_HOST.trim(),
+      port: env.SMTP_PORT,
+      secure: env.SMTP_PORT === 465,
+      auth: { user: env.SMTP_USER.trim(), pass: clean(env.SMTP_PASS) },
+      pool: true,
+      maxConnections: 2,
+      maxMessages: 20,
+      connectionTimeout: SMTP_TIMEOUT_MS,
+      greetingTimeout: SMTP_TIMEOUT_MS,
+      socketTimeout: SMTP_TIMEOUT_MS,
+      tls: { minVersion: 'TLSv1.2' },
+    });
+  }
+
+  await smtpTransport.sendMail({
+    from: env.MAIL_FROM,
+    to: options.to,
+    subject,
+    text,
+    html,
+  });
+}
+
+/**
+ * Sends the one-time code.
+ *
+ * Brevo over HTTPS is tried first when `BREVO_API_KEY` is set — it works on
+ * hosts that block SMTP ports. SMTP is the local/default sender and the
+ * fallback. Without either configured the code is only logged so the flow can
+ * still be exercised in development.
+ */
+export async function sendOtpEmail(options: OtpMailOptions): Promise<void> {
+  const { to, code, purpose = 'signin' } = options;
+  const smtpConfigured = Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
+  const brevoConfigured = Boolean(env.BREVO_API_KEY.trim());
+
+  if (!smtpConfigured && !brevoConfigured) {
+    logger.warn({ to, code, purpose }, 'no mail provider configured; the OTP code was not sent by email');
+    if (isProd) {
+      throw new Error('No mail provider is configured (set SMTP_* or BREVO_API_KEY).');
+    }
     return;
   }
 
-  const { subject, line } = copy(purpose);
-  const transporter = nodemailer.createTransport({
-    host: env.SMTP_HOST,
-    port: env.SMTP_PORT,
-    secure: env.SMTP_PORT === 465,
-    auth: { user: env.SMTP_USER, pass: env.SMTP_PASS },
-  });
-  await transporter.sendMail({
-    from: env.MAIL_FROM,
-    to,
-    subject,
-    text: `${line}: ${code}. It expires in ${expiresInMinutes} minutes. If you did not ask for this, you can ignore this email.`,
-    html: `<p>${line}:</p><p style="font-size:28px;letter-spacing:8px;font-family:monospace"><strong>${code}</strong></p><p>It expires in ${expiresInMinutes} minutes. If you did not ask for this, you can ignore this email.</p>`,
-  });
+  const attempts: Array<{ provider: 'brevo' | 'smtp'; run: () => Promise<void> }> = [];
+  if (brevoConfigured) attempts.push({ provider: 'brevo', run: () => sendViaBrevo(options) });
+  if (smtpConfigured) attempts.push({ provider: 'smtp', run: () => sendViaSmtp(options) });
+
+  const failures: string[] = [];
+  for (const attempt of attempts) {
+    try {
+      await attempt.run();
+      if (failures.length) {
+        logger.warn({ to, purpose, failures }, `verification code sent via ${attempt.provider} after a fallback`);
+      }
+      return;
+    } catch (err) {
+      const detail = describeError(err);
+      failures.push(`${attempt.provider}: ${detail}`);
+      logger.error({ to, purpose, provider: attempt.provider, error: detail }, 'could not send verification email');
+    }
+  }
+
+  // Every provider failed. The caller turns this into a 503 with a clear message.
+  throw new Error(failures.join(' || '));
 }

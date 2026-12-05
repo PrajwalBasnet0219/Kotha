@@ -38,16 +38,23 @@ export function Hero() {
 
   // The intro sheet covers the page for a moment. Hold the hero's own intro
   // until it starts to lift, so the first thing the visitor sees is not a
-  // race between two animations.
+  // race between two animations. A fallback arms the hero even if the intro
+  // unmounts early or its event is missed, so the loop never stays invisible.
   useEffect(() => {
     if (ready.current) return;
-    const onDone = () => {
+    const arm = () => {
+      if (ready.current) return;
       ready.current = true;
       startRef.current = performance.now();
       setArmed(true);
     };
+    const onDone = () => arm();
     window.addEventListener(INTRO_EVENT, onDone, { once: true });
-    return () => window.removeEventListener(INTRO_EVENT, onDone);
+    const fallback = window.setTimeout(arm, 4_600);
+    return () => {
+      window.removeEventListener(INTRO_EVENT, onDone);
+      window.clearTimeout(fallback);
+    };
   }, []);
 
 
@@ -185,13 +192,13 @@ export function Hero() {
           if (word) {
             const dx = Math.max(word.x0 - px, 0, px - word.x1);
             const dy = Math.max(word.y0 - py, 0, py - word.y1);
-            clear = Math.max(0.25, clamp(Math.hypot(dx, dy) / 64));
+            clear = Math.max(0.5, clamp(Math.hypot(dx, dy) / 80));
           }
 
           const scale = (0.58 + 0.42 * intro) * unit * (1 + drift * 0.06);
           const rot = item.tilt + (still ? 0 : Math.sin(elapsed * 0.44 + index) * 1.4);
           const opacity = ready.current
-            ? Math.max(0.12, (front ? 1 : 0.82) * intro * (1 - drift * 0.95) * clear)
+            ? Math.max(0.28, (front ? 1 : 0.9) * intro * (1 - drift * 0.95) * clear)
             : 0;
 
           el.style.zIndex = front ? '4' : '1';
@@ -243,20 +250,20 @@ export function Hero() {
           <polyline
             points={path}
             stroke="currentColor"
-            strokeWidth={1}
-            strokeDasharray="1 8"
+            strokeWidth={1.2}
+            strokeDasharray="1.5 7"
             strokeLinecap="round"
-            opacity={0.38}
+            opacity={0.5}
           />
         </svg>
         <svg className="hero__path hero__path--dash hero__path--front" width="100%" height="100%" fill="none">
           <polyline
             points={path}
             stroke="currentColor"
-            strokeWidth={1}
-            strokeDasharray="1 8"
+            strokeWidth={1.2}
+            strokeDasharray="1.5 7"
             strokeLinecap="round"
-            opacity={0.46}
+            opacity={0.58}
           />
         </svg>
 

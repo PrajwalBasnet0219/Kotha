@@ -25,6 +25,7 @@
    the letter-by-letter reveal and the hero shatter. */
 .blueprint-type .craft-ink,
 .blueprint-type .craft-ghost,
+.blueprint-type .float-char,
 .blueprint-type .shatter-piece,
 .blueprint-type .shatter-size {
   background-image: repeating-linear-gradient(
@@ -51,12 +52,14 @@
   letter-spacing: 0.01em;
 }
 
+/* The paper halo stays tight so objects on the lower arc remain visible in
+   the gaps around the letters. */
 .wordmark.blueprint-type::before {
-  /* Keep the soft paper patch that separates the word from the orbit. */
+  inset: -3% -1%;
   background: radial-gradient(
-    ellipse 54% 56% at 50% 50%,
-    var(--paper) 0%,
-    color-mix(in srgb, var(--paper) 96%, transparent) 46%,
+    ellipse 46% 48% at 50% 50%,
+    color-mix(in srgb, var(--paper) 70%, transparent) 0%,
+    color-mix(in srgb, var(--paper) 38%, transparent) 52%,
     transparent 76%
   );
 }
@@ -97,6 +100,7 @@
   .blueprint-type,
   .blueprint-type .craft-ink,
   .blueprint-type .craft-ghost,
+  .blueprint-type .float-char,
   .blueprint-type .shatter-piece {
     background: none;
     color: var(--ink);

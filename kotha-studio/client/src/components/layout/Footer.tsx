@@ -8,8 +8,7 @@ export function Footer() {
           <p className="footer__word">Kotha</p>
           <p className="mono">A blueprint becomes a room.</p>
           <p className="footer__blurb">
-            Built in Kathmandu for people who already have a plan — on paper, in a drawer, or in a
-            plan someone sketched at midnight.
+            Blueprint to room, drawn in Kathmandu.
           </p>
         </div>
 
@@ -18,7 +17,7 @@ export function Footer() {
             <p className="footer__head mono">Sections</p>
             <a href="#blueprint">Blueprint</a>
             <a href="#room">Room</a>
-            <a href="#collection">Collection</a>
+            <a href="#collection">Drawings</a>
             <a href="#studio">Studio</a>
             <a href="#handover">Handover</a>
           </div>
@@ -49,8 +48,8 @@ export function Footer() {
       <div className="footer__rule" />
 
       <div className="footer__bottom">
-        <p className="mono">© 2026 Kotha Studio · Final capstone, Gritfeat Solution</p>
-        <p className="mono">27.7172° N · 85.3240° E · Kathmandu</p>
+        <p className="mono">© 2026 Kotha Studio · Gritfeat</p>
+        <p className="mono">Kathmandu</p>
         <p className="mono">mm · exports in PDF and SVG</p>
       </div>
     </footer>

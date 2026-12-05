@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { AuthProvider } from './auth/AuthProvider';
@@ -7,19 +7,25 @@ import { Landing } from './pages/Landing';
 import { NotFound } from './pages/NotFound';
 import { SignIn } from './pages/SignIn';
 import { SignUp } from './pages/SignUp';
-import { Studio } from './pages/Studio';
-import { Blueprint } from './pages/Blueprint';
-import { Admin } from './pages/Admin';
-import { Profile } from './pages/Profile';
-import { Designers } from './pages/Designers';
-import { Market } from './pages/Market';
-import { Settings } from './pages/Settings';
 import { NotificationDock } from './components/ui/NotificationDock';
 import { BackgroundMusic } from './components/layout/BackgroundMusic';
 import { LoadingScreen } from './components/layout/LoadingScreen';
-import { DesignerProfile } from './pages/DesignerProfile';
 import { getLenis } from './lib/smooth';
 import { ScrollTrigger } from './lib/motion';
+
+// The landing page and auth stay in the first chunk; the editor, dashboards
+// and 3D views are pulled in only when a route actually needs them. That keeps
+// three.js and the CAD toolkit off the landing page's critical path.
+const Studio = lazy(() => import('./pages/Studio').then((m) => ({ default: m.Studio })));
+const Blueprint = lazy(() => import('./pages/Blueprint').then((m) => ({ default: m.Blueprint })));
+const Admin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin })));
+const Profile = lazy(() => import('./pages/Profile').then((m) => ({ default: m.Profile })));
+const Designers = lazy(() => import('./pages/Designers').then((m) => ({ default: m.Designers })));
+const Market = lazy(() => import('./pages/Market').then((m) => ({ default: m.Market })));
+const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
+const DesignerProfile = lazy(() =>
+  import('./pages/DesignerProfile').then((m) => ({ default: m.DesignerProfile })),
+);
 
 function ScrollToTop() {
   const location = useLocation();
@@ -96,7 +102,17 @@ export default function App() {
         <RouteLoader />
         <RouteView>
           {(location) => (
-            <Routes location={location}>
+            <Suspense
+              fallback={
+                <LoadingScreen
+                  mode="loop"
+                  duration={0.9}
+                  label="Opening the sheet"
+                  detail="ink on paper · 1:50"
+                />
+              }
+            >
+              <Routes location={location}>
               <Route path="/" element={<Landing />} />
               <Route path="/signin" element={<SignIn />} />
               <Route path="/signup" element={<SignUp />} />
@@ -137,7 +153,8 @@ export default function App() {
               <Route path="/settings" element={<Settings />} />
               <Route path="/designers/:designerId" element={<DesignerProfile />} />
               <Route path="*" element={<NotFound />} />
-            </Routes>
+              </Routes>
+            </Suspense>
           )}
         </RouteView>
       </BrowserRouter>

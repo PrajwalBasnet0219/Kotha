@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { gsap } from '../../lib/motion';
+import { useLayoutEffect, useRef } from 'react';
+import { gsap, ScrollTrigger } from '../../lib/motion';
 import { INTRO_EVENT, introWillPlay } from '../../lib/intro';
 import { getLenis, startScroll, stopScroll } from '../../lib/smooth';
 
@@ -117,7 +117,10 @@ export function Intro({ compact = false }: { compact?: boolean }) {
   const meterRef = useRef<HTMLElement>(null);
   const playable = introWillPlay();
 
-  useEffect(() => {
+  // Layout effect: the sheet is armed (every stroke hidden) before the browser
+  // paints, so the finished drawing never appears for a frame before the pen
+  // starts. The timeline still waits for the fonts.
+  useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root || !playable) return;
 
@@ -148,7 +151,7 @@ export function Intro({ compact = false }: { compact?: boolean }) {
       begin();
       root.style.visibility = 'hidden';
       window.setTimeout(() => {
-        import('../../lib/motion').then(({ ScrollTrigger }) => ScrollTrigger.refresh());
+        ScrollTrigger.refresh();
       }, 80);
     };
 
@@ -156,37 +159,37 @@ export function Intro({ compact = false }: { compact?: boolean }) {
       if (statusRef.current) statusRef.current.textContent = text;
     };
 
-    const play = () => {
-      if (cancelled || finished) return;
+    const outlines = root.querySelectorAll<SVGTextElement>('.intro__glyph--line');
+    const fills = root.querySelectorAll<SVGRectElement>('.intro__fill-clip');
+    const guides = root.querySelectorAll<SVGPathElement>('.intro__guide');
+    const ticks = root.querySelectorAll<SVGPathElement>('.intro__tick');
+    const studio = root.querySelectorAll<HTMLElement>('.intro__studio-letter');
+    const plan = root.querySelector<SVGElement>('.intro__plan');
+    const planFill = root.querySelector<SVGRectElement>('.intro__plan-fill');
+    const planLabels = root.querySelectorAll<SVGTextElement>('.intro__plan-label');
+    const planPaths = root.querySelectorAll<SVGPathElement>('.intro__plan-path');
+    const stage = root.querySelector<HTMLElement>('.intro__stage');
+    const type = root.querySelector<HTMLElement>('.intro__type');
+    const dimLine = root.querySelector<HTMLElement>('.intro__dim-line');
+    const dimTicks = root.querySelectorAll<HTMLElement>('.intro__dim-tick');
+    const dimLabel = root.querySelector<HTMLElement>('.intro__dim-label');
+    const rules = root.querySelectorAll<HTMLElement>('.intro__rule');
+    const note = root.querySelector<HTMLElement>('.intro__note');
+    const frame = root.querySelectorAll<HTMLElement>('.intro__frame-edge');
+    const crops = root.querySelectorAll<HTMLElement>('.intro__crop');
+    const meta = root.querySelectorAll<HTMLElement>('.intro__meta, .intro__foot');
+    const meter = meterRef.current;
+    const counter = { value: 0 };
 
-      const outlines = root.querySelectorAll<SVGTextElement>('.intro__glyph--line');
-      const fills = root.querySelectorAll<SVGRectElement>('.intro__fill-clip');
-      const guides = root.querySelectorAll<SVGPathElement>('.intro__guide');
-      const ticks = root.querySelectorAll<SVGPathElement>('.intro__tick');
-      const studio = root.querySelectorAll<HTMLElement>('.intro__studio-letter');
-      const plan = root.querySelector<SVGElement>('.intro__plan');
-      const planFill = root.querySelector<SVGRectElement>('.intro__plan-fill');
-      const planLabels = root.querySelectorAll<SVGTextElement>('.intro__plan-label');
-      const planPaths = root.querySelectorAll<SVGPathElement>('.intro__plan-path');
-      const stage = root.querySelector<HTMLElement>('.intro__stage');
-      const type = root.querySelector<HTMLElement>('.intro__type');
-      const dimLine = root.querySelector<HTMLElement>('.intro__dim-line');
-      const dimTicks = root.querySelectorAll<HTMLElement>('.intro__dim-tick');
-      const dimLabel = root.querySelector<HTMLElement>('.intro__dim-label');
-      const rules = root.querySelectorAll<HTMLElement>('.intro__rule');
-      const note = root.querySelector<HTMLElement>('.intro__note');
-      const frame = root.querySelectorAll<HTMLElement>('.intro__frame-edge');
-      const crops = root.querySelectorAll<HTMLElement>('.intro__crop');
-      const meta = root.querySelectorAll<HTMLElement>('.intro__meta, .intro__foot');
-      const meter = meterRef.current;
-      const counter = { value: 0 };
+    const tick = () => {
+      if (countRef.current) {
+        countRef.current.textContent = String(Math.round(counter.value)).padStart(2, '0');
+      }
+    };
 
-      const tick = () => {
-        if (countRef.current) {
-          countRef.current.textContent = String(Math.round(counter.value)).padStart(2, '0');
-        }
-      };
-
+    // Every stroke and label starts hidden. This runs before the first paint so
+    // the finished sheet never flashes for a frame before the pen starts.
+    const arm = () => {
       // The contour length of each glyph is unknown, so give the pen a generous
       // run: the dash is longer than the outline, which keeps the line single
       // and lets the letter finish a little before the tween does.
@@ -215,6 +218,16 @@ export function Intro({ compact = false }: { compact?: boolean }) {
       gsap.set(crops, { opacity: 0 });
       gsap.set(stage, { rotateX: 0, scale: 1, y: 0 });
       gsap.set(meter, { scaleX: 0, transformOrigin: '0% 50%' });
+    };
+
+    arm();
+
+    const play = () => {
+      if (cancelled || finished) return;
+
+      // Measure once more with the final face; the first arm may have used the
+      // fallback font while we waited for document.fonts.ready.
+      arm();
 
       timeline = gsap.timeline({
         defaults: { ease: 'power3.out' },

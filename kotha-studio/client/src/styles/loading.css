@@ -48,40 +48,7 @@
 }
 
 .plotter__crop {
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  border: 0 solid var(--ink-38);
-  pointer-events: none;
-  animation: plotter-fade 500ms var(--ease) 120ms both;
-}
-
-.plotter__crop--tl {
-  top: calc(var(--plotter-pad) + 14px);
-  left: calc(var(--plotter-pad) + 14px);
-  border-top-width: 1px;
-  border-left-width: 1px;
-}
-
-.plotter__crop--tr {
-  top: calc(var(--plotter-pad) + 14px);
-  right: calc(var(--plotter-pad) + 14px);
-  border-top-width: 1px;
-  border-right-width: 1px;
-}
-
-.plotter__crop--bl {
-  bottom: calc(var(--plotter-pad) + 14px);
-  left: calc(var(--plotter-pad) + 14px);
-  border-bottom-width: 1px;
-  border-left-width: 1px;
-}
-
-.plotter__crop--br {
-  bottom: calc(var(--plotter-pad) + 14px);
-  right: calc(var(--plotter-pad) + 14px);
-  border-bottom-width: 1px;
-  border-right-width: 1px;
+  display: none;
 }
 
 .plotter__meta {
@@ -132,14 +99,9 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(50% - 3px);
-  height: 6px;
-  background-image: repeating-linear-gradient(
-    116deg,
-    var(--ink) 0 2px,
-    transparent 2px 4px
-  );
-  background-color: color-mix(in srgb, var(--ink) 8%, transparent);
+  top: calc(50% - 1px);
+  height: 2px;
+  background: var(--ink);
   transform-origin: left center;
   transform: scaleX(0);
 }

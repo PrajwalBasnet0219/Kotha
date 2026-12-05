@@ -33,7 +33,7 @@ export function Studio() {
               </span>
               <div className="studio__comment">
                 <span className="studio__pin" />
-                <p>Move the door 400 up? It clears the shelf.</p>
+                <p>Move the door 400 up? It clears the wall.</p>
                 <span className="mono">Anisha · just now</span>
               </div>
             </div>
@@ -54,7 +54,7 @@ export function Studio() {
           <CraftText as="h2" text="Two people, one drawing." className="feature__title blueprint-type" />
 
           <p className="feature__lede">
-            A plan carries notes, versions and designer credits. Restoring a version copies it forward without erasing later ones.
+            Notes, versions and shared cursors live on the plan.
           </p>
 
           <ul className="spec-list">

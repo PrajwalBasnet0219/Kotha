@@ -39,6 +39,10 @@ const schema = z.object({
   SMTP_USER: z.string().optional().default(''),
   SMTP_PASS: z.string().optional().default(''),
   MAIL_FROM: z.string().default('Kotha Studio <no-reply@kotha.studio>'),
+  // Optional HTTPS mail sender. Works on hosts that block SMTP ports; when
+  // present it is tried before SMTP. Create a free key at brevo.com, verify
+  // the sender address, and paste the key into the host environment.
+  BREVO_API_KEY: z.string().optional().default(''),
 
   KHALTI_SECRET_KEY: z.string().optional().default(''),
   KHALTI_BASE_URL: z.string().url().default('https://dev.khalti.com/api/v2'),
@@ -70,6 +74,7 @@ export const corsOrigins = [env.CLIENT_URL, 'http://localhost:5173', 'http://127
 );
 
 export const mailEnabled = Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
+export const brevoEnabled = Boolean(env.BREVO_API_KEY.trim());
 export const khaltiEnabled = Boolean(env.KHALTI_SECRET_KEY);
 
 

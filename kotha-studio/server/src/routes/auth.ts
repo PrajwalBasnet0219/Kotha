@@ -25,7 +25,7 @@ import {
   passwordResetVerifySchema,
 } from '@kotha/shared';
 import { authenticate } from '../middleware/auth';
-import { authLimiter } from '../middleware/rateLimit';
+import { authLimiter, credentialLimiter } from '../middleware/rateLimit';
 import { validate } from '../middleware/validate';
 
 /**
@@ -36,10 +36,10 @@ import { validate } from '../middleware/validate';
 export const authRouter = Router();
 
 authRouter.post('/register', authLimiter, validate({ body: registerBodySchema }), register);
-authRouter.post('/signup/request', authLimiter, validate({ body: signupRequestBodySchema }), signupRequest);
-authRouter.post('/signup/verify', authLimiter, validate({ body: signupVerifyBodySchema }), signupVerify);
-authRouter.post('/password/request', authLimiter, validate({ body: passwordResetRequestSchema }), passwordResetRequest);
-authRouter.post('/password/verify', authLimiter, validate({ body: passwordResetVerifySchema }), passwordResetVerify);
+authRouter.post('/signup/request', credentialLimiter, validate({ body: signupRequestBodySchema }), signupRequest);
+authRouter.post('/signup/verify', credentialLimiter, validate({ body: signupVerifyBodySchema }), signupVerify);
+authRouter.post('/password/request', credentialLimiter, validate({ body: passwordResetRequestSchema }), passwordResetRequest);
+authRouter.post('/password/verify', credentialLimiter, validate({ body: passwordResetVerifySchema }), passwordResetVerify);
 authRouter.post('/login', authLimiter, validate({ body: loginBodySchema }), login);
 authRouter.post('/google', authLimiter, validate({ body: googleAuthBodySchema }), googleAuth);
 authRouter.post('/otp/request', authLimiter, validate({ body: otpRequestSchema }), otpRequest);
