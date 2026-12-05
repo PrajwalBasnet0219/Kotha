@@ -12,8 +12,7 @@
     "test": "jest --runInBand",
     "test:watch": "jest --watch",
     "test:coverage": "jest --runInBand --coverage",
-    "seed": "tsx src/scripts/seed.ts",
-    "clear-accounts": "tsx src/scripts/clear-accounts.ts"
+    "seed": "tsx src/scripts/seed.ts"
   },
   "dependencies": {
     "@kotha/shared": "*",
