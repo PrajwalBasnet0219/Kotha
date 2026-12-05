@@ -140,6 +140,24 @@ export async function verifySignupCode(
   return { ok: true, user, accessToken: data?.accessToken ?? '' };
 }
 
+/** Permanently delete the server account too. Best-effort; local delete still happens. */
+export async function deleteServerAccount(): Promise<void> {
+  try {
+    const refreshed = await fetch(`${API_BASE}/auth/refresh`, { method: 'POST', credentials: 'include' });
+    if (!refreshed.ok) return;
+    const body = (await refreshed.json().catch(() => null)) as { data?: { accessToken?: string } } | null;
+    const token = body?.data?.accessToken;
+    if (!token) return;
+    await fetch(`${API_BASE}/auth/me`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    });
+  } catch {
+    /* local account is still removed */
+  }
+}
+
 export async function requestResetCode(email: string): Promise<RequestResult> {
   const response = await post('/auth/password/request', { email });
   if (!response.ok) {

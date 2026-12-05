@@ -142,6 +142,7 @@ export function SignUp() {
     <AuthShell
       eyebrow="New account"
       title="Open a plan."
+      lede="One account keeps every drawing, comment and room in one place."
       foot={
         <p className="auth__switch">
           Already have a key? <Link to="/signin">Sign in</Link>

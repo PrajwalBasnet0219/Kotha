@@ -137,6 +137,11 @@ export function SignIn() {
     <AuthShell
       eyebrow={resetStage === 'idle' ? 'Member access' : 'Account recovery'}
       title={resetStage === 'idle' ? 'Sign in.' : 'Reset the key.'}
+      lede={
+        resetStage === 'idle'
+          ? 'Return to your drawings, comments and rooms.'
+          : 'Confirm the address, then choose a new key.'
+      }
       foot={
         <p className="auth__switch">
           {resetStage === 'idle' ? (

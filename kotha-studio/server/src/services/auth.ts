@@ -391,6 +391,16 @@ export async function verifySignup(input: SignupVerifyInput): Promise<SessionPay
 }
 
 /** Sends a reset code to the address on file. The reply never reveals whether it exists. */
+/** Permanently remove a user. No tombstone; the address can be reused. */
+export async function deleteAccount(userId: string): Promise<void> {
+  await User.deleteOne({ _id: userId });
+}
+
+export async function deletePendingSignup(email: string): Promise<void> {
+  await SignupRequest.deleteOne({ email: normalizeEmail(email) });
+}
+
+/** Sends a reset code to the address on file. The reply never reveals whether it exists. */
 export async function requestPasswordReset(input: { email: string }): Promise<{ expiresInSeconds: number }> {
   const email = normalizeEmail(input.email);
   const user = await User.findOne({ email });
