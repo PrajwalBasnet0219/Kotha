@@ -13,7 +13,8 @@ export function RequireAuth({ roles, children }: RequireAuthProps) {
   const location = useLocation();
 
   if (!user) {
-    return <Navigate to="/signin" replace state={{ from: location.pathname }} />;
+    const adminOnly = roles?.length === 1 && roles[0] === 'admin';
+    return <Navigate to={adminOnly ? '/admin/login' : '/signin'} replace state={{ from: location.pathname }} />;
   }
 
   if (roles && !roles.includes(user.role)) {

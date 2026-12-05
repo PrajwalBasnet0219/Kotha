@@ -1,0 +1,660 @@
+/* ---------------------------------------------------------------- access
+   Sign in, sign up and admin sign in. A dark ink panel on the left carries the
+   message and a small drawing; the right side is a plain, roomy form. The ink
+   panel stays dark in both themes so the pages feel like one product. */
+
+.ax {
+  --ax-dark: #131312;
+  --ax-dark-ink: #f1f0ec;
+  --ax-dark-soft: rgba(241, 240, 236, 0.62);
+  --ax-dark-line: rgba(241, 240, 236, 0.18);
+  --ax-danger: #b3392c;
+  display: grid;
+  grid-template-columns: minmax(340px, 0.82fr) minmax(0, 1.18fr);
+  min-height: 100dvh;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+[data-theme='dark'] .ax {
+  --ax-danger: #e2705f;
+}
+
+/* ---------------------------------------------------------------- left panel */
+
+.ax-art {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  height: 100dvh;
+  padding: clamp(28px, 3.4vw, 56px);
+  overflow: hidden;
+  background: var(--ax-dark);
+  color: var(--ax-dark-ink);
+  isolation: isolate;
+}
+
+.ax-art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(to right, rgba(241, 240, 236, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(241, 240, 236, 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 92%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 92%);
+}
+
+.ax--admin .ax-art::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 6px;
+  background: repeating-linear-gradient(135deg, var(--ax-dark-ink) 0 8px, transparent 8px 16px);
+  opacity: 0.55;
+}
+
+.ax-art__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ax-art .brand,
+.ax-art .brand__word {
+  color: var(--ax-dark-ink);
+}
+
+.ax-art .brand__mark {
+  stroke: var(--ax-dark-ink);
+}
+
+.ax-art__flag {
+  padding: 5px 9px;
+  border: 1px solid var(--ax-dark-ink);
+  font-size: 9px;
+  letter-spacing: 0.18em;
+}
+
+.ax-art__body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 440px;
+}
+
+.ax-art__kicker {
+  margin: 0;
+  font-size: 10px;
+  color: var(--ax-dark-soft);
+}
+
+.ax-art__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(34px, 3.6vw, 56px);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+}
+
+.ax-art__role {
+  margin: 6px 0 -6px;
+  font-size: 10px;
+  color: var(--ax-dark-soft);
+}
+
+.ax-art__list {
+  display: grid;
+  gap: 0;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--ax-dark-line);
+}
+
+.ax-art__list li {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 16px;
+  align-items: baseline;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--ax-dark-line);
+}
+
+.ax-art__list .mono {
+  font-size: 10px;
+  color: var(--ax-dark-ink);
+}
+
+.ax-art__list p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ax-dark-soft);
+}
+
+.ax-art__foot {
+  color: var(--ax-dark-ink);
+}
+
+.ax-art__figure {
+  display: block;
+  width: min(420px, 100%);
+  height: auto;
+  opacity: 0.9;
+}
+
+/* ---------------------------------------------------------------- right side */
+
+.ax-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(18px, 2.4vw, 32px) clamp(20px, 5vw, 72px) clamp(28px, 5vh, 56px);
+}
+
+.ax-main__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ax-main__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ax-main__back {
+  font-size: 10px;
+  color: var(--ink-55);
+  text-decoration: none;
+}
+
+.ax-main__back:hover {
+  color: var(--ink);
+}
+
+.ax-card {
+  width: min(480px, 100%);
+  margin: auto;
+  padding: clamp(24px, 5vh, 56px) 0 0;
+}
+
+/* progress strip */
+
+.ax-steps {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 clamp(22px, 4vh, 36px);
+  padding: 0;
+  list-style: none;
+}
+
+.ax-steps__item {
+  flex: 1;
+  display: grid;
+  gap: 8px;
+  color: var(--ink-38);
+}
+
+.ax-steps__item::before {
+  content: '';
+  height: 2px;
+  background: var(--hair);
+}
+
+.ax-steps__item.is-done::before,
+.ax-steps__item.is-now::before {
+  background: var(--ink);
+}
+
+.ax-steps__item.is-now,
+.ax-steps__item.is-done {
+  color: var(--ink);
+}
+
+.ax-steps__num,
+.ax-steps__label {
+  font-size: 9.5px;
+}
+
+.ax-steps__item {
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  row-gap: 8px;
+}
+
+.ax-steps__item::before {
+  grid-column: 1 / -1;
+}
+
+.ax-head {
+  margin-bottom: clamp(20px, 3.4vh, 32px);
+}
+
+.ax-head__eyebrow {
+  margin: 0 0 10px;
+  font-size: 10px;
+  color: var(--ink-55);
+}
+
+.ax-head__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(38px, 4.2vw, 58px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+
+.ax-head__lede {
+  margin: 12px 0 0;
+  max-width: 40ch;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink-70);
+}
+
+/* ---------------------------------------------------------------- form */
+
+.ax-form {
+  display: grid;
+  gap: 18px;
+}
+
+.ax-field {
+  display: grid;
+  gap: 7px;
+}
+
+.ax-field > .mono {
+  font-size: 10px;
+  color: var(--ink-55);
+}
+
+.ax-field input {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid var(--hair);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--paper) 55%, #fff);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+[data-theme='dark'] .ax-field input {
+  background: #151513;
+}
+
+.ax-field input::placeholder {
+  color: var(--ink-38);
+}
+
+.ax-field input:hover {
+  border-color: var(--ink-38);
+}
+
+.ax-field input:focus-visible {
+  outline: none;
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px var(--select-blue-soft);
+}
+
+.ax-field__row {
+  position: relative;
+}
+
+.ax-field__row input {
+  padding-right: 64px;
+}
+
+.ax-field__peek {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-55);
+  font-size: 9.5px;
+  cursor: pointer;
+}
+
+.ax-field__peek:hover {
+  color: var(--ink);
+}
+
+.ax-field__hint {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--ink-55);
+  text-transform: none;
+}
+
+.ax-field__hint.is-ok {
+  color: #3f7a57;
+}
+
+.ax-meter {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.ax-meter span {
+  height: 3px;
+  background: var(--hair);
+}
+
+.ax-meter span.is-on {
+  background: var(--ink);
+}
+
+.ax-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ax-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-70);
+  cursor: pointer;
+}
+
+.ax-check input {
+  margin-top: 3px;
+  accent-color: var(--ink);
+}
+
+.ax-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--ink-38);
+  cursor: pointer;
+}
+
+.ax-link:hover {
+  text-decoration-color: var(--ink);
+}
+
+.ax-link:disabled {
+  color: var(--ink-38);
+  text-decoration: none;
+  cursor: default;
+}
+
+.ax-error {
+  margin: 0;
+  padding: 11px 13px;
+  border: 1px solid var(--ax-danger);
+  border-left-width: 3px;
+  color: var(--ax-danger);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.ax-note {
+  margin: 0;
+  padding: 11px 13px;
+  border-left: 3px solid var(--ink-38);
+  background: var(--hair-2);
+  color: var(--ink-70);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.ax-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 15px 18px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease, opacity 160ms ease;
+}
+
+.ax-btn:hover:not(:disabled) {
+  background: transparent;
+  color: var(--ink);
+}
+
+.ax-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ax-btn--ghost {
+  background: transparent;
+  color: var(--ink);
+}
+
+.ax-btn--ghost:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.ax-btns {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 10px;
+}
+
+.ax-foot {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--hair);
+  font-size: 14px;
+  color: var(--ink-70);
+}
+
+.ax-foot p {
+  margin: 0;
+}
+
+.ax-foot a {
+  color: var(--ink);
+  text-underline-offset: 3px;
+}
+
+.ax-foot__alt {
+  display: block;
+  margin-top: 8px;
+  font-size: 9.5px;
+}
+
+.ax-foot__alt a {
+  color: var(--ink-55);
+  text-decoration: none;
+}
+
+.ax-foot__alt a:hover {
+  color: var(--ink);
+}
+
+/* role cards (sign-up step 1) */
+
+.ax-roles {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ax-role {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 18px 18px 18px 52px;
+  border: 1px solid var(--hair);
+  background: color-mix(in srgb, var(--paper) 55%, #fff);
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+[data-theme='dark'] .ax-role {
+  background: #151513;
+}
+
+.ax-role:hover {
+  border-color: var(--ink-38);
+}
+
+.ax-role input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ax-role::before {
+  content: '';
+  position: absolute;
+  top: 21px;
+  left: 18px;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--ink-55);
+  border-radius: 50%;
+}
+
+.ax-role.is-active {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.ax-role.is-active::before {
+  border-color: var(--ink);
+  background: radial-gradient(circle, var(--ink) 0 4.5px, transparent 5px);
+}
+
+.ax-role:has(input:focus-visible) {
+  outline: 2px solid var(--select-blue);
+  outline-offset: 2px;
+}
+
+.ax-role__name {
+  font-family: var(--font-serif);
+  font-size: 26px;
+  line-height: 1;
+}
+
+.ax-role__desc {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-70);
+}
+
+.ax-role__tag {
+  font-size: 9.5px;
+  color: var(--ink-55);
+}
+
+/* two-up fields */
+
+.ax-grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+/* admin lock notice */
+
+.ax-lock {
+  display: flex;
+  gap: 12px;
+  padding: 13px 14px;
+  border: 1px dashed var(--ink-38);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-70);
+}
+
+.ax-lock .mono {
+  flex: none;
+  font-size: 9.5px;
+  color: var(--ink);
+  padding-top: 2px;
+}
+
+/* ---------------------------------------------------------------- responsive */
+
+@media (max-width: 920px) {
+  .ax {
+    grid-template-columns: 1fr;
+  }
+
+  .ax-art {
+    position: relative;
+    height: auto;
+    gap: 14px;
+    padding: 18px 20px 20px;
+  }
+
+  .ax-art__body,
+  .ax-art__foot {
+    display: none;
+  }
+
+  .ax-main {
+    padding: 14px 20px 36px;
+  }
+
+  .ax-card {
+    padding-top: 22px;
+  }
+}
+
+@media (max-width: 480px) {
+  .ax-grid2,
+  .ax-btns {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ax * {
+    transition: none !important;
+  }
+}
+
+html:has(.ax),
+body:has(.ax),
+.route-view:has(.ax) {
+  min-height: 100dvh;
+}
