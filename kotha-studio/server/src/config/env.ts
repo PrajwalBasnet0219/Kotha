@@ -43,6 +43,9 @@ const schema = z.object({
   // when present it is tried before SMTP. Free key at resend.com; verify the
   // sender address/domain; paste the key into the host environment.
   RESEND_API_KEY: z.string().optional().default(''),
+  // Provider selection. 'auto' = Resend then SMTP fallback; 'resend' = only
+  // Resend; 'smtp' = only Gmail SMTP. Default 'auto'.
+  MAIL_PROVIDER: z.enum(['auto', 'resend', 'smtp']).default('auto'),
 
   KHALTI_SECRET_KEY: z.string().optional().default(''),
   KHALTI_BASE_URL: z.string().url().default('https://dev.khalti.com/api/v2'),

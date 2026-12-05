@@ -139,7 +139,8 @@ async function sendViaSmtp(options: OtpMailOptions): Promise<void> {
  * Sends the one-time code.
  *
  * A HTTPS sender is tried first when `RESEND_API_KEY` is set — it works on
- * hosts that block SMTP ports. Order: Resend, then SMTP.
+ * hosts that block SMTP ports. Order: Resend, then SMTP. `MAIL_PROVIDER` can
+ * force `resend` (disable SMTP) or `smtp` (disable Resend); default `auto`.
  * SMTP is the local/default sender and the fallback. Without any configured
  * the code is only logged so the flow can still be exercised in development.
  */
@@ -147,8 +148,15 @@ export async function sendOtpEmail(options: OtpMailOptions): Promise<void> {
   const { to, code, purpose = 'signin' } = options;
   const smtpConfigured = Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
   const resendConfigured = Boolean(env.RESEND_API_KEY.trim());
+  const provider = env.MAIL_PROVIDER;
+  // 'resend' disables SMTP; 'smtp' disables Resend; 'auto' uses Resend then SMTP.
+  const resendAllowed = provider === 'auto' || provider === 'resend';
+  const smtpAllowed = provider === 'auto' || provider === 'smtp';
 
-  if (!smtpConfigured && !resendConfigured) {
+  const useResend = resendConfigured && resendAllowed;
+  const useSmtp = smtpConfigured && smtpAllowed;
+
+  if (!useResend && !useSmtp) {
     logger.warn({ to, code, purpose }, 'no mail provider configured; the OTP code was not sent by email');
     if (isProd) {
       throw new Error('No mail provider is configured (set RESEND_API_KEY or SMTP_*).');
@@ -157,8 +165,8 @@ export async function sendOtpEmail(options: OtpMailOptions): Promise<void> {
   }
 
   const attempts: Array<{ provider: 'resend' | 'smtp'; run: () => Promise<void> }> = [];
-  if (resendConfigured) attempts.push({ provider: 'resend', run: () => sendViaResend(options) });
-  if (smtpConfigured) attempts.push({ provider: 'smtp', run: () => sendViaSmtp(options) });
+  if (useResend) attempts.push({ provider: 'resend', run: () => sendViaResend(options) });
+  if (useSmtp) attempts.push({ provider: 'smtp', run: () => sendViaSmtp(options) });
 
   const failures: string[] = [];
   for (const attempt of attempts) {
