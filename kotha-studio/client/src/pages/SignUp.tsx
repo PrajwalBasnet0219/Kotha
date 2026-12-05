@@ -263,7 +263,7 @@ export function SignUp() {
           {error ? <p className="form__error" role="alert">{error}</p> : null}
 
           <button type="submit" className="btn btn--solid form__submit" disabled={sending}>
-            {sending ? 'Sending the code…' : 'Send verification code'}
+            {sending ? 'Creating account…' : 'Create account'}
           </button>
         </form>
       ) : null}
