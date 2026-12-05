@@ -39,25 +39,26 @@ repo — put them in the Render dashboard. `render.yaml` at
 ## 3. Gmail verification (4-digit codes for sign-up + reset + admin)
 
 Sign-up, password reset, and admin password change all send a random 4-digit
-code by email. Two delivery paths are supported:
+code by email. Two delivery paths are supported; pick either.
 
-### A. Brevo over HTTPS (works on Render Free)
+### A. Resend over HTTPS (works on Render Free — recommended)
 
 Render **Free** web services block outbound traffic to SMTP ports 25, 465 and
-587, so Gmail SMTP cannot connect there. A free Brevo account sends over HTTPS
-(port 443) instead.
+587, so Gmail SMTP cannot connect there. Resend sends over HTTPS (port 443)
+instead. A free tier exists; **no Brevo needed.**
 
-1. Create a free account at brevo.com.
-2. **Senders, Domains & IPs → Senders** → add and verify the Gmail address you
-   will send from.
-3. **SMTP & API → API Keys** → create a key. Copy it.
+1. Create a free account at resend.com.
+2. **Domains** → add and verify your domain (or use `onboarding@resend.dev` for
+   testing). The sender in `MAIL_FROM` must be a verified address.
+3. **API Keys** → create a key. Copy it.
 4. In Render → **Environment** set:
-   - `BREVO_API_KEY` = the key
-   - `MAIL_FROM` = `Kotha Studio <your-gmail@gmail.com>` (must be the verified
-     sender)
-5. Keep `SMTP_*` too if you like: the server tries Brevo first, then SMTP.
+   - `RESEND_API_KEY` = the key
+   - `MAIL_FROM` = `Kotha Studio <your-gmail@gmail.com>` (or a verified address
+     on your domain)
+5. Keep `SMTP_*` too if you like: the server tries Resend first, then SMTP.
+   `GET /api/health` shows `mail: "resend"` when it's active.
 
-### B. Gmail SMTP (paid Render instance or self-hosted)
+### B. Gmail SMTP (paid Render instance or self-hosted, no Resend)
 
 A paid Render instance (Starter or higher) removes the SMTP block.
 
@@ -80,7 +81,7 @@ password change (server, `POST /api/admin/users/password` then
 Gmail before applying.
 
 Without a provider the API logs the code instead of sending it (development
-only); production must have `BREVO_API_KEY` or `SMTP_*` filled. **No login
+only); production must have `RESEND_API_KEY` or `SMTP_*` filled. **No login
 verification** — login stays email + password.
 
 ## 4. Optional Google Identity Services
