@@ -76,13 +76,9 @@ export function SignUp() {
     }
 
     const address = email.trim().toLowerCase();
-    // Show the four code boxes straight away. If delivery fails, the reason is
-    // shown inside the same sheet instead of leaving the visitor on a form
-    // that looks like nothing happened.
     setSentTo(address);
     setCode('');
-    setStep('code');
-    setNotice('Sending the code…');
+    setNotice('Creating your account…');
     setSending(true);
 
     const result = await requestSignupCode({
@@ -96,22 +92,19 @@ export function SignUp() {
     if (!result.ok) {
       setNotice('');
       setError(result.error);
-      // Keep the code sheet open for delivery/rate problems so the boxes are
-      // visible and the visitor can retry; return to the form for a bad email.
-      if (result.code && result.code !== 'SERVICE_UNAVAILABLE' && result.code !== 'RATE_LIMITED') {
-        setStep('details');
-      }
       return;
     }
 
     // Email verification disabled server-side: account is created, no 4-digit code.
     if (result.verificationRequired === false && result.user) {
       const local = await completeSignup(result.user, password);
-      if (!local.ok) { setError(local.error); setStep('details'); return; }
+      if (!local.ok) { setError(local.error); return; }
       navigate(roleHome(local.user.role), { replace: true });
       return;
     }
 
+    // Verification on: only NOW reveal the four code boxes + send-code actions.
+    setStep('code');
     setCooldown(RESEND_SECONDS);
     setNotice(`A 4-digit code is on its way to ${address}.`);
   };
