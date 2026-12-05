@@ -10,14 +10,12 @@ type AuthShellProps = {
   foot?: React.ReactNode;
 };
 
-/**
- * Auth shell drawn as a pair of studio sheets: a cover sheet on the left with
- * the studio's animated swirl and a measured plan, and the form itself on a
- * titled drawing sheet — crop marks, a measure rule, and a title block.
+/** Auth shell — a fresh, full-height drafting sheet.
  *
- * `.auth` is `100dvh` and never scrolls the page; only the form panel scrolls
- * internally on short screens.
- */
+ *  Left: the studio cover with the animated swirl background (kept as-is).
+ *  Right: a clean, full-height form panel that never scrolls the page; the
+ *  sheet scrolls internally only on genuinely short screens. No extra
+ *  right-hand background or blueprint hatch. */
 export function AuthShell({ eyebrow, title, lede, children, foot }: AuthShellProps) {
   return (
     <div className="auth">
@@ -36,94 +34,27 @@ export function AuthShell({ eyebrow, title, lede, children, foot }: AuthShellPro
             </svg>
             <span className="brand__word">Kotha Studio</span>
           </Link>
-          <span className="mono auth__kicker">Sheet A-00</span>
+          <span className="auth__rev mono">A-00</span>
         </div>
 
         <div className="auth__art-body">
           <p className="mono auth__art-kicker">Draw first. Build second.</p>
-          <h2 className="auth__art-title">
-            Every room begins as a <em>line</em>.
-          </h2>
-          <p className="auth__art-lede">
-            Set the scale, draw the walls, then stand the same room up in 3D.
-          </p>
+          <h2 className="auth__art-title">Every room begins as a line.</h2>
+          <p className="auth__art-lede">Set the scale, draw the walls, then stand the same room up in 3D.</p>
 
           <figure className="auth__plan-figure">
-            <svg className="auth__plan" viewBox="0 0 380 240" fill="none">
-              {/* walls */}
-              <g stroke="currentColor" fill="none">
-                <rect x="40" y="30" width="300" height="172" strokeWidth="4" opacity="0.9" />
-                <rect x="46" y="36" width="288" height="160" strokeWidth="0.5" opacity="0.3" />
-                <path d="M210 30V96M210 122V202" strokeWidth="3" opacity="0.9" />
-                <path d="M210 118H252M278 118H340" strokeWidth="3" opacity="0.9" />
-              </g>
-
-              {/* door swings */}
-              <g stroke="currentColor" strokeWidth="0.7" strokeDasharray="3 3" opacity="0.55" fill="none">
-                <path d="M210 96A26 26 0 0 1 236 122" />
-                <path d="M252 118A26 26 0 0 1 278 144" />
-              </g>
-
-              {/* glazing on the top wall */}
-              <g stroke="currentColor" strokeWidth="0.6" opacity="0.55">
-                <path d="M78 26v8M78 28h66M78 34h66M144 26v8" />
-                <path d="M246 26v8M246 28h58M246 34h58M304 26v8" />
-              </g>
-
-              {/* furniture footprints */}
-              <g stroke="currentColor" strokeWidth="0.7" strokeDasharray="4 3" opacity="0.5" fill="none">
-                <rect x="58" y="112" width="88" height="30" />
-                <path d="M58 122h88" />
-                <rect x="160" y="52" width="34" height="52" />
-                <circle cx="100" cy="72" r="14" />
-                <rect x="236" y="42" width="74" height="52" />
-                <path d="M236 64h74" />
-                <rect x="292" y="134" width="36" height="50" />
-                <path d="M292 150h36" />
-              </g>
-
-              {/* room labels */}
-              <g fill="currentColor" fontFamily="IBM Plex Mono, monospace" opacity="0.62">
-                <text x="132" y="170" textAnchor="middle" fontSize="6.5" letterSpacing="1.6">
-                  LIVING
-                </text>
-                <text x="132" y="179" textAnchor="middle" fontSize="5.5" opacity="0.8">
-                  15.12 m²
-                </text>
-                <text x="275" y="110" textAnchor="middle" fontSize="6" letterSpacing="1.4">
-                  KITCHEN
-                </text>
-                <text x="275" y="192" textAnchor="middle" fontSize="6" letterSpacing="1.4">
-                  ENTRY
-                </text>
-              </g>
-
-              {/* dimension chain */}
-              <g stroke="currentColor" strokeWidth="0.6" opacity="0.55">
-                <path d="M40 218H340" />
-                <path d="M40 214v8M210 214v8M340 214v8" />
-              </g>
-              <g
-                fill="currentColor"
-                fontFamily="IBM Plex Mono, monospace"
-                fontSize="5.5"
-                letterSpacing="0.6"
-                textAnchor="middle"
-                opacity="0.7"
-              >
-                <text x="125" y="230">
-                  4200
-                </text>
-                <text x="275" y="230">
-                  2600
-                </text>
-              </g>
+            <svg className="auth__plan" viewBox="0 0 320 200" fill="none" aria-hidden="true">
+              <rect x="24" y="24" width="272" height="152" stroke="currentColor" strokeWidth="0.8" opacity="0.35" />
+              <rect x="48" y="48" width="224" height="104" stroke="currentColor" strokeWidth="0.8" />
+              <path d="M48 100 H 272" stroke="currentColor" strokeWidth="0.6" strokeDasharray="3 5" opacity="0.45" />
+              <path d="M160 48 V 152" stroke="currentColor" strokeWidth="0.6" strokeDasharray="3 5" opacity="0.45" />
+              <rect x="118" y="88" width="84" height="24" fill="none" stroke="currentColor" strokeWidth="0.8" />
+              <path d="M160 88 V 112 M118 100 H 202" stroke="currentColor" strokeWidth="0.5" opacity="0.5" />
+              <path d="M24 14 h -10 M24 14 v -10 M296 14 h 10 M296 14 v -10 M24 186 h -10 M24 186 v 10 M296 186 h 10 M296 186 v 10" stroke="currentColor" strokeWidth="0.8" />
+              <text x="160" y="196" textAnchor="middle" fontFamily="monospace" fontSize="7" fill="currentColor" opacity="0.55">
+                4.20 × 3.60 m · 15.12 m²
+              </text>
             </svg>
-            <figcaption className="auth__plan-caption mono">
-              <span>Ground floor</span>
-              <span>1:50</span>
-              <span>15.12 m²</span>
-            </figcaption>
           </figure>
         </div>
 
@@ -135,13 +66,11 @@ export function AuthShell({ eyebrow, title, lede, children, foot }: AuthShellPro
 
       <main className="auth__panel">
         <div className="auth__top">
-          <Link to="/" className="auth__back mono">
-            ← Back to site
-          </Link>
+          <Link to="/" className="auth__back mono">← Back</Link>
           <ThemeToggle />
         </div>
 
-        <div className="auth__sheet">
+        <section className="auth__sheet" aria-labelledby="auth-title">
           <span className="auth__crop auth__crop--tl" aria-hidden="true" />
           <span className="auth__crop auth__crop--tr" aria-hidden="true" />
           <span className="auth__crop auth__crop--bl" aria-hidden="true" />
@@ -152,9 +81,9 @@ export function AuthShell({ eyebrow, title, lede, children, foot }: AuthShellPro
             <header className="auth__head">
               <div className="auth__head-row">
                 <p className="mono auth__eyebrow">{eyebrow}</p>
-                <span className="mono auth__rev">Rev · A</span>
+                <span className="auth__rev mono">Rev C</span>
               </div>
-              <h1 className="auth__title">{title}</h1>
+              <h1 className="auth__title" id="auth-title">{title}</h1>
               {lede ? <p className="auth__lede">{lede}</p> : null}
               <span className="auth__rule" aria-hidden="true" />
             </header>
@@ -163,22 +92,7 @@ export function AuthShell({ eyebrow, title, lede, children, foot }: AuthShellPro
 
             {foot ? <div className="auth__foot">{foot}</div> : null}
           </div>
-
-          <footer className="auth__titleblock" aria-hidden="true">
-            <span className="auth__titleblock-cell">
-              <span className="mono">Project</span>
-              <span>Kotha Studio</span>
-            </span>
-            <span className="auth__titleblock-cell">
-              <span className="mono">Subject</span>
-              <span>{eyebrow}</span>
-            </span>
-            <span className="auth__titleblock-cell">
-              <span className="mono">Scale</span>
-              <span>1:1</span>
-            </span>
-          </footer>
-        </div>
+        </section>
       </main>
     </div>
   );
