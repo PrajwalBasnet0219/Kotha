@@ -77,31 +77,30 @@ function body(options: OtpMailOptions, line: string) {
 }
 
 /** HTTPS sender for hosts that block outbound SMTP (e.g. Render free). */
-async function sendViaBrevo(options: OtpMailOptions): Promise<void> {
+async function sendViaResend(options: OtpMailOptions): Promise<void> {
   const from = parseFrom(env.MAIL_FROM);
   const { subject, line } = copy(options.purpose);
   const { text, html } = body(options, line);
 
-  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+  const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
-      accept: 'application/json',
+      authorization: `Bearer ${env.RESEND_API_KEY.trim()}`,
       'content-type': 'application/json',
-      'api-key': env.BREVO_API_KEY.trim(),
     },
     body: JSON.stringify({
-      sender: { name: from.name, email: from.email },
-      to: [{ email: options.to }],
+      from: from.name ? `${from.name} <${from.email}>` : from.email,
+      to: [options.to],
       subject,
-      textContent: text,
-      htmlContent: html,
+      text,
+      html,
     }),
     signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
   });
 
   if (!response.ok) {
     const detail = await response.text().catch(() => '');
-    throw new Error(`Brevo ${response.status}: ${detail.replace(/\s+/g, ' ').slice(0, 200)}`);
+    throw new Error(`Resend ${response.status}: ${detail.replace(/\s+/g, ' ').slice(0, 200)}`);
   }
 }
 
@@ -139,26 +138,26 @@ async function sendViaSmtp(options: OtpMailOptions): Promise<void> {
 /**
  * Sends the one-time code.
  *
- * Brevo over HTTPS is tried first when `BREVO_API_KEY` is set — it works on
- * hosts that block SMTP ports. SMTP is the local/default sender and the
- * fallback. Without either configured the code is only logged so the flow can
- * still be exercised in development.
+ * A HTTPS sender is tried first when `RESEND_API_KEY` is set — it works on
+ * hosts that block SMTP ports. Order: Resend, then SMTP.
+ * SMTP is the local/default sender and the fallback. Without any configured
+ * the code is only logged so the flow can still be exercised in development.
  */
 export async function sendOtpEmail(options: OtpMailOptions): Promise<void> {
   const { to, code, purpose = 'signin' } = options;
   const smtpConfigured = Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
-  const brevoConfigured = Boolean(env.BREVO_API_KEY.trim());
+  const resendConfigured = Boolean(env.RESEND_API_KEY.trim());
 
-  if (!smtpConfigured && !brevoConfigured) {
+  if (!smtpConfigured && !resendConfigured) {
     logger.warn({ to, code, purpose }, 'no mail provider configured; the OTP code was not sent by email');
     if (isProd) {
-      throw new Error('No mail provider is configured (set SMTP_* or BREVO_API_KEY).');
+      throw new Error('No mail provider is configured (set RESEND_API_KEY or SMTP_*).');
     }
     return;
   }
 
-  const attempts: Array<{ provider: 'brevo' | 'smtp'; run: () => Promise<void> }> = [];
-  if (brevoConfigured) attempts.push({ provider: 'brevo', run: () => sendViaBrevo(options) });
+  const attempts: Array<{ provider: 'resend' | 'smtp'; run: () => Promise<void> }> = [];
+  if (resendConfigured) attempts.push({ provider: 'resend', run: () => sendViaResend(options) });
   if (smtpConfigured) attempts.push({ provider: 'smtp', run: () => sendViaSmtp(options) });
 
   const failures: string[] = [];
