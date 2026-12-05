@@ -14,3 +14,4 @@ npm-debug.log*
 .vite/
 uploads/
 tmp/
+__hero-test.html
