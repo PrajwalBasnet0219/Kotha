@@ -7,6 +7,7 @@ import { Landing } from './pages/Landing';
 import { NotFound } from './pages/NotFound';
 import { SignIn } from './pages/SignIn';
 import { SignUp } from './pages/SignUp';
+import { AdminLogin } from './pages/AdminLogin';
 import { NotificationDock } from './components/ui/NotificationDock';
 import { BackgroundMusic } from './components/layout/BackgroundMusic';
 import { LoadingScreen } from './components/layout/LoadingScreen';
@@ -56,7 +57,7 @@ function RouteLoader() {
     if (previous.current === location.pathname) return;
     previous.current = location.pathname;
     // Auth screens and reduced-motion sessions keep the instant handover.
-    if (/^\/(signin|signup)/.test(location.pathname)) return;
+    if (/^\/(signin|signup|admin\/login)/.test(location.pathname)) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     setActive(true);
   }, [location.pathname]);
@@ -116,6 +117,7 @@ export default function App() {
               <Route path="/" element={<Landing />} />
               <Route path="/signin" element={<SignIn />} />
               <Route path="/signup" element={<SignUp />} />
+              <Route path="/admin/login" element={<AdminLogin />} />
               <Route
                 path="/studio"
                 element={

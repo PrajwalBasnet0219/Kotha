@@ -14,6 +14,7 @@ import './styles/landing.css';
 import './styles/blueprint-type.css';
 import './styles/app.css';
 import './styles/auth.css';
+import './styles/access.css';
 
 initTheme();
 initSmoothScroll();
