@@ -47,11 +47,11 @@ const schema = z.object({
   // Resend; 'smtp' = only Gmail SMTP. Default 'auto'.
   MAIL_PROVIDER: z.enum(['auto', 'resend', 'smtp']).default('auto'),
 
-  // Set to 'false' to let people create an account WITHOUT a Gmail 4-digit
-  // verification code (temporary). Default 'true' keeps email verification.
+  // Set to 'false' (default) to let people create an account WITHOUT a Gmail
+  // 4-digit verification code (temporary). Set 'true' to require it.
   EMAIL_VERIFICATION_REQUIRED: z
     .string()
-    .default('true')
+    .default('false')
     .transform((v) => !['false', '0', 'no'].includes(v.trim().toLowerCase())),
 
   KHALTI_SECRET_KEY: z.string().optional().default(''),
