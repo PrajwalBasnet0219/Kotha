@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth, roleHome } from '../auth/AuthProvider';
-import { AuthShell } from '../components/auth/AuthShell';
+import { AccessShell } from '../components/auth/AccessShell';
 import { CodeInput } from '../components/auth/CodeInput';
 import { requestSignupCode, verifySignupCode } from '../lib/otp';
 import type { Role } from '../lib/store';
@@ -23,7 +23,7 @@ export function SignUp() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
 
-  const [step, setStep] = useState<'details' | 'code'>('details');
+  const [step, setStep] = useState<'role' | 'details' | 'code'>('role');
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState('');
   const [notice, setNotice] = useState('');
@@ -32,6 +32,7 @@ export function SignUp() {
   const [cooldown, setCooldown] = useState(0);
   const [sentTo, setSentTo] = useState('');
 
+  const strength = [password.length >= 12, /\d/.test(password), /[^A-Za-z0-9]/.test(password)].filter(Boolean).length;
   const passwordMessage = passwordIssue(password);
   const validPassword = passwordMessage === null;
 
@@ -138,74 +139,89 @@ export function SignUp() {
     setError('');
   };
 
+  const stepNumber = step === 'role' ? 1 : step === 'details' ? 2 : 3;
+
   return (
-    <AuthShell
-      eyebrow="New account"
-      title="Open a plan."
-      lede="One account keeps every drawing, comment and room in one place."
+    <AccessShell
+      kind="signup"
+      role={role === 'designer' ? 'designer' : 'client'}
+      step={stepNumber}
+      eyebrow={step === 'role' ? 'Step 1 of 3' : step === 'details' ? 'Step 2 of 3' : 'Step 3 of 3'}
+      title={step === 'role' ? 'How will you use it?' : step === 'details' ? 'Your details' : 'Check your email'}
+      lede={
+        step === 'role'
+          ? 'Pick the role that fits. It decides what your workspace shows first.'
+          : step === 'details'
+            ? `Creating a ${role} account.`
+            : 'Enter the 4-digit code we sent you.'
+      }
       foot={
-        <p className="auth__switch">
-          Already have a key? <Link to="/signin">Sign in</Link>
-        </p>
+        <>
+          <p>
+            Already have an account? <Link to="/signin">Sign in</Link>
+          </p>
+          <span className="ax-foot__alt mono">
+            <Link to="/admin/login">Admin sign in →</Link>
+          </span>
+        </>
       }
     >
-      {step === 'details' ? (
-        <form className="form" onSubmit={sendCode}>
-          <label className="field">
-            <span className="mono">Name</span>
-            <input
-              type="text"
-              value={name}
-              autoComplete="name"
-              placeholder="Your name"
-              onChange={(event) => {
-                setName(event.target.value);
-                setError('');
-              }}
-            />
-          </label>
-
-          <label className="field">
-            <span className="mono">Email</span>
-            <input
-              type="email"
-              value={email}
-              autoComplete="email"
-              placeholder="you@gmail.com"
-              onChange={(event) => {
-                setEmail(event.target.value);
-                setError('');
-              }}
-            />
-          </label>
-
-          <fieldset className="role-choice" aria-label="Role">
-            <legend className="mono">Role</legend>
+      {step === 'role' ? (
+        <div className="ax-form">
+          <fieldset className="ax-roles" aria-label="Role">
             {(['client', 'designer'] as Role[]).map((choice) => (
-              <label
-                key={choice}
-                className={`role-choice__option ${role === choice ? 'is-active' : ''}`}
-              >
-                <input
-                  type="radio"
-                  name="role"
-                  value={choice}
-                  checked={role === choice}
-                  onChange={() => setRole(choice)}
-                />
-                <span className="role-choice__name">{choice === 'client' ? 'Client' : 'Designer'}</span>
-                <span className="role-choice__desc">
+              <label key={choice} className={`ax-role ${role === choice ? 'is-active' : ''}`}>
+                <input type="radio" name="role" value={choice} checked={role === choice} onChange={() => setRole(choice)} />
+                <span className="ax-role__tag mono">{choice === 'client' ? 'For homeowners, renters, offices' : 'For interior designers and studios'}</span>
+                <span className="ax-role__name">{choice === 'client' ? 'Client' : 'Designer'}</span>
+                <span className="ax-role__desc">
                   {choice === 'client'
-                    ? 'Draw a plan, preview it in 3D, and share it with a designer.'
-                    : 'Review layouts, pin comments, and approve a blueprint.'}
+                    ? 'Draw your own plan, preview it in 3D and share it with a designer.'
+                    : 'Review the plans clients share, pin comments and approve a layout.'}
                 </span>
               </label>
             ))}
           </fieldset>
+          <button type="button" className="ax-btn" onClick={() => setStep('details')}>
+            Continue as {role}
+          </button>
+        </div>
+      ) : null}
 
-          <label className="field">
+      {step === 'details' ? (
+        <form className="ax-form" onSubmit={sendCode} noValidate>
+          <div className="ax-grid2">
+            <label className="ax-field">
+              <span className="mono">Name</span>
+              <input
+                type="text"
+                value={name}
+                autoComplete="name"
+                placeholder="Your name"
+                onChange={(event) => {
+                  setName(event.target.value);
+                  setError('');
+                }}
+              />
+            </label>
+            <label className="ax-field">
+              <span className="mono">Email</span>
+              <input
+                type="email"
+                value={email}
+                autoComplete="email"
+                placeholder="you@gmail.com"
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  setError('');
+                }}
+              />
+            </label>
+          </div>
+
+          <label className="ax-field">
             <span className="mono">Password</span>
-            <div className="field__row">
+            <div className="ax-field__row">
               <input
                 type={showPassword ? 'text' : 'password'}
                 value={password}
@@ -216,20 +232,21 @@ export function SignUp() {
                   setError('');
                 }}
               />
-              <button
-                type="button"
-                className="field__peek mono"
-                onClick={() => setShowPassword((value) => !value)}
-              >
+              <button type="button" className="ax-field__peek mono" onClick={() => setShowPassword((value) => !value)}>
                 {showPassword ? 'Hide' : 'Show'}
               </button>
             </div>
-            <span className="field__hint mono">
+            <span className="ax-meter" aria-hidden="true">
+              {[0, 1, 2].map((index) => (
+                <span key={index} className={index < strength ? 'is-on' : ''} />
+              ))}
+            </span>
+            <span className={`ax-field__hint ${validPassword ? 'is-ok' : ''}`}>
               {validPassword ? 'Strong enough.' : passwordMessage}
             </span>
           </label>
 
-          <label className="field">
+          <label className="ax-field">
             <span className="mono">Confirm password</span>
             <input
               type={showPassword ? 'text' : 'password'}
@@ -243,22 +260,21 @@ export function SignUp() {
             />
           </label>
 
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={terms}
-              onChange={(event) => setTerms(event.target.checked)}
-            />
-            <span>
-              I agree to the studio terms: plans and estimates are a design reference.
-            </span>
+          <label className="ax-check">
+            <input type="checkbox" checked={terms} onChange={(event) => setTerms(event.target.checked)} />
+            <span>I understand that plans and estimates are a design reference, and I agree to the studio terms.</span>
           </label>
 
-          {error ? <p className="form__error" role="alert">{error}</p> : null}
+          {error ? <p className="ax-error" role="alert">{error}</p> : null}
 
-          <button type="submit" className="btn btn--solid form__submit" disabled={sending}>
-            {sending ? 'Creating account…' : 'Create account'}
-          </button>
+          <div className="ax-btns">
+            <button type="button" className="ax-btn ax-btn--ghost" onClick={() => setStep('role')} disabled={sending}>
+              Back
+            </button>
+            <button type="submit" className="ax-btn" disabled={sending}>
+              {sending ? 'Creating account…' : 'Create account'}
+            </button>
+          </div>
         </form>
       ) : null}
       {step === 'code' ? (
@@ -294,34 +310,34 @@ export function SignUp() {
             label="Email verification code"
           />
 
-          {error ? <p className="form__error" role="alert">{error}</p> : null}
+          {error ? <p className="ax-error" role="alert">{error}</p> : null}
 
           <button
             type="submit"
-            className="btn btn--solid form__submit"
+            className="ax-btn"
             disabled={verifying || code.length !== 4}
           >
             {verifying ? 'Verifying the code…' : 'Verify & create account'}
           </button>
 
-          <div className="signup-resend">
+          <div className="ax-row">
             <button
               type="button"
-              className="link-btn mono"
+              className="ax-link"
               onClick={sendCode}
               disabled={sending || cooldown > 0 || verifying}
             >
               {sending ? 'Sending…' : cooldown > 0 ? `Send another code in ${cooldown}s` : 'Send another code'}
             </button>
-            <span className="mono signup-resend__note">The code expires after 5 minutes.</span>
+            <span className="mono ax-field__hint">The code expires after 5 minutes.</span>
           </div>
 
-          <p className="auth__note mono">
-            Not the right address? <button type="button" className="link-btn" onClick={backToDetails}>Use different details</button>
+          <p className="ax-field__hint mono">
+            Not the right address? <button type="button" className="ax-link" onClick={backToDetails}>Use different details</button>
           </p>
         </form>
         </div>
       ) : null}
-    </AuthShell>
+    </AccessShell>
   );
 }
