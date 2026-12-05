@@ -3122,3 +3122,23 @@ body:has(.auth) { height: 100dvh; overflow: hidden; }
   .auth .form__submit.btn.btn--solid { padding: 11px 16px; }
   .auth .role-choice__desc { display: none; }
 }
+
+/* ---------------------------------------------------------------- auth HUD */
+.auth__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.auth__kicker,
+.auth__eyebrow,
+.auth__art-kicker {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-38);
+}
+.auth__art-kicker { margin-bottom: 8px; }
+.auth__art-foot { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-38); }
+
+/* sign-up review + resend strip */
+.auth .signup-review { gap: 12px; padding: 10px 12px; border: 1px solid var(--hair); border-radius: 10px; }
+.auth .signup-review__label,
+.auth .signup-review__note,
+.auth .signup-resend__note { font-size: 10.5px; letter-spacing: 0.08em; color: var(--ink-38); }
+.auth .signup-resend { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }

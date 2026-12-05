@@ -37,7 +37,9 @@ export type VerifyResult =
   | { ok: true; user: UserRecord; accessToken: string }
   | { ok: false; error: string; code?: string };
 
-export type RequestResult = { ok: true; expiresInSeconds: number } | { ok: false; error: string; code?: string };
+export type RequestResult =
+  | { ok: true; expiresInSeconds: number; verificationRequired?: boolean; user?: UserRecord; accessToken?: string }
+  | { ok: false; error: string; code?: string };
 
 async function post(path: string, body: unknown): Promise<{ ok: boolean; status: number; body: unknown }> {
   // SMTP on a host that blocks port 465/587 can hang for a long time. Give the
@@ -111,8 +113,16 @@ export async function requestSignupCode(input: {
   if (!response.ok) {
     return { ok: false, ...messageOf(response.body, 'We could not send the sign-up code. Try again.') };
   }
-  const data = (response.body as { data?: { expiresInSeconds?: number } } | null)?.data;
-  return { ok: true, expiresInSeconds: data?.expiresInSeconds ?? 300 };
+  const data = (response.body as {
+    data?: { expiresInSeconds?: number; verificationRequired?: boolean; user?: ServerUser; accessToken?: string };
+  } | null)?.data;
+  return {
+    ok: true,
+    expiresInSeconds: data?.expiresInSeconds ?? 0,
+    verificationRequired: data?.verificationRequired !== false,
+    user: data?.user ? toUserRecord(data.user) ?? undefined : undefined,
+    accessToken: data?.accessToken ?? '',
+  };
 }
 
 /** Step 2: the account is created only when this returns a session. */

@@ -99,13 +99,22 @@ export const otpVerify = asyncHandler(async (req, res) => {
 /** Sign-up step 1: validate the details and email a 4-digit code. */
 export const signupRequest = asyncHandler(async (req, res) => {
   const body = validated<SignupRequestBody>(req, 'body');
-  const { expiresInSeconds } = await authService.requestSignup({
+  const result = await authService.requestSignup({
     name: body.name,
     email: body.email,
     password: body.password,
     role: body.role === 'designer' ? 'designer' : 'client',
   });
-  return ok(res, { expiresInSeconds });
+  // Verification disabled: a session is issued immediately, no 4-digit code.
+  if (!result.verificationRequired && result.session) {
+    startSession(res, result.session);
+    return ok(res, {
+      ...sessionResponse(result.session),
+      expiresInSeconds: 0,
+      verificationRequired: false,
+    });
+  }
+  return ok(res, { expiresInSeconds: result.expiresInSeconds, verificationRequired: true });
 });
 
 /** Sign-up step 2: the account is only created after this succeeds. */

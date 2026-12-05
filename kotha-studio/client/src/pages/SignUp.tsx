@@ -103,6 +103,15 @@ export function SignUp() {
       }
       return;
     }
+
+    // Email verification disabled server-side: account is created, no 4-digit code.
+    if (result.verificationRequired === false && result.user) {
+      const local = await completeSignup(result.user, password);
+      if (!local.ok) { setError(local.error); setStep('details'); return; }
+      navigate(roleHome(local.user.role), { replace: true });
+      return;
+    }
+
     setCooldown(RESEND_SECONDS);
     setNotice(`A 4-digit code is on its way to ${address}.`);
   };

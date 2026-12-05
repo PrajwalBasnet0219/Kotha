@@ -47,6 +47,13 @@ const schema = z.object({
   // Resend; 'smtp' = only Gmail SMTP. Default 'auto'.
   MAIL_PROVIDER: z.enum(['auto', 'resend', 'smtp']).default('auto'),
 
+  // Set to 'false' to let people create an account WITHOUT a Gmail 4-digit
+  // verification code (temporary). Default 'true' keeps email verification.
+  EMAIL_VERIFICATION_REQUIRED: z
+    .string()
+    .default('true')
+    .transform((v) => !['false', '0', 'no'].includes(v.trim().toLowerCase())),
+
   KHALTI_SECRET_KEY: z.string().optional().default(''),
   KHALTI_BASE_URL: z.string().url().default('https://dev.khalti.com/api/v2'),
   KHALTI_RETURN_URL: z.string().url().default('http://localhost:5173/checkout/return'),
@@ -77,6 +84,7 @@ export const corsOrigins = [env.CLIENT_URL, 'http://localhost:5173', 'http://127
 );
 
 export const mailEnabled = Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
+export const emailVerificationRequired = env.EMAIL_VERIFICATION_REQUIRED;
 export const resendEnabled = Boolean(env.RESEND_API_KEY.trim());
 export const khaltiEnabled = Boolean(env.KHALTI_SECRET_KEY);
 

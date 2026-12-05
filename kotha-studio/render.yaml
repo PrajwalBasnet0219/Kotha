@@ -45,6 +45,10 @@ services:
         sync: false
       - key: MAIL_FROM
         sync: false
+      # Set to 'false' to let users create an account without a Gmail 4-digit
+      # verification code (temporary). Re-enable with 'true'.
+      - key: EMAIL_VERIFICATION_REQUIRED
+        value: 'false'
       # Optional HTTPS senders for hosts that block outbound SMTP ports
       # (Render free blocks 25/465/587). When set, codes go over HTTPS.
       # Resend: free key at resend.com; verify sender. Checked first.
