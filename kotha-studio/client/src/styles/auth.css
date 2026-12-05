@@ -942,16 +942,8 @@
 /* ---------------------------------------------------------------- fit & responsive */
 
 html:has(.auth),
-body:has(.auth) {
-  height: 100dvh;
-  overflow: hidden;
-}
-
-.route-view:has(.auth) {
-  height: 100dvh;
-  min-height: 0;
-  overflow: hidden;
-}
+body:has(.auth) { height: 100dvh; }  /* no page scroll because content fits; NOT overflow:hidden */
+.route-view:has(.auth) { height: 100dvh; min-height: 0; }
 
 @media (max-width: 1180px) {
   .auth__measure {
@@ -1114,8 +1106,8 @@ body:has(.auth) {
 /* Fit by sizing, not just hiding scroll. `.auth` stays exactly one viewport;
    the form is compacted to fit. `.auth__panel` keeps its own scrolling as a
    safety net; page-level no-scroll is applied separately. */
-.auth { height: 100dvh; min-height: 0; overflow: hidden; }
-.route-view:has(.auth) { height: 100dvh; min-height: 0; overflow: hidden; }
+.auth { height: 100dvh; min-height: 0; } /* not overflow:hidden */
+.route-view:has(.auth) { height: 100dvh; min-height: 0; }
 
 .auth__panel { overflow-y: auto; overflow-x: hidden; }
 

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Anton&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --ink: #141414;
+        --paper: #f1f0ec;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: var(--paper);
+      }
+      .wordmark {
+        position: relative;
+        font-family: 'Anton', sans-serif;
+        font-weight: 400;
+        font-size: 200px;
+        line-height: 0.78;
+        letter-spacing: 0.01em;
+        white-space: nowrap;
+        text-transform: uppercase;
+      }
+      .blueprint-type {
+        background-image: repeating-linear-gradient(
+          116deg,
+          var(--ink) 0 3px,
+          color-mix(in srgb, var(--ink) 52%, transparent) 3px 4px,
+          var(--ink) 4px 7px,
+          color-mix(in srgb, var(--ink) 28%, transparent) 7px 8px
+        );
+        background-clip: text;
+        -webkit-background-clip: text;
+        color: transparent;
+        -webkit-text-fill-color: transparent;
+      }
+      .blueprint-type .float-char {
+        background-image: repeating-linear-gradient(
+          116deg,
+          var(--ink) 0 3px,
+          color-mix(in srgb, var(--ink) 52%, transparent) 3px 4px,
+          var(--ink) 4px 7px,
+          color-mix(in srgb, var(--ink) 28%, transparent) 7px 8px
+        );
+        background-clip: text;
+        -webkit-background-clip: text;
+        color: transparent;
+        -webkit-text-fill-color: transparent;
+      }
+      .float-char {
+        display: inline-block;
+      }
+      .variant {
+        font-size: 90px;
+        margin: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <div>
+      <h1 class="wordmark blueprint-type">
+        <span><span class="float-char">K</span><span class="float-char">o</span><span class="float-char">t</span><span class="float-char">h</span><span class="float-char">a</span></span>
+      </h1>
+      <h1 class="wordmark blueprint-type variant">Kotha</h1>
+      <h1 class="wordmark blueprint-type variant"><span class="float-char">K</span>otha</h1>
+    </div>
+  </body>
+</html>
