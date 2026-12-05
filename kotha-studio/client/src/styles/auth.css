@@ -1,0 +1,1144 @@
+/* ---------------------------------------------------------------- auth sheet
+   Sign in / sign up are presented as a drawing sheet pinned beside the studio
+   cover: the animated swirl stays on the left, the form is a titled sheet with
+   crop marks, a measure rule and a title block along the bottom edge. */
+
+.auth {
+  --auth-sheet: color-mix(in srgb, var(--paper) 56%, #ffffff);
+  --auth-sheet-edge: color-mix(in srgb, var(--ink) 30%, transparent);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+[data-theme='dark'] .auth {
+  --auth-sheet: #131311;
+  --auth-sheet-edge: color-mix(in srgb, var(--ink) 26%, transparent);
+}
+
+/* ---------------------------------------------------------------- cover aside */
+
+.auth__art {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(20px, 3.5vh, 42px);
+  min-height: 0;
+  padding: clamp(24px, 3.4vw, 52px);
+  overflow: hidden;
+  border-right: 1px solid var(--hair);
+  background: var(--paper-2);
+  isolation: isolate;
+}
+
+/* Faint drawing grid, faded toward the edges like a drafting board. */
+.auth__art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-image:
+    linear-gradient(to right, var(--hair-2) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--hair-2) 1px, transparent 1px);
+  background-size: 38px 38px;
+  -webkit-mask-image: radial-gradient(ellipse 92% 84% at 50% 48%, #000 0%, transparent 80%);
+  mask-image: radial-gradient(ellipse 92% 84% at 50% 48%, #000 0%, transparent 80%);
+  pointer-events: none;
+}
+
+/* Blurred monochrome swirl behind the login / signup sheet. Kept exactly as
+   before: same bands, spin speeds, drift and dark-theme treatment. */
+.auth__swirl {
+  position: absolute;
+  inset: -28%;
+  z-index: 0;
+  overflow: hidden;
+  filter: blur(64px) grayscale(1) contrast(1.08);
+  opacity: 0.5;
+  pointer-events: none;
+  animation: auth-swirl-drift 34s ease-in-out infinite alternate;
+}
+
+.auth__swirl-band {
+  position: absolute;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 210deg at 50% 50%,
+    #f7f6f2 0deg,
+    #101010 88deg,
+    #d8d5cd 176deg,
+    #1c1c1a 264deg,
+    #ffffff 360deg
+  );
+  mix-blend-mode: multiply;
+  will-change: transform;
+}
+
+.auth__swirl-band--a {
+  width: 62%;
+  height: 84%;
+  left: -6%;
+  top: -12%;
+  animation: auth-swirl-spin 26s linear infinite;
+}
+
+.auth__swirl-band--b {
+  width: 54%;
+  height: 66%;
+  right: -4%;
+  top: 4%;
+  opacity: 0.9;
+  animation: auth-swirl-spin 38s linear infinite reverse;
+}
+
+.auth__swirl-band--c {
+  width: 72%;
+  height: 58%;
+  left: 16%;
+  bottom: -18%;
+  opacity: 0.85;
+  animation: auth-swirl-spin 44s linear infinite;
+}
+
+.auth__swirl-band--d {
+  width: 38%;
+  height: 48%;
+  left: 36%;
+  top: 30%;
+  opacity: 0.7;
+  animation: auth-swirl-spin 31s linear infinite reverse;
+}
+
+[data-theme='dark'] .auth__swirl {
+  opacity: 0.42;
+  filter: blur(70px) grayscale(1) contrast(1.2);
+}
+
+[data-theme='dark'] .auth__swirl-band {
+  background: conic-gradient(
+    from 210deg at 50% 50%,
+    #f4f2eb 0deg,
+    #050505 88deg,
+    #6f6d66 176deg,
+    #0a0a09 264deg,
+    #ffffff 360deg
+  );
+  mix-blend-mode: screen;
+}
+
+@keyframes auth-swirl-spin {
+  from {
+    transform: rotate(0deg) scale(1);
+  }
+  to {
+    transform: rotate(360deg) scale(1.08);
+  }
+}
+
+@keyframes auth-swirl-drift {
+  0% {
+    transform: translate3d(-2%, -1%, 0) rotate(-2deg) scale(1.02);
+  }
+  50% {
+    transform: translate3d(2%, 2%, 0) rotate(1.5deg) scale(1.06);
+  }
+  100% {
+    transform: translate3d(-1%, 1%, 0) rotate(2.5deg) scale(1.03);
+  }
+}
+
+.auth__art-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.auth__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.auth__kicker {
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: var(--ink-38);
+}
+
+.auth__art-body {
+  position: relative;
+  z-index: 2;
+  max-width: 46ch;
+  margin-top: auto;
+}
+
+.auth__art-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: clamp(12px, 2vh, 22px);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: var(--ink-55);
+}
+
+.auth__art-kicker::before {
+  content: '';
+  width: 26px;
+  height: 1px;
+  background: var(--ink);
+  opacity: 0.55;
+}
+
+.auth__art-title {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(36px, 4.8vw, 72px);
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  margin-bottom: clamp(12px, 1.8vh, 20px);
+}
+
+.auth__art-lede {
+  max-width: 38ch;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-55);
+}
+
+.auth__plan-figure {
+  width: min(400px, 100%);
+  margin-top: clamp(18px, 3.2vh, 36px);
+  padding: 12px 12px 9px;
+  border: 1px solid var(--hair);
+  background: color-mix(in srgb, var(--paper) 46%, transparent);
+  animation: auth-plan-in 1.1s var(--ease) both;
+}
+
+.auth__plan {
+  width: 100%;
+  height: auto;
+  color: color-mix(in srgb, var(--ink) 62%, transparent);
+}
+
+.auth__plan-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--hair);
+  font-size: 8.5px;
+  letter-spacing: 0.12em;
+  color: var(--ink-38);
+}
+
+@keyframes auth-plan-in {
+  from {
+    clip-path: inset(0 0 100% 0);
+    opacity: 0;
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+
+.auth__art-foot {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hair);
+  font-size: 8.5px;
+  letter-spacing: 0.16em;
+  color: var(--ink-38);
+}
+
+/* ---------------------------------------------------------------- form panel */
+
+.auth__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  min-height: 0;
+  padding: clamp(58px, 7.5vh, 92px) clamp(20px, 4vw, 64px) clamp(24px, 4.5vh, 52px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--paper);
+}
+
+.auth__top {
+  position: absolute;
+  top: clamp(12px, 1.8vh, 20px);
+  left: clamp(20px, 4vw, 64px);
+  right: clamp(20px, 4vw, 64px);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.auth__back {
+  color: var(--ink-55);
+  transition: color 0.3s;
+}
+
+.auth__back:hover {
+  color: var(--ink);
+}
+
+/* The sheet itself. */
+.auth__sheet {
+  position: relative;
+  flex: 0 0 auto;
+  width: min(536px, 100%);
+  border: 1px solid var(--auth-sheet-edge);
+  background: var(--auth-sheet);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, #ffffff 55%, transparent) inset,
+    0 34px 90px -44px rgba(0, 0, 0, 0.5);
+  animation: auth-sheet-in 0.7s var(--ease) both;
+}
+
+/* Inner drawing frame, offset like a second sheet margin. */
+.auth__sheet::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border: 1px solid var(--hair-2);
+  pointer-events: none;
+}
+
+/* Crop marks at the four corners. */
+.auth__crop {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  border-color: color-mix(in srgb, var(--ink) 42%, transparent);
+  border-style: solid;
+  pointer-events: none;
+}
+
+.auth__crop--tl {
+  top: -8px;
+  left: -8px;
+  border-width: 1px 0 0 1px;
+}
+
+.auth__crop--tr {
+  top: -8px;
+  right: -8px;
+  border-width: 1px 1px 0 0;
+}
+
+.auth__crop--bl {
+  bottom: -8px;
+  left: -8px;
+  border-width: 0 0 1px 1px;
+}
+
+.auth__crop--br {
+  right: -8px;
+  bottom: -8px;
+  border-width: 0 1px 1px 0;
+}
+
+/* A measure rule running down the outside edge of the sheet. */
+.auth__measure {
+  position: absolute;
+  top: 18px;
+  bottom: 18px;
+  left: -26px;
+  width: 10px;
+  border-right: 1px solid var(--hair);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--hair) 0 1px,
+    transparent 1px 9px
+  );
+  background-position: right top;
+  background-size: 6px 100%;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+.auth__card {
+  position: relative;
+  width: auto;
+  padding: clamp(26px, 3.4vw, 42px) clamp(22px, 3.2vw, 40px) clamp(20px, 2.8vw, 32px);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+@keyframes auth-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------- head */
+
+.auth__head {
+  position: relative;
+  margin-bottom: clamp(18px, 2.6vh, 26px);
+}
+
+.auth__head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.auth__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: var(--ink-55);
+}
+
+.auth__eyebrow::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+}
+
+.auth__rev {
+  padding: 2px 6px;
+  border: 1px solid var(--hair);
+  font-size: 8px;
+  letter-spacing: 0.16em;
+  color: var(--ink-38);
+}
+
+.auth__title {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(32px, 3.1vw, 44px);
+  line-height: 0.96;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+
+.auth__lede {
+  max-width: 42ch;
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-55);
+}
+
+.auth__rule {
+  position: relative;
+  display: block;
+  height: 1px;
+  margin-top: 18px;
+  background: var(--hair);
+}
+
+.auth__rule::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 46px;
+  background: var(--ink);
+}
+
+/* ---------------------------------------------------------------- fields */
+
+.auth .form {
+  counter-reset: authfield;
+  gap: 16px;
+}
+
+.auth .field {
+  counter-increment: authfield;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.auth .field > .mono:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-55);
+}
+
+.auth .field > .mono:first-child::before {
+  content: '0' counter(authfield);
+  flex: 0 0 auto;
+  padding: 1px 4px;
+  border: 1px solid var(--hair);
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  color: var(--ink-38);
+}
+
+.auth .field input,
+.auth .field select,
+.auth .field textarea {
+  width: 100%;
+  padding: 9px 2px 11px;
+  border: 0;
+  border-bottom: 1px solid var(--ink-38);
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  color: var(--ink);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.auth .field input::placeholder {
+  color: var(--ink-38);
+}
+
+.auth .field input:hover {
+  border-bottom-color: var(--ink-55);
+}
+
+.auth .field input:focus,
+.auth .field select:focus,
+.auth .field textarea:focus {
+  outline: none;
+  border-bottom-color: var(--ink);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.auth .field__row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.auth .field__row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.auth .field__peek {
+  flex: 0 0 auto;
+  align-self: flex-end;
+  padding: 0 2px 13px;
+  border: 0;
+  background: none;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-38);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.auth .field__peek:hover {
+  color: var(--ink);
+}
+
+.auth .field__hint {
+  margin-top: 1px;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: var(--ink-38);
+}
+
+/* Role: two specification rows, numbered with the rest of the fields. */
+.auth .role-choice {
+  counter-increment: authfield;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 6px 0 0;
+  border: 1px solid var(--hair);
+}
+
+.auth .role-choice legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 10px;
+  padding: 0 6px;
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  color: var(--ink-55);
+}
+
+.auth .role-choice legend::before {
+  content: '0' counter(authfield);
+  padding: 1px 4px;
+  border: 1px solid var(--hair);
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  color: var(--ink-38);
+}
+
+.auth .role-choice__option {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  row-gap: 2px;
+  padding: 11px 12px;
+  border: 0;
+  border-top: 1px solid var(--hair-2);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.auth .role-choice__option:hover {
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+}
+
+.auth .role-choice__option input {
+  grid-row: 1 / 3;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin: 3px 0 0;
+  border: 1px solid var(--ink-38);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+}
+
+.auth .role-choice__option input:checked {
+  border-color: var(--ink);
+}
+
+.auth .role-choice__option input:checked::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.auth .role-choice__option.is-active {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  box-shadow: inset 2px 0 0 var(--ink);
+}
+
+.auth .role-choice__name {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  line-height: 1.1;
+}
+
+.auth .role-choice__desc {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-55);
+}
+
+/* Checkboxes drawn as inked squares. */
+.auth .check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-55);
+  cursor: pointer;
+}
+
+.auth .check input {
+  appearance: none;
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin: 2px 0 0;
+  border: 1px solid var(--ink-38);
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+}
+
+.auth .check input:checked {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.auth .check input:checked::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 1px;
+  width: 5px;
+  height: 8px;
+  border-right: 1.4px solid var(--auth-sheet);
+  border-bottom: 1.4px solid var(--auth-sheet);
+  transform: rotate(42deg);
+}
+
+.auth .form__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--ink-55);
+}
+
+/* Submit reads as a rubber stamp across the sheet. */
+.auth .form__submit.btn.btn--solid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 2px;
+  padding: 14px 18px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.auth .form__submit.btn.btn--solid::after {
+  content: '→';
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.auth .form__submit.btn.btn--solid:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.auth .form__error {
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, #b3261e 42%, transparent);
+  border-left: 3px solid #b3261e;
+  border-radius: 0;
+  background: color-mix(in srgb, #b3261e 6%, transparent);
+  font-size: 12px;
+  line-height: 1.45;
+  color: #b3261e;
+}
+
+.auth .link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth .auth__note {
+  font-size: 10px;
+  color: var(--ink-38);
+}
+
+/* ---------------------------------------------------------------- sheet footer */
+
+.auth__foot {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hair);
+}
+
+.auth__switch {
+  font-size: 12.5px;
+  color: var(--ink-55);
+}
+
+.auth__switch a {
+  color: var(--ink);
+  border-bottom: 1px solid var(--ink);
+  padding-bottom: 1px;
+  transition: border-color 0.3s, opacity 0.3s;
+}
+
+.auth__switch a:hover {
+  border-color: transparent;
+}
+
+/* Title block along the bottom edge, like a real drawing sheet. */
+.auth__titleblock {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 0.7fr;
+  border-top: 1px solid var(--auth-sheet-edge);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+}
+
+.auth__titleblock-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 7px 12px;
+  border-right: 1px solid var(--hair);
+}
+
+.auth__titleblock-cell:last-child {
+  border-right: 0;
+}
+
+.auth__titleblock-cell .mono {
+  font-size: 7px;
+  letter-spacing: 0.16em;
+  color: var(--ink-38);
+}
+
+.auth__titleblock-cell span:last-child {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.05em;
+  color: var(--ink-70);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- verification review */
+
+.signup-review {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--hair);
+  border-left: 2px solid var(--ink);
+}
+
+.signup-review__label {
+  font-size: 8px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-38);
+}
+
+.signup-review__name {
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.signup-review__mail {
+  margin-top: 1px;
+  font-size: 10px;
+  color: var(--ink-55);
+  word-break: break-all;
+}
+
+.signup-review__note {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 2px solid var(--ink-38);
+  background: var(--hair-2);
+  font-size: 9.5px;
+  letter-spacing: 0.03em;
+  color: var(--ink-55);
+}
+
+.signup-resend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.signup-resend .link-btn:disabled {
+  color: var(--ink-38);
+  cursor: default;
+  text-decoration: none;
+}
+
+.signup-resend__note {
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  color: var(--ink-38);
+}
+
+.auth .btn--sm {
+  padding: 7px 10px;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+
+/* ---------------------------------------------------------------- email code sheet */
+
+.code-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--paper) 72%, transparent);
+  backdrop-filter: blur(4px);
+  animation: code-sheet-fade 180ms ease both;
+}
+
+.code-sheet {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  width: min(440px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 22px;
+  border: 1px solid var(--auth-sheet-edge, var(--ink-38));
+  background-color: var(--auth-sheet, var(--paper));
+  background-image:
+    linear-gradient(var(--hair-2) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hair-2) 1px, transparent 1px);
+  background-size: 18px 18px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+  color: var(--ink);
+  animation: code-sheet-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.code-sheet .signup-review {
+  padding: 4px 0 12px;
+  border-width: 0 0 1px;
+  border-left: 0;
+}
+
+.code-sheet .auth__note {
+  font-size: 10px;
+}
+
+.code-sheet .bp-code {
+  margin-top: 0;
+}
+
+@keyframes code-sheet-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes code-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------- fit & responsive */
+
+html:has(.auth),
+body:has(.auth) {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.route-view:has(.auth) {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (max-width: 1180px) {
+  .auth__measure {
+    display: none;
+  }
+
+  .auth__art {
+    padding: clamp(24px, 3vw, 40px);
+  }
+
+  .auth__plan-figure {
+    width: min(340px, 100%);
+  }
+}
+
+@media (max-width: 980px) {
+  .auth {
+    grid-template-columns: 1fr;
+  }
+
+  .auth__art {
+    display: none;
+  }
+
+  .auth__panel {
+    padding-top: 64px;
+  }
+
+  /* No cover aside on small screens: let the sheet carry the drawing marks. */
+  .auth__sheet {
+    width: min(520px, 100%);
+  }
+}
+
+@media (max-height: 820px) {
+  .auth__art {
+    gap: 14px;
+  }
+
+  .auth__art-title {
+    font-size: clamp(32px, 4vw, 52px);
+  }
+
+  .auth__plan-figure {
+    display: none;
+  }
+
+  .auth__panel {
+    padding-top: 56px;
+    padding-bottom: 20px;
+  }
+
+  .auth .form {
+    gap: 12px;
+  }
+
+  .auth .field input {
+    padding: 8px 2px 9px;
+  }
+
+  .auth .role-choice__option {
+    padding: 9px 12px;
+  }
+
+  .auth .role-choice__desc {
+    display: none;
+  }
+}
+
+@media (max-height: 680px) {
+  .auth__art-kicker,
+  .auth__art-lede {
+    display: none;
+  }
+
+  .auth__art-title {
+    font-size: clamp(28px, 3.4vw, 40px);
+  }
+
+  .auth__panel {
+    padding-top: 48px;
+    padding-bottom: 14px;
+  }
+
+  .auth__card {
+    padding-top: 20px;
+    padding-bottom: 16px;
+  }
+
+  .auth .auth__title {
+    font-size: 27px;
+  }
+
+  .auth .auth__head {
+    margin-bottom: 14px;
+  }
+
+  .auth .auth__rule {
+    margin-top: 12px;
+  }
+
+  .auth .form {
+    gap: 10px;
+  }
+
+  .auth .field {
+    gap: 4px;
+  }
+
+  .auth .form__submit.btn.btn--solid {
+    padding: 11px 14px;
+  }
+
+  .auth__titleblock {
+    display: none;
+  }
+
+  .auth .signup-resend__note {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .auth__panel {
+    padding-left: 16px;
+    padding-right: 16px;
+    padding-top: 58px;
+  }
+
+  .auth__top {
+    left: 16px;
+    right: 16px;
+  }
+
+  .auth__card {
+    padding: 22px 18px 18px;
+  }
+
+  .auth__titleblock-cell {
+    padding: 6px 8px;
+  }
+
+  .code-sheet {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth__swirl,
+  .auth__swirl-band,
+  .auth__sheet,
+  .auth__plan-figure,
+  .code-sheet-backdrop,
+  .code-sheet {
+    animation: none;
+  }
+}
