@@ -254,13 +254,46 @@ const fourDigitCode = (): string => String(Math.floor(1000 + Math.random() * 900
 /**
  * Step one of sign-up. Nothing is created in the user collection yet: the
  * request waits in `SignupRequest` until the Gmail code comes back.
+ *
+ * If `EMAIL_VERIFICATION_REQUIRED=false`, no code is sent and the account is
+ * created immediately (temporary); `verificationRequired` is then `false`.
  */
-export async function requestSignup(input: SignupRequestInput): Promise<{ expiresInSeconds: number }> {
+export async function requestSignup(
+  input: SignupRequestInput,
+): Promise<{ expiresInSeconds: number; verificationRequired: boolean; session?: SessionPayload }> {
   const email = normalizeEmail(input.email);
   const role: 'client' | 'designer' = input.role === 'designer' ? 'designer' : 'client';
 
   const existing = await User.findOne({ email }).select('_id').lean();
   if (existing) throw conflict('EMAIL_TAKEN', 'An account already exists for that email.');
+
+  // Verification disabled: create the account straight away, no 4-digit code.
+  if (!env.EMAIL_VERIFICATION_REQUIRED) {
+    let user: UserDocument;
+    try {
+      user = await User.create({
+        name: input.name.trim(),
+        email,
+        passwordHash: await hashPassword(input.password),
+        role,
+        source: 'password',
+        isVerified: true,
+        isActive: true,
+        roleAudit:
+          role === 'designer'
+            ? [{ role: 'designer', note: 'designer account created without email verification', at: new Date() }]
+            : [],
+      });
+    } catch (err) {
+      if ((err as { code?: number }).code === 11000) {
+        throw conflict('EMAIL_TAKEN', 'An account already exists for that email.');
+      }
+      throw err;
+    }
+    const session = await issueSession(user);
+    logger.info({ userId: String(user._id), role, verified: false }, 'signup created without verification');
+    return { expiresInSeconds: 0, verificationRequired: false, session };
+  }
 
   const recent = await SignupRequest.findOne({ email }).select('createdAt').lean();
   if (recent?.createdAt && Date.now() - new Date(recent.createdAt).getTime() < 45_000) {
@@ -294,7 +327,7 @@ export async function requestSignup(input: SignupRequestInput): Promise<{ expire
     );
   }
   logger.info({ email, role, expiresInSeconds: OTP_TTL_MS / 1000 }, 'signup code issued');
-  return { expiresInSeconds: OTP_TTL_MS / 1000 };
+  return { expiresInSeconds: OTP_TTL_MS / 1000, verificationRequired: true };
 }
 
 /**
