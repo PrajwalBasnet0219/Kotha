@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  deleteMe,
   googleAuth,
   googleAuthBodySchema,
   login,
@@ -47,3 +48,4 @@ authRouter.post('/otp/verify', authLimiter, validate({ body: otpVerifySchema }),
 authRouter.post('/refresh', refresh);
 authRouter.post('/logout', logout);
 authRouter.get('/me', authenticate, me);
+authRouter.delete('/me', authenticate, deleteMe);

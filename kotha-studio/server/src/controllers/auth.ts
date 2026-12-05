@@ -153,6 +153,16 @@ export const refresh = asyncHandler(async (req, res) => {
   return ok(res, sessionResponse(session));
 });
 
+export const deleteMe = asyncHandler(async (req, res) => {
+  const id = req.user?._id;
+  if (!id) throw unauthorized('TOKEN_INVALID', 'Authentication required');
+  const email = req.user?.email ?? '';
+  await authService.deleteAccount(String(id));
+  await authService.deletePendingSignup(email);
+  res.clearCookie(REFRESH_COOKIE, clearRefreshCookieOptions());
+  return ok(res, { deleted: true });
+});
+
 export const logout = asyncHandler(async (req, res) => {
   await authService.logout(presentedRefreshToken(req));
   res.clearCookie(REFRESH_COOKIE, clearRefreshCookieOptions());

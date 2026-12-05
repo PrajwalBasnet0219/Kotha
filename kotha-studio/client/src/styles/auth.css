@@ -178,7 +178,6 @@
   position: relative;
   z-index: 2;
   max-width: 46ch;
-  margin-top: auto;
 }
 
 .auth__art-kicker {
@@ -207,6 +206,10 @@
   letter-spacing: -0.03em;
   text-wrap: balance;
   margin-bottom: clamp(12px, 1.8vh, 20px);
+}
+
+.auth__art-title em {
+  font-style: italic;
 }
 
 .auth__art-lede {
@@ -573,7 +576,7 @@
 
 .auth .field__hint {
   margin-top: 1px;
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.06em;
   color: var(--ink-38);
 }
@@ -628,27 +631,11 @@
 
 .auth .role-choice__option input {
   grid-row: 1 / 3;
-  appearance: none;
   width: 14px;
   height: 14px;
   margin: 3px 0 0;
-  border: 1px solid var(--ink-38);
-  border-radius: 50%;
-  background: transparent;
+  accent-color: var(--ink);
   cursor: pointer;
-  position: relative;
-}
-
-.auth .role-choice__option input:checked {
-  border-color: var(--ink);
-}
-
-.auth .role-choice__option input:checked::after {
-  content: '';
-  position: absolute;
-  inset: 3px;
-  border-radius: 50%;
-  background: var(--ink);
 }
 
 .auth .role-choice__option.is-active {
@@ -668,7 +655,7 @@
   color: var(--ink-55);
 }
 
-/* Checkboxes drawn as inked squares. */
+/* Checkboxes keep the native tick, inked to match the sheet. */
 .auth .check {
   display: flex;
   align-items: flex-start;
@@ -680,32 +667,12 @@
 }
 
 .auth .check input {
-  appearance: none;
   flex: 0 0 auto;
   width: 14px;
   height: 14px;
   margin: 2px 0 0;
-  border: 1px solid var(--ink-38);
-  background: transparent;
+  accent-color: var(--ink);
   cursor: pointer;
-  position: relative;
-}
-
-.auth .check input:checked {
-  border-color: var(--ink);
-  background: var(--ink);
-}
-
-.auth .check input:checked::after {
-  content: '';
-  position: absolute;
-  left: 3px;
-  top: 1px;
-  width: 5px;
-  height: 8px;
-  border-right: 1.4px solid var(--auth-sheet);
-  border-bottom: 1.4px solid var(--auth-sheet);
-  transform: rotate(42deg);
 }
 
 .auth .form__row {

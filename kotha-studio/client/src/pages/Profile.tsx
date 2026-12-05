@@ -481,9 +481,9 @@ export function Profile() {
                     type="button"
                     className="btn btn--danger"
                     disabled={deleteText.trim().toLowerCase() !== user.email.toLowerCase()}
-                    onClick={() => {
-                      if (!window.confirm('Close this account? This email will be reserved.')) return;
-                      const result = deleteAccount();
+                    onClick={async () => {
+                      if (!window.confirm('Close this account? This permanently deletes it; the email can be reused.')) return;
+                      const result = await deleteAccount();
                       if (!result.ok) setStatus({ message: result.error, tone: 'error' });
                     }}
                   >

@@ -13,6 +13,7 @@ import './styles/hero.css';
 import './styles/landing.css';
 import './styles/blueprint-type.css';
 import './styles/app.css';
+import './styles/auth.css';
 
 initTheme();
 initSmoothScroll();

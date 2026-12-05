@@ -37,7 +37,7 @@ type AuthValue = {
   signOut: () => void;
   updateProfile: (patch: { name?: string; profile?: UserProfile }) => Result;
   changePassword: (current: string, next: string) => Promise<Result>;
-  deleteAccount: () => Result;
+  deleteAccount: () => Promise<Result>;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -211,12 +211,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (entry: UserRecord, password: string, remember = true): Promise<Result> => {
       const address = entry.email.trim().toLowerCase();
       if (!address) return { ok: false, error: 'The verified email address is missing.' };
-      if (isOwnerEmail(address)) {
-        return { ok: false, error: 'That address is reserved by the studio.' };
-      }
-      if ((db.deletedAccounts ?? []).some((item) => item.email === address)) {
-        return { ok: false, error: 'This email is linked to a closed account. Contact the studio to restore access.' };
-      }
+      // No reserved/owner address: anyone can create an account. The studio
+      // owner address simply lands as an admin (see below); nothing is
+      // tombstoned or reserved on close.
 
       const secret = await hashPassword(password);
       const existing = db.users.find((item) => item.email === address);
@@ -237,7 +234,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         id: entry.id || uid('user'),
         email: address,
         name: entry.name.trim() || address.split('@')[0],
-        role: entry.role === 'designer' ? 'designer' : 'client',
+        role: isOwnerEmail(address) ? 'admin' : entry.role === 'designer' ? 'designer' : 'client',
         source: 'password',
         secret,
         createdAt: entry.createdAt || new Date().toISOString(),
@@ -411,24 +408,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user],
   );
 
-  const deleteAccount = useCallback((): Result => {
+  const deleteAccount = useCallback(async (): Promise<Result> => {
     if (!user) return { ok: false, error: 'Sign in to manage your account.' };
-    if (user.role === 'admin') return { ok: false, error: 'Admin accounts cannot be closed from this screen.' };
-    mutate((current) => {
-      const tombstone = { email: user.email.toLowerCase(), deletedAt: new Date().toISOString() };
-      const deletedAccounts = [...(current.deletedAccounts ?? []).filter((e) => e.email !== tombstone.email), tombstone];
-      return withActivity(
+    // Actually delete: remove the account entirely (no tombstone, no reserved
+    // email). Also removes the server account and any pending sign-up.
+    const { deleteServerAccount } = await import('../lib/otp');
+    await deleteServerAccount();
+    const email = user.email.toLowerCase();
+    mutate((current) =>
+      withActivity(
         {
           ...current,
-          users: current.users.map((entry) =>
-            entry.id === user.id ? { ...entry, deletedAt: tombstone.deletedAt } : entry,
-          ),
-          deletedAccounts,
+          users: current.users.filter((entry) => entry.id !== user.id && entry.email.toLowerCase() !== email),
+          deletedAccounts: [], // nothing is reserved; the address can be reused
         },
         user.name,
-        'closed their account',
-      );
-    });
+        'closed and deleted their account',
+      ),
+    );
     setUserId(null);
     writeSession(null);
     return { ok: true, user };
