@@ -272,7 +272,7 @@ export function SignUp() {
               Back
             </button>
             <button type="submit" className="ax-btn" disabled={sending}>
-              {sending ? 'Creating account…' : 'Create account'}
+              {sending ? 'Sending code…' : 'Send verification code'}
             </button>
           </div>
         </form>
