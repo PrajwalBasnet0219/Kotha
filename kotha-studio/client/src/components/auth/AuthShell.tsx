@@ -10,6 +10,11 @@ type AuthShellProps = {
   foot?: React.ReactNode;
 };
 
+/** Auth shell: a clean, full-height two-column sheet.
+ *
+ *  Left is a quiet drafting aside; right is a plain, well-spaced form column
+ *  (no blueprint hatch on the right). `.auth` is `100dvh`, never scrolls the
+ *  page, and lets the panel scroll internally only on short screens. */
 export function AuthShell({ eyebrow, title, lede, children, foot }: AuthShellProps) {
   return (
     <div className="auth">
@@ -20,6 +25,7 @@ export function AuthShell({ eyebrow, title, lede, children, foot }: AuthShellPro
           <span className="auth__swirl-band auth__swirl-band--c" />
           <span className="auth__swirl-band auth__swirl-band--d" />
         </div>
+
         <div className="auth__art-top">
           <Link to="/" className="brand auth__brand">
             <svg className="brand__mark" viewBox="0 0 24 24">
@@ -27,15 +33,13 @@ export function AuthShell({ eyebrow, title, lede, children, foot }: AuthShellPro
             </svg>
             <span className="brand__word">Kotha Studio</span>
           </Link>
-          <span className="mono">Sheet A-00 · KTM</span>
+          <span className="mono auth__kicker">Sheet A-00</span>
         </div>
 
         <div className="auth__art-body">
           <p className="mono auth__art-kicker">Draw first. Build second.</p>
           <h2 className="auth__art-title">Every room begins as a line.</h2>
-          <p className="auth__art-lede">
-            Set the scale, draw the walls, then stand the same room up in 3D.
-          </p>
+          <p className="auth__art-lede">Set the scale, draw the walls, then stand the same room up in 3D.</p>
 
           <svg className="auth__plan" viewBox="0 0 320 200" fill="none" aria-hidden="true">
             <rect x="24" y="24" width="272" height="152" stroke="currentColor" strokeWidth="0.8" opacity="0.35" />
@@ -44,7 +48,7 @@ export function AuthShell({ eyebrow, title, lede, children, foot }: AuthShellPro
             <path d="M160 48 V 152" stroke="currentColor" strokeWidth="0.6" strokeDasharray="3 5" opacity="0.45" />
             <rect x="118" y="88" width="84" height="24" fill="none" stroke="currentColor" strokeWidth="0.8" />
             <path d="M160 88 V 112 M118 100 H 202" stroke="currentColor" strokeWidth="0.5" opacity="0.5" />
-            <path d="M24 14 h -10 M 24 14 v -10 M 296 14 h 10 M 296 14 v -10 M 24 186 h -10 M 24 186 v 10 M 296 186 h 10 M 296 186 v 10" stroke="currentColor" strokeWidth="0.8" />
+            <path d="M24 14 h -10 M24 14 v -10 M296 14 h 10 M296 14 v -10 M24 186 h -10 M24 186 v 10 M296 186 h 10 M296 186 v 10" stroke="currentColor" strokeWidth="0.8" />
             <text x="160" y="196" textAnchor="middle" fontFamily="monospace" fontSize="7" fill="currentColor" opacity="0.55">
               4.20 × 3.60 m · 15.12 m²
             </text>
@@ -53,22 +57,25 @@ export function AuthShell({ eyebrow, title, lede, children, foot }: AuthShellPro
 
         <div className="auth__art-foot">
           <span className="mono">Kathmandu</span>
+          <span className="mono">Blueprint · 3D preview</span>
         </div>
       </aside>
 
       <main className="auth__panel">
         <div className="auth__top">
-          <Link to="/" className="auth__back mono">
-            ← Back to the sheet
-          </Link>
+          <Link to="/" className="auth__back mono">← Back</Link>
           <ThemeToggle />
         </div>
 
         <div className="auth__card">
-          <p className="mono auth__eyebrow">{eyebrow}</p>
-          <h1 className="auth__title">{title}</h1>
-          {lede ? <p className="auth__lede">{lede}</p> : null}
+          <header className="auth__head">
+            <p className="mono auth__eyebrow">{eyebrow}</p>
+            <h1 className="auth__title">{title}</h1>
+            {lede ? <p className="auth__lede">{lede}</p> : null}
+          </header>
+
           {children}
+
           {foot ? <div className="auth__foot">{foot}</div> : null}
         </div>
       </main>

@@ -15,7 +15,8 @@
   position: absolute;
   inset: auto 0 0;
   height: 28%;
-  z-index: 4;
+  /* Bottom paper fade only; it must never paint over the wordmark. */
+  z-index: 1;
   pointer-events: none;
   background: linear-gradient(to top, var(--paper) 4%, rgba(241, 240, 236, 0));
 }
@@ -93,7 +94,7 @@
 }
 
 .hero__path--front {
-  z-index: 3;
+  z-index: 2;
   clip-path: inset(0 0 50% 0);
 }
 
@@ -115,7 +116,9 @@
 /* wordmark */
 .hero__center {
   position: relative;
-  z-index: 2;
+  /* Keep the wordmark readable above the upper arc, front icons and bottom
+     fade — no unknown overlay should sit on a letter, especially the K. */
+  z-index: 4;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -150,6 +153,8 @@
 }
 
 .float-char {
+  position: relative;
+  z-index: 1;
   display: inline-block;
   will-change: transform;
 }
