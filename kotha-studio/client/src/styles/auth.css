@@ -1111,14 +1111,13 @@ body:has(.auth) {
 }
 
 /* ---------------------------------------------------------------- fit: manage height, not hide scroll */
-/* The page is exactly one viewport and never scrolls; the form is sized to
-   FIT instead of relying on overflow:hidden. The panel still allows internal
-   scrolling only as a safety net on genuinely short screens. */
-html:has(.auth), body:has(.auth) { height: 100dvh; overflow: hidden; }
-.route-view:has(.auth) { height: 100dvh; min-height: 0; overflow: hidden; }
+/* Fit by sizing, not just hiding scroll. `.auth` stays exactly one viewport;
+   the form is compacted to fit. `.auth__panel` keeps its own scrolling as a
+   safety net; page-level no-scroll is applied separately. */
 .auth { height: 100dvh; min-height: 0; overflow: hidden; }
+.route-view:has(.auth) { height: 100dvh; min-height: 0; overflow: hidden; }
 
-.auth__panel { overflow-y: auto; overflow-x: hidden; } /* safety net; content fits by sizing */
+.auth__panel { overflow-y: auto; overflow-x: hidden; }
 
 .auth__sheet { max-width: min(560px, 100%); }
 .auth .auth__card { padding: clamp(18px, 2.6vw, 30px) clamp(18px, 2.6vw, 32px); }
