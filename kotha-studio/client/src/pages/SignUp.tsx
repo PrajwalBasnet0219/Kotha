@@ -41,6 +41,20 @@ export function SignUp() {
     return () => window.clearInterval(timer);
   }, [cooldown]);
 
+  // Escape closes the code sheet without losing the details already typed.
+  useEffect(() => {
+    if (step !== 'code') return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || verifying) return;
+      setStep('details');
+      setCode('');
+      setCodeError('');
+      setNotice('');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [step, verifying]);
+
   const validateDetails = (): string | null => {
     if (!name.trim()) return 'Please add your name so the studio knows who is drawing.';
     if (!EMAIL.test(email.trim())) return 'Add a valid email address so we can send the code.';
@@ -113,7 +127,6 @@ export function SignUp() {
     <AuthShell
       eyebrow="New account"
       title="Open a plan."
-      lede="A client draws and previews; a designer reviews and approves. Admin accounts are provisioned by Gritfeat."
       foot={
         <p className="auth__switch">
           Already have a key? <Link to="/signin">Sign in</Link>
@@ -221,8 +234,7 @@ export function SignUp() {
               onChange={(event) => setTerms(event.target.checked)}
             />
             <span>
-              I agree to the studio terms: the platform is a design and visualisation tool, and
-              material estimates are reference values, not a quote.
+              I agree to the studio terms: plans and estimates are a design reference.
             </span>
           </label>
 
@@ -231,15 +243,17 @@ export function SignUp() {
           <button type="submit" className="btn btn--solid form__submit" disabled={sending}>
             {sending ? 'Sending the code…' : 'Send verification code'}
           </button>
-
-          <p className="auth__note mono">
-            The account is created only after the code is verified.
-          </p>
         </form>
       ) : null}
       {step === 'code' ? (
-        <div className="bp-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !verifying) backToDetails(); }}>
-        <form className="form bp-modal" role="dialog" aria-modal="true" aria-label="Email verification code" onSubmit={verifyAndCreate}>
+        <div
+          className="code-sheet-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !verifying) backToDetails();
+          }}
+        >
+        <form className="form code-sheet" role="dialog" aria-modal="true" aria-label="Email verification code" onSubmit={verifyAndCreate}>
           <div className="signup-review">
             <div>
               <p className="mono signup-review__label">Creating account for</p>

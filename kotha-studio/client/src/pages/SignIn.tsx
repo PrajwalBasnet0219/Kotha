@@ -136,12 +136,7 @@ export function SignIn() {
   return (
     <AuthShell
       eyebrow={resetStage === 'idle' ? 'Member access' : 'Account recovery'}
-      title={resetStage === 'idle' ? 'Sign in to the drawing board.' : 'Reset the key.'}
-      lede={
-        resetStage === 'idle'
-          ? 'Your plans, floors and rooms are saved to your account. New here? Create an account in under a minute.'
-          : 'We send a 4-digit code to the email on your account. Enter it with a new password.'
-      }
+      title={resetStage === 'idle' ? 'Sign in.' : 'Reset the key.'}
       foot={
         <p className="auth__switch">
           {resetStage === 'idle' ? (
@@ -214,8 +209,6 @@ export function SignIn() {
           <button type="submit" className="btn btn--solid form__submit" disabled={submitting}>
             {submitting ? 'Checking…' : 'Sign in'}
           </button>
-
-          <p className="auth__note mono">Accounts are stored on this device.</p>
         </form>
       ) : resetStage === 'done' ? (
         <div className="form">
@@ -240,9 +233,6 @@ export function SignIn() {
                     setResetError('');
                   }}
                 />
-                <span className="field__hint mono">
-                  We send a 4-digit code before any password is changed.
-                </span>
               </label>
 
               {resetError ? <p className="form__error" role="alert">{resetError}</p> : null}

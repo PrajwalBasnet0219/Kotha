@@ -4,7 +4,8 @@ import { ThemeToggle } from '../ui/ThemeToggle';
 type AuthShellProps = {
   eyebrow: string;
   title: string;
-  lede: string;
+  /** Optional: keep it empty when the form is self-explanatory. */
+  lede?: string;
   children: React.ReactNode;
   foot?: React.ReactNode;
 };
@@ -66,7 +67,7 @@ export function AuthShell({ eyebrow, title, lede, children, foot }: AuthShellPro
         <div className="auth__card">
           <p className="mono auth__eyebrow">{eyebrow}</p>
           <h1 className="auth__title">{title}</h1>
-          <p className="auth__lede">{lede}</p>
+          {lede ? <p className="auth__lede">{lede}</p> : null}
           {children}
           {foot ? <div className="auth__foot">{foot}</div> : null}
         </div>

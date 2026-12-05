@@ -38,18 +38,19 @@ export function CodeInput({ value, onChange, disabled = false, error, label = 'V
     focusAt(clean.length >= LENGTH ? LENGTH - 1 : clean.length);
   };
 
+  /**
+   * One cell = one digit. Keep the rest of the code intact when a filled cell
+   * is edited, then advance to the next empty box.
+   */
   const onDigit = (index: number, raw: string) => {
-    const digits = raw.replace(/\D/g, '');
-    if (!digits) {
-      onChange(value.slice(0, index));
+    const digit = raw.replace(/\D/g, '').slice(-1);
+    if (!digit) {
+      onChange(value.slice(0, index) + value.slice(index + 1));
       return;
     }
-    if (index >= value.length) {
-      commit(value + digits);
-      return;
-    }
-    // Replacing a filled cell: keep the earlier digits, swap this one.
-    commit(value.slice(0, index) + digits);
+    const next = (value.slice(0, index) + digit + value.slice(index + 1)).slice(0, LENGTH);
+    onChange(next);
+    focusAt(Math.min(next.length, LENGTH - 1));
   };
 
   const onKeyDown = (index: number, event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -60,8 +61,14 @@ export function CodeInput({ value, onChange, disabled = false, error, label = 'V
         focusAt(index);
       } else if (value.length) {
         onChange(value.slice(0, -1));
-        focusAt(value.length - 2);
+        focusAt(Math.max(0, value.length - 2));
       }
+      return;
+    }
+    if (event.key === 'Delete' && index < value.length) {
+      event.preventDefault();
+      onChange(value.slice(0, index) + value.slice(index + 1));
+      focusAt(index);
       return;
     }
     if (event.key === 'ArrowLeft') {
@@ -115,14 +122,12 @@ export function CodeInput({ value, onChange, disabled = false, error, label = 'V
                 }}
                 type="text"
                 inputMode="numeric"
+                pattern="[0-9]*"
                 autoComplete={index === 0 ? 'one-time-code' : 'off'}
                 maxLength={1}
                 value={digit}
                 disabled={disabled}
                 aria-label={`Digit ${index + 1}`}
-                onFocus={() => {
-                  if (index > value.length) focusAt(value.length);
-                }}
                 onChange={(event) => onDigit(index, event.target.value)}
                 onKeyDown={(event) => onKeyDown(index, event)}
                 onPaste={onPaste}
