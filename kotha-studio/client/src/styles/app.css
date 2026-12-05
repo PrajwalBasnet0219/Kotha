@@ -3095,3 +3095,30 @@
   .auth .field textarea { padding: 10px 12px; }
   .auth__title { font-size: 24px; }
 }
+
+/* ---------------------------------------------------------------- auth fit (100dvh, no page scroll) */
+html:has(.auth),
+body:has(.auth) { height: 100dvh; overflow: hidden; }
+.route-view:has(.auth) { height: 100dvh; min-height: 0; overflow: hidden; }
+.auth { height: 100dvh; overflow: hidden; }
+
+.auth .auth__panel {
+  min-height: 0;
+  padding-top: clamp(56px, 6vh, 76px);
+  padding-bottom: clamp(16px, 3vh, 32px);
+  overflow-y: auto;            /* internal scroll only, never the page */
+}
+.auth .auth__card { min-height: 0; }
+.auth__top { top: clamp(10px, 1.6vh, 18px); }
+
+@media (max-height: 720px) {
+  .auth .auth__panel { padding-top: 48px; padding-bottom: 14px; }
+  .auth .auth__card { padding: 16px 18px; }
+  .auth .auth__title { font-size: 24px; margin-bottom: 4px; }
+  .auth .form { gap: 9px; }
+  .auth .field input,
+  .auth .field select,
+  .auth .field textarea { padding: 9px 11px; font-size: 14px; }
+  .auth .form__submit.btn.btn--solid { padding: 11px 16px; }
+  .auth .role-choice__desc { display: none; }
+}
