@@ -1142,3 +1142,47 @@ body:has(.auth) { height: 100dvh; }  /* no page scroll because content fits; NOT
 @media (max-width: 520px) {
   .auth .role-choice { grid-template-columns: 1fr; }
 }
+
+/* ---------------------------------------------------------------- remade OTP verification field */
+.otp {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 4px 0 6px;
+  padding: 14px;
+  border: 1px solid var(--hair);
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+}
+.otp__label {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-55);
+}
+.otp__meta { color: var(--ink-38); font-size: 9.5px; letter-spacing: 0.12em; }
+.otp__row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.otp__cell { position: relative; }
+.otp__cell input {
+  width: 100%; aspect-ratio: 4 / 5; min-height: 58px;
+  padding: 0; text-align: center;
+  font-family: var(--font-mono); font-size: clamp(24px, 3vw, 34px); font-weight: 500;
+  color: var(--ink); background: var(--paper);
+  border: 1px solid var(--hair); border-radius: 8px;
+  outline: none; caret-color: var(--ink);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+.otp__cell input::placeholder { color: var(--ink-38); }
+.otp__cell.is-filled input { border-color: var(--ink-38); background: color-mix(in srgb, var(--ink) 4%, var(--paper)); }
+.otp__cell.is-next input { border-color: var(--ink); }
+.otp__cell input:focus { border-color: var(--ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 14%, transparent); }
+.otp__cell input:disabled { opacity: 0.6; }
+.otp__hint { font-size: 10.5px; line-height: 1.4; color: var(--ink-38); letter-spacing: 0.02em; }
+.otp__hint.is-error { color: #b3261e; }
+.otp.is-error { border-color: color-mix(in srgb, #b3261e 55%, transparent); }
+.otp.is-error .otp__cell input { border-color: color-mix(in srgb, #b3261e 55%, transparent); }
+.otp.is-full .otp__cell input { border-color: var(--ink-38); }
+
+/* code sheet popup fits the same sheet theme */
+.code-sheet { border: 1px solid var(--hair); border-radius: 12px; }
+.code-sheet .otp { border: 0; padding: 4px 0; background: transparent; }
+
+@media (max-width: 520px) { .otp__row { gap: 8px; } .otp__cell input { min-height: 52px; } }
+@media (prefers-reduced-motion: reduce) { .otp__cell input { transition: none; } }

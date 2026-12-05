@@ -1654,3 +1654,31 @@
   text-transform: uppercase;
   color: var(--ink-38);
 }
+
+/* ---------------------------------------------------------------- close-account dialog (remade, on-theme) */
+.close-dialog { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: clamp(16px,4vw,48px); }
+.close-dialog__scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--ink) 55%, transparent); backdrop-filter: blur(4px); opacity: 0; transition: opacity .25s ease; }
+.close-dialog.is-open .close-dialog__scrim { opacity: 1; }
+.close-dialog__card {
+  position: relative; z-index: 1; width: min(480px,100%);
+  padding: clamp(22px,3vw,34px);
+  border: 1px solid var(--hair); border-radius: 14px; background: var(--paper); color: var(--ink);
+  box-shadow: 0 30px 90px -40px rgba(0,0,0,.55);
+  transform: translateY(16px) scale(.98); opacity: 0;
+  transition: transform .35s cubic-bezier(.16,1,.3,1), opacity .3s ease;
+}
+.close-dialog.is-open .close-dialog__card { transform: none; opacity: 1; }
+.close-dialog__kicker { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: #b3261e; margin-bottom: 8px; }
+.close-dialog__list { margin: 14px 0 18px; padding: 12px 14px; border: 1px solid var(--hair); border-radius: 10px; list-style: none; display: grid; gap: 7px; font-size: 12.5px; color: var(--ink-55); }
+.close-dialog__list li { padding-left: 14px; position: relative; }
+.close-dialog__list li::before { content: ''; position: absolute; left: 0; top: .5em; width: 6px; height: 6px; border: 1px solid var(--ink); transform: rotate(45deg); }
+.close-dialog__actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+.close-dialog__no { flex: 1 1 auto; }
+.close-dialog__yes { position: relative; overflow: hidden; flex: 1 1 200px; isolation: isolate; user-select: none; touch-action: none; }
+.close-dialog__fill { position: absolute; inset: 0; z-index: -1; transform-origin: left center; transform: scaleX(0); background: color-mix(in srgb, #fff 28%, transparent); }
+.close-dialog__yes.is-holding .close-dialog__fill { background: color-mix(in srgb, #fff 34%, transparent); }
+.close-dialog__yes-text { position: relative; z-index: 1; }
+.close-dialog__hint { margin-top: 12px; font-size: 10.5px; letter-spacing: .04em; color: var(--ink-38); }
+@keyframes close-pulse { 0%,100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 4px color-mix(in srgb, #b3261e 22%, transparent); } }
+.close-dialog__yes.is-holding { animation: close-pulse 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .close-dialog__scrim, .close-dialog__card { transition: none; } .close-dialog__yes.is-holding { animation: none; } }

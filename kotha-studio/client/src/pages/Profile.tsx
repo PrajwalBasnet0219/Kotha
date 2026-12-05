@@ -7,6 +7,7 @@ import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { Availability, Monogram } from '../components/profile/ProfileCard';
 import { ProfileBoard } from '../components/profile/ProfileBoard';
 import { ImagePickerDialog } from '../components/profile/ImagePickerDialog';
+import { CloseAccountDialog } from '../components/profile/CloseAccountDialog';
 import { AccountMenu } from '../components/layout/AccountMenu';
 import '../styles/profile.css';
 
@@ -39,6 +40,8 @@ export function Profile() {
   const [status, setStatus] = useState<{ message: string; tone: 'ok' | 'error' } | null>(null);
   const [picker, setPicker] = useState<'avatar' | 'banner' | null>(null);
   const [deleteText, setDeleteText] = useState('');
+  const [confirmClose, setConfirmClose] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const specialtyList = useMemo(
     () =>
@@ -461,8 +464,8 @@ export function Profile() {
             <section className="security-card security-card--danger">
               <p className="mono profile-section__title">Close account</p>
               <p className="profile-card-page__lede">
-                Closing your account hides it from the studio and reserves this email so it cannot be used to create a new account.
-                This does not hard-delete local records.
+                Closing your account <strong>permanently deletes</strong> it. Your profile, settings and studio access
+                are removed. This cannot be undone.
               </p>
               {user.role === 'admin' ? (
                 <p className="mono profile-hint">Admin accounts cannot be closed from this screen.</p>
@@ -477,15 +480,11 @@ export function Profile() {
                       autoComplete="off"
                     />
                   </label>
-                  <button
+                    <button
                     type="button"
                     className="btn btn--danger"
                     disabled={deleteText.trim().toLowerCase() !== user.email.toLowerCase()}
-                    onClick={async () => {
-                      if (!window.confirm('Close this account? This permanently deletes it; the email can be reused.')) return;
-                      const result = await deleteAccount();
-                      if (!result.ok) setStatus({ message: result.error, tone: 'error' });
-                    }}
+                    onClick={() => setConfirmClose(true)}
                   >
                     Close account
                   </button>
@@ -495,6 +494,19 @@ export function Profile() {
           </div>
         ) : null}
       </div>
+      <CloseAccountDialog
+        open={confirmClose}
+        email={user.email}
+        busy={deleting}
+        onCancel={() => { if (!deleting) setConfirmClose(false); }}
+        onConfirm={async () => {
+          setDeleting(true);
+          const result = await deleteAccount();
+          setDeleting(false);
+          setConfirmClose(false);
+          if (!result.ok) setStatus({ message: result.error, tone: 'error' });
+        }}
+      />
       <ImagePickerDialog
         open={picker !== null}
         kind={picker ?? 'avatar'}

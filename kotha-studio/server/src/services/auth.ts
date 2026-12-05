@@ -264,26 +264,28 @@ export async function requestSignup(
   const email = normalizeEmail(input.email);
   const role: 'client' | 'designer' = input.role === 'designer' ? 'designer' : 'client';
 
-  const existing = await User.findOne({ email }).select('_id').lean();
-  if (existing) throw conflict('EMAIL_TAKEN', 'An account already exists for that email.');
-
-  // Verification disabled: create the account straight away, no 4-digit code.
+  // Re-using the same email is allowed: re-sign-up resets the account.
+  // Verification disabled: create/reset straight away, no 4-digit code.
   if (!env.EMAIL_VERIFICATION_REQUIRED) {
     let user: UserDocument;
     try {
-      user = await User.create({
-        name: input.name.trim(),
-        email,
-        passwordHash: await hashPassword(input.password),
-        role,
-        source: 'password',
-        isVerified: true,
-        isActive: true,
-        roleAudit:
-          role === 'designer'
-            ? [{ role: 'designer', note: 'designer account created without email verification', at: new Date() }]
-            : [],
-      });
+      user = (await User.findOneAndUpdate(
+        { email },
+        {
+          name: input.name.trim(),
+          email,
+          passwordHash: await hashPassword(input.password),
+          role,
+          source: 'password',
+          isVerified: true,
+          isActive: true,
+          roleAudit:
+            role === 'designer'
+              ? [{ role: 'designer', note: 'designer account re-created without email verification', at: new Date() }]
+              : [],
+        },
+        { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true },
+      )) as UserDocument;
     } catch (err) {
       if ((err as { code?: number }).code === 11000) {
         throw conflict('EMAIL_TAKEN', 'An account already exists for that email.');
@@ -357,15 +359,10 @@ export async function verifySignup(input: SignupVerifyInput): Promise<SessionPay
     throw unauthorized('CODE_INVALID', 'That code did not match. Check the email and try again.');
   }
 
-  const existing = await User.findOne({ email }).select('_id').lean();
-  if (existing) {
-    await pending.deleteOne();
-    throw conflict('EMAIL_TAKEN', 'An account already exists for that email.');
-  }
-
-  let user: UserDocument;
-  try {
-    user = await User.create({
+  // Re-using the same email is allowed: a verified re-sign-up resets the account.
+  const user = (await User.findOneAndUpdate(
+    { email },
+    {
       name: pending.name,
       email,
       passwordHash: pending.passwordHash,
@@ -375,15 +372,11 @@ export async function verifySignup(input: SignupVerifyInput): Promise<SessionPay
       isActive: true,
       roleAudit:
         pending.role === 'designer'
-          ? [{ role: 'designer', note: 'designer account created after Gmail verification', at: new Date() }]
+          ? [{ role: 'designer', note: 'designer account re-created after Gmail verification', at: new Date() }]
           : [],
-    });
-  } catch (err) {
-    if ((err as { code?: number }).code === 11000) {
-      throw conflict('EMAIL_TAKEN', 'An account already exists for that email.');
-    }
-    throw err;
-  }
+    },
+    { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true },
+  )) as UserDocument;
 
   await pending.deleteOne();
   logger.info({ userId: String(user._id), role: user.role }, 'signup verified and account created');

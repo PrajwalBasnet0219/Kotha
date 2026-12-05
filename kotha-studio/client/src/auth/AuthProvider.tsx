@@ -181,9 +181,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         recordFailure(address);
         return { ok: false, error: 'Those details did not match an account.' };
       }
-      if (found.deletedAt) {
-        return { ok: false, error: 'This account has been closed. Contact the studio to restore access.' };
-      }
       if (found.source === 'google') {
         return { ok: false, error: 'This account uses Google sign-in. Continue with Google instead.' };
       }
@@ -218,10 +215,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const secret = await hashPassword(password);
       const existing = db.users.find((item) => item.email === address);
       if (existing) {
-        if (existing.deletedAt) {
-          return { ok: false, error: 'This account has been closed. Contact the studio to restore access.' };
-        }
-        const merged: UserRecord = { ...existing, ...entry, source: 'password', secret };
+        // Re-creating a previously-closed address revives it; no tombstone.
+        const merged = { ...existing, ...entry, source: 'password', secret, deletedAt: undefined } as UserRecord;
         mutate((current) => ({
           ...current,
           users: current.users.map((item) => (item.id === existing.id ? merged : item)),
@@ -296,7 +291,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       const existing = db.users.find((entry) => entry.email === address);
       if (existing) {
-        if (existing.deletedAt) return { ok: false, error: 'This account has been closed. Contact the studio to restore access.' };
         return enter(existing, true);
       }
       if ((db.deletedAccounts ?? []).some((entry) => entry.email === address)) {

@@ -70,15 +70,11 @@ export function LoadingScreen({
     const width = rail.clientWidth - carriage.offsetWidth;
     const timeline = gsap.timeline({
       defaults: { ease: 'power1.inOut' },
-      repeat: mode === 'loop' ? -1 : 0,
-      repeatDelay: 0.25,
-      onRepeat: () => {
-        counter.value = 0;
-        write();
-        if (statusRef.current) statusRef.current.textContent = STATUS[0];
-      },
+      // Never restart 0→100. `loop` no longer repeats; the sweep finishes at
+      // 100 and the caller unmounts it. A real async wait uses `mode="once"`.
+      repeat: 0,
       onComplete: () => {
-        if (mode === 'once') doneRef.current?.();
+        if (mode === 'once' || mode === 'loop') doneRef.current?.();
       },
     });
 
