@@ -701,9 +701,20 @@
 
 .auth .form__submit.btn.btn--solid::after {
   content: '→';
+  position: static;
+  inset: auto;
+  opacity: 1;
+  transform: none;
+  z-index: auto;
+  border: 0;
   font-family: var(--font-mono);
   font-size: 13px;
   letter-spacing: 0;
+  transition: transform 0.3s var(--ease);
+}
+
+.auth .form__submit.btn.btn--solid:hover:not(:disabled)::after {
+  transform: translateX(3px);
 }
 
 .auth .form__submit.btn.btn--solid:disabled {

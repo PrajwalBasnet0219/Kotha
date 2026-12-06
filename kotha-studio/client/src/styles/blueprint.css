@@ -160,12 +160,25 @@
   font-size: 11px;
   letter-spacing: 0.04em;
   cursor: pointer;
-  transition: background 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease);
+  transition:
+    background 0.2s var(--ease),
+    border-color 0.2s var(--ease),
+    color 0.2s var(--ease),
+    transform 0.15s var(--ease);
 }
 
 .bp-btn:hover:not(:disabled) {
   border-color: var(--ink-38);
   background: var(--paper-2);
+}
+
+.bp-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.bp-btn:focus-visible {
+  outline: 1px dashed var(--ink);
+  outline-offset: 3px;
 }
 
 .bp-btn:disabled {
@@ -1655,6 +1668,17 @@
   background: var(--paper-2);
   color: var(--ink);
   transform: translateY(-1px);
+}
+
+.bp-tstool:active {
+  transform: translateY(0);
+}
+
+.bp-tstool:focus-visible,
+.bp-tsgroup__head:focus-visible,
+.bp-toolsets__tab:focus-visible {
+  outline: 1px dashed var(--ink);
+  outline-offset: 2px;
 }
 
 .bp-tstool.is-active {

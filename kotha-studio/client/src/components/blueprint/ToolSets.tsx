@@ -181,7 +181,24 @@ export function ToolSets({
   clientMode = false,
 }: ToolSetsProps) {
   const [tab, setTab] = useState<'drafting' | 'modeling'>('drafting');
-  const [closed, setClosed] = useState<Record<string, boolean>>({});
+  // One group stays open at a time; the last open group is remembered for the session.
+  const OPEN_KEY = 'kotha:toolset-open';
+  const [openGroup, setOpenGroup] = useState<string>(() => {
+    try {
+      return window.sessionStorage.getItem(OPEN_KEY) ?? '';
+    } catch {
+      return '';
+    }
+  });
+  const setOpen = (id: string) => {
+    const next = openGroup === id ? '' : id;
+    setOpenGroup(next);
+    try {
+      window.sessionStorage.setItem(OPEN_KEY, next);
+    } catch {
+      /* session only */
+    }
+  };
   const CLIENT_TOOLS: Tool[] = ['select', 'sketch', 'eraser', 'human', 'furniture', 'note', 'measure'];
   const groups = (tab === 'drafting' ? DRAFTING : MODELING)
     .map((group) =>
@@ -237,14 +254,14 @@ export function ToolSets({
       </header>
 
       <div className="bp-toolsets__body" data-lenis-prevent>
-        {groups.map((group) => {
-          const open = !closed[group.id];
+        {groups.map((group, index) => {
+          const open = openGroup ? openGroup === group.id : index === 0;
           return (
             <section key={group.id} className="bp-tsgroup">
               <button
                 type="button"
                 className="bp-tsgroup__head"
-                onClick={() => setClosed((current) => ({ ...current, [group.id]: open }))}
+                onClick={() => setOpen(group.id)}
                 aria-expanded={open}
               >
                 <span className="bp-tsgroup__chev" aria-hidden="true">

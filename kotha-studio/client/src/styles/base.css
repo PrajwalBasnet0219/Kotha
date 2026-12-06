@@ -169,12 +169,61 @@ button {
   letter-spacing: 0.16em;
   text-transform: uppercase;
   cursor: pointer;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   transition:
     background 0.4s var(--ease),
-    color 0.4s var(--ease);
+    color 0.4s var(--ease),
+    transform 0.2s var(--ease);
+}
+
+/* Fine drafting hatch that surfaces on hover, matching the sheet texture. */
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: repeating-linear-gradient(
+    115deg,
+    color-mix(in srgb, currentColor 18%, transparent) 0 1px,
+    transparent 1px 7px
+  );
+  opacity: 0;
+  transition: opacity 0.45s var(--ease);
+  pointer-events: none;
+}
+
+.btn:hover::before,
+.btn:focus-visible::before {
+  opacity: 1;
 }
 
 .btn:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn:focus-visible {
+  outline: 1px dashed currentColor;
+  outline-offset: 4px;
+}
+
+.btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.btn:disabled:hover {
+  background: transparent;
+  color: var(--ink);
+}
+
+.btn--solid:disabled:hover {
   background: var(--ink);
   color: var(--paper);
 }
@@ -221,8 +270,14 @@ button {
   transition: color 0.3s;
 }
 
-.link-btn:hover {
+.link-btn:hover,
+.link-btn:focus-visible {
   color: var(--ink);
+}
+
+.link-btn:focus-visible {
+  outline: 1px dashed currentColor;
+  outline-offset: 3px;
 }
 
 /* ---------------------------------------------------------------- nav */
