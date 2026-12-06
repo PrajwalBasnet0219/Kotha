@@ -262,9 +262,13 @@ export async function requestSignup(
   const email = normalizeEmail(input.email);
   const role: 'client' | 'designer' = input.role === 'designer' ? 'designer' : 'client';
 
-  // Re-using the same email is allowed: re-sign-up resets the account.
-  // Verification disabled: create/reset straight away, no 4-digit code.
+  // Verification disabled (dev/test only; production always requires the code).
+  // An existing account is never overwritten here: that would let anyone reset
+  // someone else's password and role just by signing up with their email.
   if (!env.EMAIL_VERIFICATION_REQUIRED) {
+    if (await User.exists({ email })) {
+      throw conflict('EMAIL_TAKEN', 'An account already exists for that email.');
+    }
     let user: UserDocument;
     try {
       user = (await User.findOneAndUpdate(
