@@ -67,7 +67,6 @@ function RouteLoader() {
     <LoadingScreen
       duration={0.62}
       label="Plotting the next sheet"
-      detail={`ink on paper · 1:50 · ${location.pathname.replace(/^\//, '') || 'cover'}`}
       onDone={() => setActive(false)}
     />
   );
@@ -109,7 +108,6 @@ export default function App() {
                   mode="loop"
                   duration={0.9}
                   label="Opening the sheet"
-                  detail="ink on paper · 1:50"
                 />
               }
             >

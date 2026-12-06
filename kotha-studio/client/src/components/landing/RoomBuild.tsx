@@ -122,7 +122,7 @@ export function RoomBuild() {
         <div className="feature__stage build">
           <div className="build__canvas">
             {near ? (
-              <Suspense fallback={<LoadingScreen variant="panel" mode="loop" duration={1.1} label="Setting the model" detail="walls · openings · light" />}>
+              <Suspense fallback={<LoadingScreen variant="panel" mode="loop" duration={1.1} label="Setting the model" />}>
                 <KothaRoom progress={progress} />
               </Suspense>
             ) : null}

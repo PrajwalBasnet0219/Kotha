@@ -1,6 +1,6 @@
 /* ---------------------------------------------------------------- plotter */
-/* A sheet is fed into the machine, the pen crosses it and draws the progress
-   rule, the hatch floods in behind the pen, then the finished sheet lifts.
+/* A pen crosses a sheet drawing the progress rule while a percentage counts
+   up. Kept deliberately spare: a short label, the rule and the count.
    Used as the route transition and as the 3D room's loading state. */
 
 .plotter {
@@ -10,13 +10,15 @@
   z-index: 180;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: clamp(18px, 3vh, 32px);
+  align-items: center;
+  justify-content: center;
+  gap: clamp(20px, 4vh, 44px);
   /* Sit inside the frame rather than on top of it. */
   padding: calc(var(--plotter-pad) + 16px) var(--plotter-pad);
   background: var(--paper);
   overflow: hidden;
   will-change: transform;
+  text-align: center;
 }
 
 .plotter__grid {
@@ -51,39 +53,27 @@
   display: none;
 }
 
-.plotter__meta {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  font-size: 11px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--ink-38);
-  animation: plotter-rise 600ms var(--ease) both;
-}
-
 .plotter__body {
   position: relative;
   z-index: 1;
   display: flex;
-  align-items: flex-end;
-  gap: clamp(24px, 5vw, 72px);
-  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(24px, 4vw, 56px);
+  width: min(100%, 720px);
 }
 
 .plotter__machine {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
-  padding-bottom: 10px;
+  width: 100%;
   animation: plotter-rise 700ms var(--ease) 60ms both;
 }
 
 .plotter__rail {
   position: relative;
+  width: 100%;
   height: 56px;
-  margin-bottom: 14px;
 }
 
 .plotter__track {
@@ -171,30 +161,10 @@
   background: var(--hair);
 }
 
-.plotter__read {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--hair);
-}
-
-.plotter__status,
-.plotter__sheet {
-  font-size: 11px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--ink-55);
-}
-
-.plotter__sheet {
-  color: var(--ink-38);
-}
-
 .plotter__count {
   display: flex;
   align-items: flex-start;
+  flex: 0 0 auto;
   gap: 6px;
   font-family: var(--font-display);
   font-size: clamp(72px, 12vw, 176px);
@@ -213,44 +183,19 @@
   color: var(--ink-38);
 }
 
-.plotter__block {
+.plotter__title {
   position: relative;
   z-index: 1;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
-  width: 100%;
-  max-width: none;
-  padding-top: 14px;
-  border-top: 1px solid var(--hair);
-  animation: plotter-rise 700ms var(--ease) 180ms both;
-}
-
-.plotter__block > * {
-  min-width: 0;
-}
-
-.plotter__title {
+  margin: 0;
+  max-width: 100%;
   font-family: var(--font-display);
   font-size: clamp(18px, 2.2vw, 27px);
-  line-height: 1;
+  line-height: 1.1;
   letter-spacing: 0.02em;
   text-transform: uppercase;
+  text-align: center;
   color: var(--ink);
-}
-
-.plotter__sub {
-  margin-top: 0;
-  padding-bottom: 3px;
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-38);
-  text-align: right;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  animation: plotter-rise 700ms var(--ease) 180ms both;
 }
 
 @keyframes plotter-rise {
@@ -283,14 +228,13 @@ html.plotter-lock {
 .plotter--panel .plotter__grid,
 .plotter--panel .plotter__frame,
 .plotter--panel .plotter__crop,
-.plotter--panel .plotter__meta,
-.plotter--panel .plotter__block,
-.plotter--panel .plotter__sheet {
+.plotter--panel .plotter__title {
   display: none;
 }
 
 .plotter--panel .plotter__body {
   align-items: center;
+  width: min(100%, 420px);
 }
 
 .plotter--panel .plotter__count {
@@ -310,27 +254,16 @@ html.plotter-lock {
   .plotter__body {
     flex-direction: column;
     align-items: stretch;
-    gap: 22px;
+    gap: 18px;
   }
 
   .plotter__count {
-    align-self: flex-end;
-    font-size: clamp(64px, 22vw, 120px);
+    justify-content: center;
+    font-size: clamp(56px, 18vw, 110px);
   }
 
   .plotter__title {
     font-size: 18px;
-  }
-
-  .plotter__block {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-  }
-
-  .plotter__sub {
-    text-align: left;
-    white-space: normal;
   }
 }
 
@@ -338,10 +271,9 @@ html.plotter-lock {
   .plotter,
   .plotter__frame,
   .plotter__crop,
-  .plotter__meta,
   .plotter__machine,
   .plotter__count,
-  .plotter__block {
+  .plotter__title {
     animation: none;
   }
 }

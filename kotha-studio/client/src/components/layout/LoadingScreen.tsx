@@ -4,8 +4,6 @@ import { gsap } from '../../lib/motion';
 type Props = {
   /** Shown under the rail. */
   label?: string;
-  /** Small line in the title block. */
-  detail?: string;
   /** `panel` fills its parent (used as a Suspense fallback). */
   variant?: 'full' | 'panel';
   /** Seconds the pen takes to cross the sheet. */
@@ -15,16 +13,14 @@ type Props = {
   onDone?: () => void;
 };
 
-const STATUS = ['Setting registration', 'Plotting the sheet', 'Inking the hatch', 'Checking the line'];
-
 /**
- * The plotter: a sheet is fed in, a pen crosses it and draws the progress rule,
- * the hatch floods in behind the pen, and the finished sheet lifts away. It is
- * used as the route transition and as the loading state for the 3D room.
+ * The plotter: a pen crosses a sheet drawing the progress rule while a
+ * percentage counts up. Kept deliberately spare — a short label, the rule
+ * and the count, nothing else. Used as the route transition and as the
+ * loading state for the 3D room.
  */
 export function LoadingScreen({
-  label = 'Plotting the next sheet',
-  detail = 'ink on paper · 1:50 · sheet A-00',
+  label = 'Loading',
   variant = 'full',
   duration = 0.85,
   mode = 'once',
@@ -35,7 +31,6 @@ export function LoadingScreen({
   const carriageRef = useRef<HTMLSpanElement>(null);
   const traceRef = useRef<HTMLSpanElement>(null);
   const pctRef = useRef<HTMLSpanElement>(null);
-  const statusRef = useRef<HTMLSpanElement>(null);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
 
@@ -53,13 +48,11 @@ export function LoadingScreen({
     const write = () => {
       if (pctRef.current) pctRef.current.textContent = String(Math.round(counter.value)).padStart(2, '0');
     };
-    if (statusRef.current) statusRef.current.textContent = STATUS[0];
 
     if (reduced) {
       if (pctRef.current) pctRef.current.textContent = '100';
       if (traceRef.current) traceRef.current.style.transform = 'scaleX(1)';
       if (carriageRef.current) carriageRef.current.style.opacity = '0';
-      if (statusRef.current) statusRef.current.textContent = 'Ready';
       const t = window.setTimeout(() => doneRef.current?.(), mode === 'loop' ? 800 : 380);
       return () => {
         window.clearTimeout(t);
@@ -85,15 +78,6 @@ export function LoadingScreen({
       .to(carriage, { x: width, duration, ease: 'none' }, 0)
       .to(trace, { scaleX: 1, duration, ease: 'none' }, 0)
       .to(counter, { value: 100, duration, ease: 'none', onUpdate: write }, 0)
-      .call(() => {
-        if (statusRef.current) statusRef.current.textContent = STATUS[1];
-      }, [], duration * 0.18)
-      .call(() => {
-        if (statusRef.current) statusRef.current.textContent = STATUS[2];
-      }, [], duration * 0.55)
-      .call(() => {
-        if (statusRef.current) statusRef.current.textContent = STATUS[3];
-      }, [], duration * 0.86);
 
     if (mode === 'once') {
       timeline.to(root, { yPercent: -100, duration: 0.42, ease: 'power4.inOut' }, duration + 0.1);
@@ -110,11 +94,6 @@ export function LoadingScreen({
       <div className="plotter__grid" aria-hidden="true" />
       <div className="plotter__frame" aria-hidden="true" />
 
-      <div className="plotter__meta mono">
-        <span>Kotha Studio</span>
-        <span>Plotter · A3</span>
-      </div>
-
       <div className="plotter__body">
         <div className="plotter__machine">
           <div className="plotter__rail" ref={railRef}>
@@ -129,13 +108,6 @@ export function LoadingScreen({
               ))}
             </span>
           </div>
-
-          <div className="plotter__read">
-            <span className="plotter__status mono" ref={statusRef}>
-              {STATUS[0]}
-            </span>
-            <span className="plotter__sheet mono">Sheet A-00</span>
-          </div>
         </div>
 
         <div className="plotter__count" aria-hidden="true">
@@ -144,10 +116,7 @@ export function LoadingScreen({
         </div>
       </div>
 
-      <div className="plotter__block">
-        <p className="plotter__title">{label}</p>
-        <p className="plotter__sub mono">{detail}</p>
-      </div>
+      <p className="plotter__title">{label}</p>
     </div>
   );
 }
