@@ -36,7 +36,7 @@ export function Availability({ available }: { available?: boolean }) {
 export function ProfileCard({ designer }: { designer: UserRecord }) {
   const navigate = useNavigate();
   const profile = designer.profile ?? {};
-  const avatar = profileImage(profile) ?? (designer.role === 'designer' ? '/my_pic3.png' : null);
+  const avatar = profileImage(profile);
 
   const [badge, setBadge] = useState({ front: '', back: '' });
 
@@ -115,7 +115,7 @@ export function ProfileCard({ designer }: { designer: UserRecord }) {
       <h2 className="designer-card__name">{designer.name}</h2>
       <p className="designer-card__headline">{profile.headline || 'Designer at Kotha Studio'}</p>
       <p className="mono designer-card__meta">
-        {[profile.studio, profile.location].filter(Boolean).join(' · ') || 'Kathmandu'}
+        {[profile.studio, profile.location].filter(Boolean).join(' · ')}
         {profile.years ? ` · ${profile.years} yr${profile.years === 1 ? '' : 's'}` : ''}
       </p>
       {profile.bio ? <p className="designer-card__bio">{profile.bio}</p> : null}

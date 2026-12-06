@@ -217,7 +217,7 @@ export function Profile() {
                 ) : null}
                 <label className="field">
                   <span className="mono">City</span>
-                  <input value={location} onChange={(event) => setLocation(event.target.value)} placeholder="Kathmandu" />
+                  <input value={location} onChange={(event) => setLocation(event.target.value)} placeholder="City or region" />
                 </label>
                 {user.role === 'designer' ? (
                   <label className="field">
@@ -326,7 +326,7 @@ export function Profile() {
                 <h2 className="designer-card__name">{preview.name}</h2>
                 <p className="designer-card__headline">{preview.headline || (user.role === 'designer' ? 'Designer at Kotha Studio' : 'Client at Kotha Studio')}</p>
                 <p className="mono designer-card__meta">
-                  {[preview.studio, preview.location].filter(Boolean).join(' · ') || 'Kathmandu'}
+                  {[preview.studio, preview.location].filter(Boolean).join(' · ')}
                   {preview.years ? ` · ${preview.years} yr${preview.years === 1 ? '' : 's'}` : ''}
                 </p>
                 {preview.bio ? <p className="designer-card__bio">{preview.bio}</p> : null}
@@ -375,7 +375,7 @@ export function Profile() {
                     {preview.headline || (user.role === 'designer' ? 'Designer at Kotha Studio' : 'Client at Kotha Studio')}
                   </p>
                   <p className="mono designer-card__meta">
-                    {[preview.studio, preview.location].filter(Boolean).join(' · ') || 'Kathmandu'}
+                    {[preview.studio, preview.location].filter(Boolean).join(' · ')}
                     {preview.years ? ` · ${preview.years} yr${preview.years === 1 ? '' : 's'}` : ''}
                   </p>
                   {preview.bio ? <p className="designer-card__bio">{preview.bio}</p> : null}

@@ -1,4 +1,5 @@
 import type { UserProfile, UserRecord } from './store';
+import { readAccessToken } from './tokenStore';
 
 const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined)?.trim() || '/api/v1').replace(/\/$/, '');
 
@@ -44,7 +45,10 @@ export async function syncProfile(payload: { name?: string; profile?: UserProfil
     await fetch(`${API_BASE}/auth/me/profile`, {
       method: 'PUT',
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(readAccessToken() ? { Authorization: `Bearer ${readAccessToken()}` } : {}),
+      },
       body: JSON.stringify(payload),
     });
   } catch {

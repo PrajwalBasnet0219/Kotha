@@ -132,7 +132,7 @@ export async function makeBadgeImage(
   ctx.font = back ? '34px Georgia, serif' : '32px Georgia, serif';
   ctx.fillText(headline || 'Designer at Kotha Studio', cx, back ? 560 : 596);
   ctx.font = back ? 'bold 28px monospace' : '26px monospace';
-  ctx.fillText(meta || location.toUpperCase() || 'KATHMANDU', cx, back ? 624 : 650);
+  ctx.fillText(meta || location.toUpperCase(), cx, back ? 624 : 650);
   ctx.font = '22px monospace';
   ctx.fillText('KOTHA STUDIO · DESIGNER', cx, 940);
   if (!back) ctx.fillText('VALIDATED BY THE STUDIO', cx, 982);

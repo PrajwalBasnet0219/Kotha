@@ -193,6 +193,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }));
         }
         mutate((current) => withActivity(current, found.name, 'signed in'));
+        // Best-effort server session for cross-account admin/server features.
+        const { serverSignIn } = await import('../lib/otp');
+        await serverSignIn(address, password);
         return enter(signedIn, remember);
       }
 
@@ -495,6 +498,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(() => {
     setUserId(null);
     writeSession(null);
+    void import('../lib/tokenStore').then(({ writeAccessToken }) => writeAccessToken(null));
   }, []);
 
   const value = useMemo<AuthValue>(

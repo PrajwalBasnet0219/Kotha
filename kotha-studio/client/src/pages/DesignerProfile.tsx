@@ -42,7 +42,7 @@ export function DesignerProfile() {
   const [profileOpen, setProfileOpen] = useState(searchParams.get('expand') === '1');
   const [picker, setPicker] = useState<'avatar' | 'banner' | null>(null);
 
-  const avatar = profileImage(profile) ?? '/my_pic3.png';
+  const avatar = profileImage(profile);
   const [badge, setBadge] = useState({ front: '', back: '' });
   useEffect(() => {
     let alive = true;
@@ -178,7 +178,7 @@ export function DesignerProfile() {
                     {profile.headline || 'Drawing plans, one room at a time.'}
                   </p>
                   <p className="mono profile-hero__meta">
-                    {[profile.studio, profile.location].filter(Boolean).join(' · ') || 'Kathmandu'}
+                    {[profile.studio, profile.location].filter(Boolean).join(' · ')}
                   </p>
                   <div className="profile-hero__badges">
                     <Availability available={profile.available} />

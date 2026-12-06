@@ -1,4 +1,5 @@
 import type { Role, UserRecord } from './store';
+import { writeAccessToken } from './tokenStore';
 
 /**
  * Sign-up / reset verification codes.
@@ -111,7 +112,9 @@ export async function serverSignIn(
   const data = (response.body as SessionBody | null)?.data;
   const user = data?.user ? toUserRecord(data.user) : null;
   if (!user) return { ok: false, error: 'The studio could not read that account.' };
-  return { ok: true, user, accessToken: data?.accessToken ?? '' };
+  const accessToken = data?.accessToken ?? '';
+  writeAccessToken(accessToken || null);
+  return { ok: true, user, accessToken };
 }
 
 /** Step 1: ask the API to email a 4-digit code. No account exists yet. */export async function requestSignupCode(input: {
@@ -132,12 +135,14 @@ export async function serverSignIn(
   const data = (response.body as {
     data?: { expiresInSeconds?: number; verificationRequired?: boolean; user?: ServerUser; accessToken?: string };
   } | null)?.data;
+  const accessToken = data?.accessToken ?? '';
+  if (accessToken) writeAccessToken(accessToken);
   return {
     ok: true,
     expiresInSeconds: data?.expiresInSeconds ?? 0,
     verificationRequired: data?.verificationRequired !== false,
     user: data?.user ? toUserRecord(data.user) ?? undefined : undefined,
-    accessToken: data?.accessToken ?? '',
+    accessToken,
   };
 }
 
@@ -153,7 +158,9 @@ export async function verifySignupCode(
   const data = (response.body as SessionBody | null)?.data;
   const user = data?.user ? toUserRecord(data.user) : null;
   if (!user) return { ok: false, error: 'The studio could not finish creating the account.' };
-  return { ok: true, user, accessToken: data?.accessToken ?? '' };
+  const accessToken = data?.accessToken ?? '';
+  writeAccessToken(accessToken || null);
+  return { ok: true, user, accessToken };
 }
 
 /** Permanently delete the server account too. Best-effort; local delete still happens. */

@@ -66,10 +66,10 @@ export function ProfileBoard({ user, own = false, onEdit, onSecurity }: Props) {
           {isDesigner ? (
             <>
               <p className="board-identity__headline">
-                {profile.headline || 'Interior designer · Kathmandu'}
+                {profile.headline || 'Interior designer'}
               </p>
               <p className="mono board-identity__rating">
-                ★ {(4.5 + Math.min(0.5, likes * 0.1)).toFixed(1)} · {likes || '—'} likes
+                {likes} like{likes === 1 ? '' : 's'}
               </p>
               <Availability available={profile.available} />
             </>
@@ -78,7 +78,7 @@ export function ProfileBoard({ user, own = false, onEdit, onSecurity }: Props) {
           )}
           <p className="mono board-identity__meta">{user.email}</p>
           <p className="mono board-identity__meta">
-            {[profile.studio, profile.location].filter(Boolean).join(' · ') || 'Kathmandu'}
+            {[profile.studio, profile.location].filter(Boolean).join(' · ')}
             {profile.phone ? ` · ${profile.phone}` : ''}
           </p>
           <p className="mono board-identity__since">Member since {formatDate(user.createdAt)}</p>

@@ -1,4 +1,5 @@
 import type { Role, UserProfile, UserRecord } from './store';
+import { readAccessToken } from './tokenStore';
 
 const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined)?.trim() || '/api/v1').replace(/\/$/, '');
 
@@ -35,7 +36,11 @@ function toRecord(entry: ServerAdminUser): UserRecord {
 /** Admin-only list of every server account. */
 export async function fetchAdminUsers(): Promise<UserRecord[]> {
   try {
-    const response = await fetch(`${API_BASE}/admin/users`, { credentials: 'include' });
+    const token = readAccessToken();
+    const response = await fetch(`${API_BASE}/admin/users`, {
+      credentials: 'include',
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
     if (!response.ok) return [];
     const body = (await response.json()) as { data?: ServerAdminUser[] };
     return (body.data ?? []).filter((entry) => entry.isActive !== false).map(toRecord);
