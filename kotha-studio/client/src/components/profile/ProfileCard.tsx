@@ -103,9 +103,6 @@ export function ProfileCard({ designer }: { designer: UserRecord }) {
         ) : (
           <div className="lanyard-placeholder" aria-hidden="true" />
         )}
-        <button type="button" className="mono designer-card__lanyard-hint" onClick={openProfile}>
-          Click the card · open full profile
-        </button>
       </div>
 
       <div className="designer-card__top">

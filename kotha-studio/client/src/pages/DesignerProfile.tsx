@@ -152,13 +152,6 @@ export function DesignerProfile() {
                 ) : (
                   <div className="lanyard-placeholder" aria-hidden="true" />
                 )}
-                <button
-                  type="button"
-                  className="mono profile-hero__badge-btn"
-                  onClick={() => setProfileOpen(true)}
-                >
-                  Click the badge · open full profile
-                </button>
                 {user?.id === designer.id ? (
                   <button
                     type="button"

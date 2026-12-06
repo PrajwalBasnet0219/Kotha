@@ -132,9 +132,6 @@ export function Settings() {
             <section className="security-card">
               <p className="mono profile-section__title">Blueprint editor</p>
               {switchRow('compactEditor', 'Compact layout', 'Remember the scaled editor at wide sizes')}
-              <p className="mono profile-hint">
-                The command line is always available at the bottom of the sheet.
-              </p>
             </section>
           </div>
         ) : null}
