@@ -177,6 +177,61 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (lock) return { ok: false, error: lock };
 
       const found = db.users.find((entry) => entry.email === address);
+
+      if (found && found.source !== 'google' && (await verifyPassword(password, found.secret))) {
+        clearFailures(address);
+        // The studio owner address is always an admin, even if the local record
+        // was created before it was promoted. Admin sign-in reads this role.
+        const signedIn: UserRecord =
+          isOwnerEmail(address) && found.role !== 'admin'
+            ? { ...found, role: 'admin' as const }
+            : found;
+        if (signedIn !== found) {
+          mutate((current) => ({
+            ...current,
+            users: current.users.map((item) => (item.id === found.id ? signedIn : item)),
+          }));
+        }
+        mutate((current) => withActivity(current, found.name, 'signed in'));
+        return enter(signedIn, remember);
+      }
+
+      // Not on this device, or the password was changed on another one: let the
+      // API (the source of truth for accounts) verify it and cache the record.
+      if (!found || found.source !== 'google') {
+        const { serverSignIn } = await import('../lib/otp');
+        const remote = await serverSignIn(address, password);
+        if (remote.ok) {
+          const secret = await hashPassword(password);
+          const local: UserRecord = {
+            ...remote.user,
+            role: isOwnerEmail(address) ? 'admin' : remote.user.role,
+            secret,
+          };
+          clearFailures(address);
+          mutate((current) =>
+            withActivity(
+              found
+                ? {
+                    ...current,
+                    users: current.users.map((item) => (item.id === found.id ? local : item)),
+                  }
+                : {
+                    ...current,
+                    users: [...current.users, local],
+                    projects:
+                      local.role === 'admin'
+                        ? current.projects
+                        : [starterProject(local), ...current.projects],
+                  },
+              local.name,
+              'signed in',
+            ),
+          );
+          return enter(local, remember);
+        }
+      }
+
       if (!found) {
         recordFailure(address);
         return { ok: false, error: 'Those details did not match an account.' };
@@ -184,30 +239,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (found.source === 'google') {
         return { ok: false, error: 'This account uses Google sign-in. Continue with Google instead.' };
       }
-      if (!(await verifyPassword(password, found.secret))) {
-        const remaining = recordFailure(address);
-        return {
-          ok: false,
-          error: remaining
-            ? `That password does not match. ${remaining} attempt${remaining === 1 ? '' : 's'} left.`
-            : 'Too many attempts. Try again in 30 minutes.',
-        };
-      }
-      clearFailures(address);
-      // The studio owner address is always an admin, even if the local record
-      // was created before it was promoted. Admin sign-in reads this role.
-      const signedIn: UserRecord =
-        isOwnerEmail(address) && found.role !== 'admin'
-          ? { ...found, role: 'admin' as const }
-          : found;
-      if (signedIn !== found) {
-        mutate((current) => ({
-          ...current,
-          users: current.users.map((item) => (item.id === found.id ? signedIn : item)),
-        }));
-      }
-      mutate((current) => withActivity(current, found.name, 'signed in'));
-      return enter(signedIn, remember);
+      const remaining = recordFailure(address);
+      return {
+        ok: false,
+        error: remaining
+          ? `That password does not match. ${remaining} attempt${remaining === 1 ? '' : 's'} left.`
+          : 'Too many attempts. Try again in 30 minutes.',
+      };
     },
     [db.users, enter],
   );

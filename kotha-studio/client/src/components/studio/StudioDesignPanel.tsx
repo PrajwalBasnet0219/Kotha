@@ -21,6 +21,24 @@ export function StudioDesignPanel({ projectId, projectName }: Props) {
     setFloorId(next.floors[0]?.id ?? '');
   }, [projectId, projectName]);
 
+  // Keep the panel in step with the editor when it saves in another tab.
+  useEffect(() => {
+    const key = `kotha:blueprint:${projectId}`;
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== key || !event.newValue) return;
+      try {
+        const next = JSON.parse(event.newValue) as BlueprintDoc;
+        if (!Array.isArray(next?.floors) || next.floors.length === 0) return;
+        setDoc(next);
+        setFloorId((current) => (next.floors.some((entry) => entry.id === current) ? current : next.floors[0].id));
+      } catch {
+        /* ignore a partial write */
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [projectId]);
+
   const floor = doc.floors.find((entry) => entry.id === floorId) ?? doc.floors[0];
   if (!floor) return null;
 

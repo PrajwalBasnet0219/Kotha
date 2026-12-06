@@ -40,7 +40,7 @@ const COPY: Record<AccessKind, { kicker: string; head: string; points: Array<[st
     points: [
       ['Accounts', 'Review members, roles and closures.'],
       ['Review queue', 'Approve or return submitted blueprints.'],
-      ['Catalogue', 'Maintain furniture and categories.'],
+      ['Library', 'See saved sheets, floors and rooms.'],
     ],
   },
 };

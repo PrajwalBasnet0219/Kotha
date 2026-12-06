@@ -308,7 +308,7 @@
 .ax-field input:focus-visible {
   outline: none;
   border-color: var(--ink);
-  box-shadow: 0 0 0 3px var(--select-blue-soft);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 14%, transparent);
 }
 
 .ax-field__row {
@@ -564,7 +564,7 @@
 }
 
 .ax-role:has(input:focus-visible) {
-  outline: 2px solid var(--select-blue);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 

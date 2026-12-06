@@ -141,6 +141,25 @@ export function useBlueprint(projectId: string, projectName: string) {
     }
   }, [doc.floors, activeFloorId]);
 
+  // Pick up saves from another tab, such as the Studio design panel.
+  useEffect(() => {
+    const key = keyFor(projectId);
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== key || !event.newValue) return;
+      try {
+        const next = JSON.parse(event.newValue) as BlueprintDoc;
+        if (!Array.isArray(next?.floors) || next.floors.length === 0) return;
+        past.current = [];
+        future.current = [];
+        setDoc(next);
+      } catch {
+        /* ignore a partial write */
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [projectId]);
+
   const persist = useCallback(
     (next: BlueprintDoc) => {
       try {

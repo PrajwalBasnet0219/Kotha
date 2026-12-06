@@ -57,7 +57,7 @@ type InvitePayload = {
   from?: string;
 };
 
-const COLORS = ['#2f5d8a', '#a34a2a', '#4a6b3a', '#7a4a7a', '#8a6a2a', '#2f6a66'];
+const COLORS = ['#6f6f6f', '#8a8a8a', '#575757', '#a3a3a3', '#494949', '#7d7d7d'];
 
 const rooms = new Map<string, Room>();
 

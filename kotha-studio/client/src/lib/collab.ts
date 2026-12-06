@@ -127,7 +127,7 @@ type Options = {
 export function useCollab({ room, user, doc, enabled, onRemote }: Options) {
   const [status, setStatus] = useState<CollabStatus>('off');
   const [peers, setPeers] = useState<CollabPeer[]>([]);
-  const [selfColor, setSelfColor] = useState('#2f5d8a');
+  const [selfColor, setSelfColor] = useState('#6f6f6f');
   const [error, setError] = useState<string | null>(null);
   const socketRef = useRef<Socket | null>(null);
   const version = useRef(0);

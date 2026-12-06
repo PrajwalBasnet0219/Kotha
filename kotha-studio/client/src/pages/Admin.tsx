@@ -5,140 +5,89 @@ import {
   useDb,
   mutate,
   withActivity,
-  uid,
   roleLabel,
   initials,
   formatDate,
-  formatNpr,
-  newProduct,
   setListing,
 } from '../lib/store';
-import { ThemeToggle } from '../components/ui/ThemeToggle';
+import { sheetSummary } from '../blueprint/library';import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { AccountMenu } from '../components/layout/AccountMenu';
-import { ProductDialog } from '../components/admin/ProductDialog';
 
-type Tab = 'overview' | 'products' | 'categories' | 'projects' | 'people' | 'market';
+type Tab = 'overview' | 'library' | 'projects' | 'people' | 'market' | 'activity';
+
+const TABS: Tab[] = ['overview', 'library', 'projects', 'people', 'market', 'activity'];
+
+const TAB_LABEL: Record<Tab, string> = {
+  overview: 'Overview',
+  library: 'Design library',
+  projects: 'Projects',
+  people: 'People',
+  market: 'Market',
+  activity: 'Activity',
+};
+
+const TAB_TITLE: Record<Tab, string> = {
+  overview: 'Platform at a glance.',
+  library: 'The design library.',
+  projects: 'Projects in the studio.',
+  people: 'People and roles.',
+  market: 'Market approvals.',
+  activity: 'Studio activity.',
+};
 
 export function Admin() {
   const { user } = useAuth();
   const db = useDb();
 
   const [tab, setTab] = useState<Tab>('overview');
-  const [query, setQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('All');
-  const [productOpen, setProductOpen] = useState(false);
-  const [editing, setEditing] = useState<(typeof db.products)[number] | null>(null);
-  const [newCategory, setNewCategory] = useState('');
-  const [categoryNote, setCategoryNote] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const [peopleQuery, setPeopleQuery] = useState('');
+  const [libraryQuery, setLibraryQuery] = useState('');
+  const [activityQuery, setActivityQuery] = useState('');
 
   if (!user || user.role !== 'admin') return null;
 
   const actor = user.name;
 
-  const filteredProducts = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return db.products.filter((product) => {
-      if (categoryFilter !== 'All' && product.category !== categoryFilter) return false;
-      if (q && !product.name.toLowerCase().includes(q) && !product.material.toLowerCase().includes(q)) return false;
-      return true;
-    });
-  }, [db.products, categoryFilter, query]);
+  const library = useMemo(
+    () => db.projects.map((project) => ({ project, sheet: sheetSummary(project.id) })),
+    [db.projects],
+  );
 
   const stats = useMemo(() => {
-    const published = db.products.filter((p) => p.state === 'published').length;
-    const drafts = db.products.filter((p) => p.state === 'draft').length;
-    const archived = db.products.filter((p) => p.state === 'archived').length;
+    const active = db.users.filter((entry) => !entry.deletedAt);
     return {
-      users: db.users.filter((entry) => !entry.deletedAt).length,
-      clients: db.users.filter((entry) => entry.role === 'client' && !entry.deletedAt).length,
-      designers: db.users.filter((entry) => entry.role === 'designer' && !entry.deletedAt).length,
-      admins: db.users.filter((entry) => entry.role === 'admin' && !entry.deletedAt).length,
-      products: db.products.length,
-      published,
-      drafts,
-      archived,
+      users: active.length,
+      clients: active.filter((entry) => entry.role === 'client').length,
+      designers: active.filter((entry) => entry.role === 'designer').length,
+      admins: active.filter((entry) => entry.role === 'admin').length,
       projects: db.projects.length,
       ready: db.projects.filter((project) => project.status === 'ready').length,
       inReview: db.projects.filter((project) => project.status === 'in-review').length,
-      comments: 0,
+      listings: db.projects.filter((project) => project.listing).length,
+      sheets: library.filter((entry) => entry.sheet).length,
+      floors: library.reduce((total, entry) => total + (entry.sheet?.floors ?? 0), 0),
+      rooms: library.reduce((total, entry) => total + (entry.sheet?.rooms ?? 0), 0),
+      pieces: library.reduce((total, entry) => total + (entry.sheet?.furniture ?? 0), 0),
     };
-  }, [db]);
+  }, [db.users, db.projects, library]);
 
-  const saveProduct = (input: Parameters<typeof newProduct>[0]) => {
-    if (editing) {
-      mutate((current) =>
-        withActivity(
-          {
-            ...current,
-            products: current.products.map((product) =>
-              product.id === editing.id
-                ? { ...product, ...input, updatedAt: new Date().toISOString() }
-                : product,
-            ),
-          },
-          actor,
-          `revised “${input.name}”`,
-        ),
-      );
-    } else {
-      mutate((current) =>
-        withActivity(
-          { ...current, products: [newProduct(input), ...current.products] },
-          actor,
-          `added “${input.name}” to ${input.category}`,
-        ),
-      );
-    }
-    setEditing(null);
-  };
-
-  const archiveProduct = (id: string, nextState: 'published' | 'archived') => {
-    const product = db.products.find((entry) => entry.id === id);
-    if (!product) return;
-    mutate((current) =>
-      withActivity(
-        {
-          ...current,
-          products: current.products.map((entry) =>
-            entry.id === id ? { ...entry, state: nextState, updatedAt: new Date().toISOString() } : entry,
-          ),
-        },
-        actor,
-        `${nextState === 'archived' ? 'archived' : 'restored'} “${product.name}”`,
-      ),
+  const filteredLibrary = useMemo(() => {
+    const q = libraryQuery.trim().toLowerCase();
+    if (!q) return library;
+    return library.filter(
+      ({ project }) =>
+        project.name.toLowerCase().includes(q) || project.owner.toLowerCase().includes(q),
     );
-  };
+  }, [library, libraryQuery]);
 
-  const addCategory = () => {
-    const name = newCategory.trim();
-    if (!name) {
-      setCategoryNote({ tone: 'error', text: 'Type a category name first.' });
-      return;
-    }
-    if (db.categories.some((entry) => entry.name.toLowerCase() === name.toLowerCase())) {
-      setCategoryNote({ tone: 'error', text: `“${name}” is already in the list.` });
-      return;
-    }
-    mutate((current) =>
-      withActivity(
-        { ...current, categories: [...current.categories, { id: uid('cat'), name }] },
-        actor,
-        `added category “${name}”`,
-      ),
+  const activity = useMemo(() => {
+    const q = activityQuery.trim().toLowerCase();
+    if (!q) return db.activity;
+    return db.activity.filter(
+      (entry) =>
+        entry.action.toLowerCase().includes(q) || entry.actor.toLowerCase().includes(q),
     );
-    setNewCategory('');
-    setCategoryNote({ tone: 'ok', text: `“${name}” added. It is available in the furniture catalogue.` });
-  };
-
-  const removeCategory = (id: string) => {
-    const category = db.categories.find((entry) => entry.id === id);
-    if (!category) return;
-    if (db.products.some((product) => product.category === category.name)) return;
-    mutate((current) =>
-      withActivity({ ...current, categories: current.categories.filter((entry) => entry.id !== id) }, actor, `removed category “${category.name}”`),
-    );
-  };
+  }, [db.activity, activityQuery]);
 
   const setProjectStatus = (id: string, status: 'draft' | 'in-review' | 'ready') => {
     const project = db.projects.find((entry) => entry.id === id);
@@ -210,7 +159,7 @@ export function Admin() {
         </Link>
 
         <nav className="shell__nav" aria-label="Admin">
-          {(['overview', 'products', 'categories', 'projects', 'people', 'market'] as Tab[]).map((item, index) => (
+          {TABS.map((item, index) => (
             <button
               key={item}
               type="button"
@@ -218,17 +167,7 @@ export function Admin() {
               onClick={() => setTab(item)}
             >
               <span className="mono">{String(index + 1).padStart(2, '0')}</span>
-              {item === 'overview'
-                ? 'Overview'
-                : item === 'products'
-                  ? 'Products'
-                  : item === 'categories'
-                    ? 'Categories'
-                    : item === 'projects'
-                      ? 'Projects'
-                      : item === 'market'
-                        ? 'Market'
-                        : 'People'}
+              {TAB_LABEL[item]}
             </button>
           ))}
         </nav>
@@ -243,19 +182,7 @@ export function Admin() {
         <header className="shell__head">
           <div>
             <p className="mono shell__kicker">Admin · {actor}</p>
-            <h1 className="shell__title">
-              {tab === 'overview'
-                ? 'Platform at a glance.'
-                : tab === 'products'
-                  ? 'The catalogue.'
-                  : tab === 'categories'
-                    ? 'Categories.'
-                    : tab === 'projects'
-                      ? 'Projects in the studio.'
-                      : tab === 'market'
-                        ? 'Market approvals.'
-                        : 'People and roles.'}
-            </h1>
+            <h1 className="shell__title">{TAB_TITLE[tab]}</h1>
           </div>
           <div className="shell__user">
             <span className="shell__avatar" aria-hidden="true">
@@ -292,8 +219,8 @@ export function Admin() {
                 <p className="mono">Ready</p>
               </div>
               <div className="stat">
-                <p className="stat__num">{stats.products}</p>
-                <p className="mono">Reference pieces</p>
+                <p className="stat__num">{stats.listings}</p>
+                <p className="mono">Listings</p>
               </div>
             </div>
 
@@ -317,30 +244,30 @@ export function Admin() {
               </section>
 
               <section className="admin-panel">
-                <p className="mono admin-panel__title">Catalogue health</p>
+                <p className="mono admin-panel__title">Design library</p>
                 <ul className="health-list">
                   <li>
-                    <span>Published pieces</span>
-                    <span className="mono">{stats.published}</span>
-                  </li>
-                  <li>
-                    <span>Drafts awaiting review</span>
-                    <span className="mono">{stats.drafts}</span>
-                  </li>
-                  <li>
-                    <span>Archived pieces</span>
-                    <span className="mono">{stats.archived}</span>
-                  </li>
-                  <li>
-                    <span>Categories in use</span>
+                    <span>Sheets saved</span>
                     <span className="mono">
-                      {new Set(db.products.map((p) => p.category)).size} / {db.categories.length}
+                      {stats.sheets} / {stats.projects}
                     </span>
                   </li>
+                  <li>
+                    <span>Floors drawn</span>
+                    <span className="mono">{stats.floors}</span>
+                  </li>
+                  <li>
+                    <span>Rooms drawn</span>
+                    <span className="mono">{stats.rooms}</span>
+                  </li>
+                  <li>
+                    <span>Reference pieces placed</span>
+                    <span className="mono">{stats.pieces}</span>
+                  </li>
                 </ul>
-                <p className="mono admin-panel__note">
-                  Pieces are reference objects for the room. Nothing is sold from the platform.
-                </p>
+                <button type="button" className="link-btn mono admin-panel__link" onClick={() => setTab('library')}>
+                  Open the library →
+                </button>
               </section>
             </div>
 
@@ -405,148 +332,121 @@ export function Admin() {
           </div>
         ) : null}
 
-        {tab === 'products' ? (
-          <div className="admin-products">
+        {tab === 'library' ? (
+          <div className="admin-library">
+            <div className="stat-grid">
+              <div className="stat">
+                <p className="stat__num">{stats.sheets}</p>
+                <p className="mono">Sheets saved</p>
+              </div>
+              <div className="stat">
+                <p className="stat__num">{stats.floors}</p>
+                <p className="mono">Floors drawn</p>
+              </div>
+              <div className="stat">
+                <p className="stat__num">{stats.rooms}</p>
+                <p className="mono">Rooms drawn</p>
+              </div>
+              <div className="stat">
+                <p className="stat__num">{stats.pieces}</p>
+                <p className="mono">Reference pieces</p>
+              </div>
+            </div>
+
             <div className="admin-toolbar">
               <label className="field field--inline">
-                <span className="mono">Search</span>
-                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name, material…" />
+                <span className="mono">Search sheets</span>
+                <input
+                  value={libraryQuery}
+                  onChange={(event) => setLibraryQuery(event.target.value)}
+                  placeholder="Plan or owner…"
+                />
               </label>
-              <label className="field field--inline">
-                <span className="mono">Category</span>
-                <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
-                  <option value="All">All</option>
-                  {db.categories.map((entry) => (
-                    <option key={entry.id} value={entry.name}>
-                      {entry.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                type="button"
-                className="btn btn--solid btn--sm"
-                onClick={() => {
-                  setEditing(null);
-                  setProductOpen(true);
-                }}
-              >
-                Add product
-              </button>
+              <span className="mono admin-toolbar__count">
+                {filteredLibrary.length} plan{filteredLibrary.length === 1 ? '' : 's'}
+              </span>
             </div>
 
             <div className="admin-table-wrap">
               <table className="admin-table">
                 <thead>
                   <tr>
-                    <th>Name</th>
-                    <th>Category</th>
-                    <th>Dimensions (mm)</th>
-                    <th>Material</th>
-                    <th>Budget</th>
-                    <th>State</th>
+                    <th>Plan</th>
+                    <th>Owner</th>
+                    <th>Floors</th>
+                    <th>Rooms</th>
+                    <th>Walls</th>
+                    <th>Pieces</th>
+                    <th>Saved</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredProducts.map((product) => (
-                    <tr key={product.id}>
+                  {filteredLibrary.map(({ project, sheet }) => (
+                    <tr key={project.id}>
                       <td>
-                        <span className="admin-table__name">{product.name}</span>
-                        <span className="mono admin-table__sub">{formatDate(product.updatedAt)}</span>
+                        <span className="admin-table__name">{project.name}</span>
+                        <span className="mono admin-table__sub">
+                          {sheet
+                            ? `${sheet.openings} opening${sheet.openings === 1 ? '' : 's'} · ${sheet.humans} figure${sheet.humans === 1 ? '' : 's'}`
+                            : 'No sheet on this device'}
+                        </span>
                       </td>
-                      <td>{product.category}</td>
-                      <td className="mono">
-                        {product.w} × {product.d} × {product.h}
-                      </td>
-                      <td>{product.material}</td>
-                      <td className="mono">NPR {formatNpr(product.price)}</td>
-                      <td>
-                        <span className={`pill pill--${product.state}`}>{product.state}</span>
-                      </td>
+                      <td>{project.owner}</td>
+                      <td className="mono">{sheet ? sheet.floors : '—'}</td>
+                      <td className="mono">{sheet ? sheet.rooms : project.rooms}</td>
+                      <td className="mono">{sheet ? sheet.walls : '—'}</td>
+                      <td className="mono">{sheet ? sheet.furniture : '—'}</td>
+                      <td className="mono">{formatDate(sheet?.savedAt ?? project.updatedAt)}</td>
                       <td className="admin-table__actions">
-                        <button
-                          type="button"
-                          className="link-btn"
-                          onClick={() => {
-                            setEditing(product);
-                            setProductOpen(true);
-                          }}
-                        >
-                          Edit
-                        </button>
-                        {product.state === 'archived' ? (
-                          <button type="button" className="link-btn" onClick={() => archiveProduct(product.id, 'published')}>
-                            Restore
-                          </button>
-                        ) : (
-                          <button type="button" className="link-btn" onClick={() => archiveProduct(product.id, 'archived')}>
-                            Archive
-                          </button>
-                        )}
+                        <Link className="link-btn" to={`/blueprint/${project.id}`}>
+                          Open sheet
+                        </Link>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              {filteredProducts.length === 0 ? <p className="mono empty-inline">No products match that filter.</p> : null}
+              {filteredLibrary.length === 0 ? (
+                <p className="mono empty-inline">No plans match that search.</p>
+              ) : null}
             </div>
           </div>
         ) : null}
 
-        {tab === 'categories' ? (
-          <div className="admin-categories">
-            <form
-              className="admin-toolbar"
-              onSubmit={(event) => {
-                event.preventDefault();
-                addCategory();
-              }}
-            >
+
+        {tab === 'activity' ? (
+          <div className="admin-activity">
+            <div className="admin-toolbar">
               <label className="field field--inline">
-                <span className="mono">New category</span>
+                <span className="mono">Search activity</span>
                 <input
-                  value={newCategory}
-                  onChange={(event) => {
-                    setNewCategory(event.target.value);
-                    if (categoryNote) setCategoryNote(null);
-                  }}
-                  placeholder="e.g. Outdoor"
-                  aria-label="New category name"
+                  value={activityQuery}
+                  onChange={(event) => setActivityQuery(event.target.value)}
+                  placeholder="Actor or action…"
                 />
               </label>
-              <button type="submit" className="btn btn--solid btn--sm">
-                Add category
-              </button>
-              {categoryNote ? (
-                <p className={`admin-note admin-note--${categoryNote.tone} mono`} role="status">
-                  {categoryNote.text}
-                </p>
-              ) : null}
-            </form>
+              <span className="mono admin-toolbar__count">
+                {activity.length} entr{activity.length === 1 ? 'y' : 'ies'}
+              </span>
+            </div>
 
-            <ul className="category-list">
-              {db.categories.map((category) => {
-                const count = db.products.filter((product) => product.category === category.name).length;
-                return (
-                  <li key={category.id}>
-                    <div>
-                      <p className="category-list__name">{category.name}</p>
-                      <p className="mono">{count} piece{count === 1 ? '' : 's'}</p>
-                    </div>
-                    <button
-                      type="button"
-                      className="link-btn"
-                      onClick={() => removeCategory(category.id)}
-                      disabled={count > 0}
-                      title={count > 0 ? 'Remove its products first' : 'Remove category'}
-                    >
-                      Remove
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <section className="admin-panel">
+              {activity.length === 0 ? (
+                <p className="mono empty-inline">Nothing recorded yet.</p>
+              ) : (
+                <ul className="activity-list activity-list--full">
+                  {activity.map((entry) => (
+                    <li key={entry.id}>
+                      <p className="activity-list__action">{entry.action}</p>
+                      <p className="mono">
+                        {entry.actor} · {formatDate(entry.at)}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
           </div>
         ) : null}
 
@@ -754,17 +654,6 @@ export function Admin() {
           </div>
         ) : null}
       </div>
-
-      <ProductDialog
-        open={productOpen}
-        onClose={() => {
-          setProductOpen(false);
-          setEditing(null);
-        }}
-        initial={editing}
-        categories={db.categories.map((entry) => entry.name)}
-        onSave={saveProduct}
-      />
     </div>
   );
 }

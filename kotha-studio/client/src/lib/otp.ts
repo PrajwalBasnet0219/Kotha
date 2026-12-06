@@ -97,8 +97,24 @@ function toUserRecord(raw: ServerUser): UserRecord | null {
   };
 }
 
-/** Step 1: ask the API to email a 4-digit code. No account exists yet. */
-export async function requestSignupCode(input: {
+/** Sign in against the API: used when the account is not stored on this device. */
+export async function serverSignIn(
+  email: string,
+  password: string,
+): Promise<
+  { ok: true; user: UserRecord; accessToken: string } | { ok: false; error: string; code?: string }
+> {
+  const response = await post('/auth/login', { email, password });
+  if (!response.ok) {
+    return { ok: false, ...messageOf(response.body, 'Those details did not match an account.') };
+  }
+  const data = (response.body as SessionBody | null)?.data;
+  const user = data?.user ? toUserRecord(data.user) : null;
+  if (!user) return { ok: false, error: 'The studio could not read that account.' };
+  return { ok: true, user, accessToken: data?.accessToken ?? '' };
+}
+
+/** Step 1: ask the API to email a 4-digit code. No account exists yet. */export async function requestSignupCode(input: {
   name: string;
   email: string;
   password: string;

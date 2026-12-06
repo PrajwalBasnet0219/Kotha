@@ -5,8 +5,8 @@
   --paper-2: #e9e7e1;
   --paper-3: #dfddd5;
   --ink: #141414;
-  --select-blue: #2f5d8a;
-  --select-blue-soft: rgba(47, 93, 138, 0.16);
+  /* Highlight ink: same warm black, softer so a hover never reads as blue. */
+  --select-blue: var(--ink-70);
   --ink-70: rgba(20, 20, 20, 0.7);
   --ink-55: rgba(20, 20, 20, 0.55);
   --ink-38: rgba(20, 20, 20, 0.38);
@@ -30,8 +30,6 @@
   --paper-2: #151512;
   --paper-3: #1d1d19;
   --ink: #f2f0e9;
-  --select-blue: #8ab4e8;
-  --select-blue-soft: rgba(138, 180, 232, 0.18);
   --ink-70: rgba(242, 240, 233, 0.72);
   --ink-55: rgba(242, 240, 233, 0.56);
   --ink-38: rgba(242, 240, 233, 0.38);
