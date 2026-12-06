@@ -47,27 +47,34 @@ async function refreshAccessToken(): Promise<string> {
   }
 }
 
-async function requestUsers(token: string): Promise<{ ok: boolean; list: UserRecord[] }> {
+export type AdminUsersResult = { users: UserRecord[]; error: string };
+
+async function requestUsers(token: string): Promise<{ ok: boolean; status: number; list: UserRecord[] }> {
   const response = await fetch(`${API_BASE}/admin/users`, {
     credentials: 'include',
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
-  if (!response.ok) return { ok: false, list: [] };
+  if (!response.ok) return { ok: false, status: response.status, list: [] };
   const body = (await response.json()) as { data?: ServerAdminUser[] };
-  return { ok: true, list: (body.data ?? []).filter((entry) => entry.isActive !== false).map(toRecord) };
+  return { ok: true, status: 200, list: (body.data ?? []).filter((entry) => entry.isActive !== false).map(toRecord) };
 }
 
 /** Admin-only list of every server account, with refresh + one retry. */
-export async function fetchAdminUsers(): Promise<UserRecord[]> {
+export async function fetchAdminUsers(): Promise<AdminUsersResult> {
   try {
-    let token = readAccessToken() || (await refreshAccessToken());
+    const token = readAccessToken() || (await refreshAccessToken());
     let result = await requestUsers(token);
-    if (!result.ok && token) {
+    if (!result.ok) {
       const refreshed = await refreshAccessToken();
       if (refreshed) result = await requestUsers(refreshed);
     }
-    return result.list;
+    if (result.ok) return { users: result.list, error: '' };
+    if (result.status === 401 || result.status === 0) {
+      return { users: [], error: 'Your admin session has no server access. Sign out, then sign in again from the admin page to load every account.' };
+    }
+    if (result.status === 403) return { users: [], error: 'This account is not allowed to list all accounts.' };
+    return { users: [], error: `The account list could not be loaded (error ${result.status}).` };
   } catch {
-    return [];
+    return { users: [], error: 'Could not reach the server to load accounts.' };
   }
 }

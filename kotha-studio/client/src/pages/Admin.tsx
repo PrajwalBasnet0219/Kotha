@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import {
@@ -44,24 +44,30 @@ export function Admin() {
   const [peopleQuery, setPeopleQuery] = useState('');
   const [libraryQuery, setLibraryQuery] = useState('');
   const [activityQuery, setActivityQuery] = useState('');
-  const [serverUsers, setServerUsers] = useState<Awaited<ReturnType<typeof fetchAdminUsers>>>([]);
+  const [serverUsers, setServerUsers] = useState<Awaited<ReturnType<typeof fetchAdminUsers>>['users']>([]);
+  const [usersError, setUsersError] = useState('');
+  const [usersLoading, setUsersLoading] = useState(true);
 
-  useEffect(() => {
-    let alive = true;
-    void fetchAdminUsers().then((list) => {
-      if (alive) setServerUsers(list);
-    });
-    return () => {
-      alive = false;
-    };
+  const loadUsers = useCallback(async () => {
+    setUsersLoading(true);
+    const result = await fetchAdminUsers();
+    setServerUsers(result.users);
+    setUsersError(result.error);
+    setUsersLoading(false);
   }, []);
 
+  useEffect(() => {
+    void loadUsers();
+  }, [loadUsers]);
+
   const allUsers = useMemo(() => {
+    // Keyed by email: the same person can have a different id on this device.
     const merged = new Map<string, (typeof db.users)[number]>();
-    for (const entry of serverUsers) merged.set(entry.id, entry);
+    for (const entry of serverUsers) merged.set(entry.email.toLowerCase(), entry);
     for (const entry of db.users) {
       if (entry.deletedAt) continue;
-      merged.set(entry.id, { ...merged.get(entry.id), ...entry });
+      const key = entry.email.toLowerCase();
+      merged.set(key, { ...merged.get(key), ...entry });
     }
     return [...merged.values()];
   }, [serverUsers, db.users]);
@@ -598,6 +604,14 @@ export function Admin() {
                 {allUsers.length} active
               </span>
             </div>
+            {usersError ? (
+              <p className="ax-error" role="alert">
+                {usersError}{' '}
+                <button type="button" className="ax-link" onClick={() => void loadUsers()} disabled={usersLoading}>
+                  {usersLoading ? 'Retrying…' : 'Try again'}
+                </button>
+              </p>
+            ) : null}
             <div className="admin-table-wrap">
             <table className="admin-table">
               <thead>
