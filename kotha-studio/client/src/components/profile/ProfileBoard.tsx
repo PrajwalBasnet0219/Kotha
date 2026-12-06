@@ -10,7 +10,6 @@ import {
 } from '../../lib/store';
 import { Availability, Monogram } from './ProfileCard';
 import { MiniPlan } from '../landing/MiniPlan';
-import { DesignDefaultsPanel } from './DesignDefaultsPanel';
 
 type Props = {
   user: UserRecord;
@@ -164,13 +163,6 @@ export function ProfileBoard({ user, own = false, onEdit, onSecurity }: Props) {
             </section>
           ))}
         </div>
-
-        {own ? (
-          <section className="board-card">
-            <p className="mono board-card__title">Design defaults</p>
-            <DesignDefaultsPanel />
-          </section>
-        ) : null}
 
         <section className="board-card">
           <div className="board-card__head">

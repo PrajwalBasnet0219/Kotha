@@ -8,7 +8,6 @@ import { Availability, Monogram } from '../components/profile/ProfileCard';
 import { ProfileBoard } from '../components/profile/ProfileBoard';
 import { ImagePickerDialog } from '../components/profile/ImagePickerDialog';
 import { CloseAccountDialog } from '../components/profile/CloseAccountDialog';
-import { DesignDefaultsPanel } from '../components/profile/DesignDefaultsPanel';
 import { AccountMenu } from '../components/layout/AccountMenu';
 import '../styles/profile.css';
 
@@ -316,11 +315,6 @@ export function Profile() {
                 </Link>
               </div>
             </form>
-
-            <section className="board-card profile-design-defaults">
-              <p className="mono board-card__title">Design defaults</p>
-              <DesignDefaultsPanel />
-            </section>
 
             <aside className="profile-preview">
               <p className="mono profile-section__title">Live preview</p>
