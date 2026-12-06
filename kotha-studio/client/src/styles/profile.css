@@ -572,12 +572,6 @@
   max-width: 560px;
 }
 
-.profile-preview__note {
-  font-size: 11px;
-  line-height: 1.7;
-  letter-spacing: 0.04em;
-  color: var(--ink-38);
-}
 
 .profile-card-page {
   display: flex;
