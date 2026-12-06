@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { gsap, reducedMotion } from '../../lib/motion';
 import { openingSpan, polygonInsidePolygon, projectOnWall, snap, validateOpening, wallAngle, wallLength, wallSegmentsFor, visibleWalls } from '../../blueprint/geometry';
-import type { Floor, FurnitureItem, Opening, Pt, Wall } from '../../blueprint/types';
+import type { Floor, FurnitureItem, Human, Opening, Pt, Wall } from '../../blueprint/types';
 
 type SceneProps = {
   floor: Floor;
@@ -366,6 +366,26 @@ function RoomFloor({
   );
 }
 
+function HumanMesh({ human }: { human: Human }) {
+  const x = human.x / 1000;
+  const z = human.y / 1000;
+  const h = Math.max(0.8, human.height / 1000);
+  const body = h * 0.8;
+  const colour = '#8a8375';
+  return (
+    <group position={[x, 0, z]} rotation={[0, (-human.rotation * Math.PI) / 180, 0]}>
+      <mesh position={[0, body / 2, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.12, 0.19, body, 14]} />
+        <meshStandardMaterial color={colour} roughness={0.95} />
+      </mesh>
+      <mesh position={[0, h - 0.1, 0]} castShadow>
+        <sphereGeometry args={[0.1, 18, 18]} />
+        <meshStandardMaterial color={colour} roughness={0.9} />
+      </mesh>
+    </group>
+  );
+}
+
 function FurnitureMesh({
   item,
   selected,
@@ -588,6 +608,38 @@ function RoofMesh({
             {material}
           </mesh>
         ))}
+      </group>
+    );
+  }
+
+  if (roof.type === 'custom') {
+    // Asymmetric gable: the ridge can slide across the depth, the two slopes
+    // keep one ridge height, and an optional eave lift raises the whole roof.
+    const ridge = Math.max(0.08, Math.min(0.92, roof.ridge ?? 0.5));
+    const ridgeZ = (ridge - 0.5) * d;
+    const spanBack = Math.max(0.2, d / 2 - ridgeZ);
+    const spanFront = Math.max(0.2, d / 2 + ridgeZ);
+    const rise = Math.tan(pitch) * (d / 2);
+    const lift = Math.max(0, roof.lift ?? 0) / 1000;
+    const slope = (span: number, side: 1 | -1) => {
+      const angle = Math.atan2(rise, span);
+      return (
+        <mesh
+          key={side}
+          position={[0, rise / 2, ridgeZ + (side * span) / 2]}
+          rotation={[side * angle, 0, 0]}
+          castShadow
+          receiveShadow
+        >
+          <boxGeometry args={[w, 0.12, Math.hypot(span, rise)]} />
+          {material}
+        </mesh>
+      );
+    };
+    return (
+      <group position={[cx, y + 0.07 + lift, cz]}>
+        {slope(spanFront, -1)}
+        {slope(spanBack, 1)}
       </group>
     );
   }
@@ -945,6 +997,9 @@ function Scene({
                     onPointerDown={beginDrag}
                   />
                 ))
+              : null}
+            {isActive
+              ? (entry.humans ?? []).map((human) => <HumanMesh key={human.id} human={human} />)
               : null}
             <RoofMesh floor={entry} height={wallHeight} opacity={isActive ? 1 : ghostOpacity} />
             {isActive

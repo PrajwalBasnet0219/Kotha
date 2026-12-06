@@ -62,7 +62,34 @@ export function collabUrl(): string {
   const configured = import.meta.env.VITE_COLLAB_URL as string | undefined;
   if (configured) return configured;
   if (import.meta.env.DEV) return 'http://localhost:4000';
+  const host = window.location.hostname;
+  if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:4000';
+  // The Vercel deployment serves the relay from api/socket-io.ts on the same
+  // origin, so no cross-origin configuration is needed.
   return window.location.origin;
+}
+
+/** Socket.IO path for the relay: local server or the Vercel function. */
+export function collabPath(): string {
+  const configured = import.meta.env.VITE_COLLAB_URL as string | undefined;
+  if (configured) return '/collab';
+  if (import.meta.env.DEV) return '/collab';
+  const host = window.location.hostname;
+  if (host === 'localhost' || host === '127.0.0.1') return '/collab';
+  return '/api/socket-io/collab';
+}
+
+/**
+ * Vercel Functions require the WebSocket transport; a long-lived server can
+ * upgrade from polling as usual.
+ */
+export function collabTransports(): Array<'websocket' | 'polling'> {
+  const configured = import.meta.env.VITE_COLLAB_URL as string | undefined;
+  if (configured) return ['websocket', 'polling'];
+  if (import.meta.env.DEV) return ['websocket', 'polling'];
+  const host = window.location.hostname;
+  if (host === 'localhost' || host === '127.0.0.1') return ['websocket', 'polling'];
+  return ['websocket'];
 }
 
 type Options = {
@@ -103,8 +130,8 @@ export function useCollab({ room, user, doc, enabled, onRemote }: Options) {
     }
 
     const socket = io(collabUrl(), {
-      path: '/collab',
-      transports: ['websocket', 'polling'],
+      path: collabPath(),
+      transports: collabTransports(),
       reconnection: true,
       timeout: 6000,
     });
@@ -143,7 +170,7 @@ export function useCollab({ room, user, doc, enabled, onRemote }: Options) {
 
     socket.on('connect_error', () => {
       setStatus('error');
-      setError('The co-op relay is offline. Start the API server to draw together.');
+      setError('The co-op relay is offline. Try again in a moment.');
     });
 
     socket.on('disconnect', () => {

@@ -149,11 +149,11 @@ export function SignIn() {
         idle ? (
           <>
             <p>
-              New to Kotha Studio? <Link to="/signup">Create an account</Link>
+              New to Kotha Studio?{' '}
+              <Link to="/signup" state={from ? { from } : undefined}>
+                Create an account
+              </Link>
             </p>
-            <span className="ax-foot__alt mono">
-              <Link to="/admin/login">Admin sign in →</Link>
-            </span>
           </>
         ) : (
           <p>

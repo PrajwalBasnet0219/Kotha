@@ -1051,6 +1051,13 @@
   gap: 10px;
 }
 
+.board-defaults {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin-top: 4px;
+}
+
 .board-stat__label {
   margin: 0;
   font-size: 11px;

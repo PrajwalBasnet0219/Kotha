@@ -14,7 +14,7 @@ export function RequireAuth({ roles, children }: RequireAuthProps) {
 
   if (!user) {
     const adminOnly = roles?.length === 1 && roles[0] === 'admin';
-    return <Navigate to={adminOnly ? '/admin/login' : '/signin'} replace state={{ from: location.pathname }} />;
+    return <Navigate to={adminOnly ? '/admin/login' : '/signin'} replace state={{ from: `${location.pathname}${location.search}` }} />;
   }
 
   if (roles && !roles.includes(user.role)) {

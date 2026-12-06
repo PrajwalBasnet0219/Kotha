@@ -41,7 +41,7 @@ export type Opening = {
   panels?: number;
 };
 
-export type RoofType = 'flat' | 'shed' | 'gable' | 'hip';
+export type RoofType = 'flat' | 'shed' | 'gable' | 'hip' | 'custom';
 
 /** Optional roof. A plan is valid without one. */
 export type Roof = {
@@ -50,6 +50,13 @@ export type Roof = {
   pitch: number;
   /** Eaves overhang past the outer wall, in millimetres. */
   overhang: number;
+  /**
+   * Custom roofs: ridge position across the depth, 0-1.
+   * 0.5 is centred; lower or higher makes an asymmetric gable.
+   */
+  ridge?: number;
+  /** Custom roofs: extra eave lift in millimetres (raised kerb). */
+  lift?: number;
 };
 
 export type RoomKind = 'room' | 'stair' | 'balcony';
@@ -78,6 +85,18 @@ export type Note = {
 export type Sketch = {
   id: string;
   points: Pt[];
+};
+
+/** A scale figure placed in the room. Visual reference only; not structural. */
+export type Human = {
+  id: string;
+  /** Centre of the figure in plan millimetres. */
+  x: number;
+  y: number;
+  /** Head-to-floor height in millimetres. */
+  height: number;
+  /** Degrees, clockwise in plan. */
+  rotation: number;
 };
 
 export type FurnitureItem = {
@@ -110,6 +129,8 @@ export type Floor = {
   notes?: Note[];
   /** Client sketches are visual only and are ignored by the plan exports. */
   sketches?: Sketch[];
+  /** Scale figures placed for a sense of size; never structural. */
+  humans?: Human[];
 };
 
 export type BlueprintDoc = {
@@ -136,6 +157,8 @@ export type Tool =
   | 'dimension'
   | 'note'
   | 'sketch'
+  | 'eraser'
+  | 'human'
   | 'block'
   | 'measure';
 

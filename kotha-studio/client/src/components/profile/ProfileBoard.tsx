@@ -8,6 +8,8 @@ import {
   useDb,
   type UserRecord,
 } from '../../lib/store';
+import { NEW_ROOF, readDesignDefaults, writeDesignDefaults } from '../../blueprint/designDefaults';
+import type { RoofType } from '../../blueprint/types';
 import { Availability, Monogram } from './ProfileCard';
 import { MiniPlan } from '../landing/MiniPlan';
 
@@ -34,6 +36,22 @@ export function ProfileBoard({ user, own = false, onEdit, onSecurity }: Props) {
   const activity = db.activity.filter((entry) => entry.actor === user.name).slice(0, 5);
   const isDesigner = user.role === 'designer';
   const avatar = profile.avatarData || profile.avatarUrl || null;
+  const [defaults, setDefaults] = useState(readDesignDefaults);
+
+  const saveDefaults = (next: ReturnType<typeof readDesignDefaults>) => {
+    setDefaults(next);
+    writeDesignDefaults(next);
+  };
+
+  const setDefaultRoofType = (value: string) => {
+    saveDefaults({
+      ...defaults,
+      roof:
+        value === 'none'
+          ? null
+          : { ...NEW_ROOF, ...defaults.roof, type: value as RoofType },
+    });
+  };
 
   const toggle = (key: NoticeKey) => {
     setUiSetting(key, !ui[key]);
@@ -163,6 +181,84 @@ export function ProfileBoard({ user, own = false, onEdit, onSecurity }: Props) {
             </section>
           ))}
         </div>
+
+        {own ? (
+          <section className="board-card">
+            <p className="mono board-card__title">Design defaults</p>
+            <div className="board-defaults">
+              <label className="field">
+                <span className="mono">Scale figure · {defaults.humanHeight} mm</span>
+                <input
+                  type="range"
+                  min={800}
+                  max={2400}
+                  step={10}
+                  value={defaults.humanHeight}
+                  onChange={(event) =>
+                    saveDefaults({ ...defaults, humanHeight: Number(event.target.value) })
+                  }
+                />
+              </label>
+              <label className="field">
+                <span className="mono">New-floor roof</span>
+                <select
+                  value={defaults.roof?.type ?? 'none'}
+                  onChange={(event) => setDefaultRoofType(event.target.value)}
+                >
+                  <option value="none">No roof</option>
+                  <option value="flat">Flat</option>
+                  <option value="shed">Shed</option>
+                  <option value="gable">Gable</option>
+                  <option value="hip">Hip</option>
+                  <option value="custom">Custom</option>
+                </select>
+              </label>
+              {defaults.roof && defaults.roof.type !== 'flat' ? (
+                <label className="field">
+                  <span className="mono">Pitch · {defaults.roof.pitch}°</span>
+                  <input
+                    type="range"
+                    min={5}
+                    max={55}
+                    step={1}
+                    value={defaults.roof.pitch}
+                    onChange={(event) =>
+                      saveDefaults({
+                        ...defaults,
+                        roof: defaults.roof
+                          ? { ...defaults.roof, pitch: Number(event.target.value) }
+                          : defaults.roof,
+                      })
+                    }
+                  />
+                </label>
+              ) : null}
+              {defaults.roof ? (
+                <label className="field">
+                  <span className="mono">Overhang · {defaults.roof.overhang} mm</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1200}
+                    step={50}
+                    value={defaults.roof.overhang}
+                    onChange={(event) =>
+                      saveDefaults({
+                        ...defaults,
+                        roof: defaults.roof
+                          ? { ...defaults.roof, overhang: Number(event.target.value) }
+                          : defaults.roof,
+                      })
+                    }
+                  />
+                </label>
+              ) : null}
+            </div>
+            <p className="mono board-note">
+              Used when a new floor or a Studio scale figure is added.
+            </p>
+          </section>
+        ) : null}
 
         <section className="board-card">
           <div className="board-card__head">

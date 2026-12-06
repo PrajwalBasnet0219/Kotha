@@ -22,8 +22,9 @@ import {
   wallSegmentsFor,
   visibleWalls,
 } from '../../blueprint/geometry';
-import type { Floor, FurnitureItem, Note, Opening, Pt, Room, Tool, Wall } from '../../blueprint/types';
+import type { Floor, FurnitureItem, Human, Note, Opening, Pt, Room, Tool, Wall } from '../../blueprint/types';
 import { uid } from '../../lib/store';
+import { readDesignDefaults } from '../../blueprint/designDefaults';
 import { useTheme } from '../../lib/theme';
 import { reducedMotion } from '../../lib/motion';
 import Crosshair from '../reactbits/Crosshair';
@@ -34,6 +35,7 @@ export type Selection =
   | { kind: 'opening'; id: string }
   | { kind: 'furniture'; id: string }
   | { kind: 'note'; id: string }
+  | { kind: 'human'; id: string }
   | null;
 
 export type RemoteCursor = {
@@ -88,10 +90,21 @@ type Drag =
   | { kind: 'wall'; id: string; start: Pt; preview: WallPreview; moved: boolean }
   | { kind: 'room'; id: string; start: Pt; preview: Pt[]; startPoints: Pt[]; moved: boolean }
   | { kind: 'note'; id: string; start: Pt; origin: Pt; preview: Pt; moved: boolean }
+  | { kind: 'human'; id: string; start: Pt; origin: Pt; preview: Pt; moved: boolean }
   | { kind: 'marquee'; start: Pt; current: Pt; moved: boolean }
   | { kind: 'pan'; startClient: Pt; startCenter: Pt };
 
 const zip = 'kotha-' + Math.random().toString(36).slice(2, 8);
+
+/** Shortest distance from a point to a line segment, in plan millimetres. */
+function distanceToSegment(p: Pt, a: Pt, b: Pt): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const lengthSq = dx * dx + dy * dy;
+  if (lengthSq === 0) return dist(p, a);
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSq));
+  return dist(p, { x: a.x + t * dx, y: a.y + t * dy });
+}
 
 function nearestWall(floor: Floor, p: Pt): { wall: Wall; offset: number; distance: number } | null {
   let best: { wall: Wall; offset: number; distance: number } | null = null;
@@ -515,6 +528,25 @@ export function PlanCanvas({
 
   const commitFloor = (updater: (current: Floor) => Floor) => onChange(updater);
 
+  /** Eraser: remove whole freehand strokes the pointer touches. Only sketches
+   *  are affected — walls, furniture and notes are left alone. */
+  const eraseSketchesAt = (p: Pt) => {
+    const radius = 150;
+    const hit = (floor.sketches ?? []).filter((sketch) => {
+      const points = sketch.points;
+      if (points.length === 0) return false;
+      if (points.length === 1) return dist(p, points[0]) <= radius;
+      return points.some((point, index) => index > 0 && distanceToSegment(p, points[index - 1], point) <= radius);
+    });
+    if (hit.length === 0) return;
+    const doomed = new Set(hit.map((sketch) => sketch.id));
+    commitFloor((current) => ({
+      ...current,
+      sketches: (current.sketches ?? []).filter((sketch) => !doomed.has(sketch.id)),
+    }));
+    onStatus(hit.length === 1 ? 'Sketch erased.' : `${hit.length} sketches erased.`, 'ok');
+  };
+
   const finishWallRun = (points: Pt[]) => {
     if (points.length < 2) {
       setDraft([]);
@@ -666,6 +698,19 @@ export function PlanCanvas({
     onStatus('Annotation added — drag it, or edit it in the panel.', 'ok');
   };
 
+  const placeHuman = (p: Pt) => {
+    const human: Human = {
+      id: uid('human'),
+      x: p.x,
+      y: p.y,
+      height: readDesignDefaults().humanHeight,
+      rotation: 0,
+    };
+    commitFloor((current) => ({ ...current, humans: [...(current.humans ?? []), human] }));
+    onSelect({ kind: 'human', id: human.id });
+    onStatus('Scale figure placed — drag it, or set the height in the panel.', 'ok');
+  };
+
   const onBackgroundPointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
     const wantsPan =
       event.button === 1 ||
@@ -681,6 +726,11 @@ export function PlanCanvas({
     const p = snapEndpoint(floor, snapPt(toWorld(event)));
     if (tool === 'sketch') {
       setSketchDraft([p]);
+      (event.currentTarget as Element).setPointerCapture(event.pointerId);
+      return;
+    }
+    if (tool === 'eraser') {
+      eraseSketchesAt(toWorld(event));
       (event.currentTarget as Element).setPointerCapture(event.pointerId);
       return;
     }
@@ -716,6 +766,7 @@ export function PlanCanvas({
     if (tool === 'window') return placeOpening(toWorld(event), 'window');
     if (tool === 'furniture') return placeFurniture(snapPt(toWorld(event)));
     if (tool === 'note') return placeNote(snapPt(toWorld(event)));
+    if (tool === 'human') return placeHuman(snapPt(toWorld(event)));
     if (tool === 'block') return onPlaceBlock?.(snapPt(toWorld(event)));
     // Select tool on empty sheet: begin a marquee. A click without movement
     // still clears the selection.
@@ -728,6 +779,10 @@ export function PlanCanvas({
     const p = toWorld(event);
     setHover(p);
     onCursorMove?.(p);
+    if (tool === 'eraser' && (event.buttons & 1)) {
+      eraseSketchesAt(p);
+      return;
+    }
     if (tool === 'sketch' && sketchDraft.length) {
       const last = sketchDraft[sketchDraft.length - 1];
       if (dist(last, p) > 24) setSketchDraft([...sketchDraft, p]);
@@ -797,6 +852,16 @@ export function PlanCanvas({
         moved: drag.moved || Math.abs(dx) + Math.abs(dy) > 1,
       });
     }
+    if (drag?.kind === 'human') {
+      const snapP = snapPt(p);
+      const dx = snapP.x - drag.start.x;
+      const dy = snapP.y - drag.start.y;
+      setDrag({
+        ...drag,
+        preview: { x: drag.origin.x + dx, y: drag.origin.y + dy },
+        moved: drag.moved || Math.abs(dx) + Math.abs(dy) > 1,
+      });
+    }
   };
 
   const marqueeHits = (a: Pt, b: Pt): string[] => {
@@ -827,6 +892,9 @@ export function PlanCanvas({
     }
     for (const note of floor.notes ?? []) {
       if (inside({ x: note.x, y: note.y })) ids.push(note.id);
+    }
+    for (const human of floor.humans ?? []) {
+      if (inside({ x: human.x, y: human.y })) ids.push(human.id);
     }
     return ids;
   };
@@ -877,7 +945,9 @@ export function PlanCanvas({
                 ? 'opening'
                 : id.startsWith('note_')
                   ? 'note'
-                  : 'furniture';
+                  : id.startsWith('human_')
+                    ? 'human'
+                    : 'furniture';
           onSelect({ kind, id } as Selection);
         } else if (ids.length > 1) {
           onStatus(`${ids.length} objects highlighted. Delete removes all of them.`, 'info');
@@ -1001,6 +1071,20 @@ export function PlanCanvas({
       setDrag(null);
       return;
     }
+    if (drag?.kind === 'human') {
+      if (drag.moved) {
+        const preview = drag.preview;
+        commitFloor((current) => ({
+          ...current,
+          humans: (current.humans ?? []).map((human) =>
+            human.id === drag.id ? { ...human, x: preview.x, y: preview.y } : human,
+          ),
+        }));
+        onStatus('Scale figure moved.', 'ok');
+      }
+      setDrag(null);
+      return;
+    }
     if (rectStart) {
       finishRect(rectStart, snapPt(toWorld(event)));
       setRectStart(null);
@@ -1082,6 +1166,22 @@ export function PlanCanvas({
       start: snapPt(toWorld(event)),
       origin: { x: note.x, y: note.y },
       preview: { x: note.x, y: note.y },
+      moved: false,
+    });
+    svgRef.current?.setPointerCapture(event.pointerId);
+  };
+
+  const startHumanDrag = (event: React.PointerEvent, human: Human) => {
+    if (tool !== 'select') return;
+    event.stopPropagation();
+    onSelect({ kind: 'human', id: human.id });
+    onHighlight([]);
+    setDrag({
+      kind: 'human',
+      id: human.id,
+      start: snapPt(toWorld(event)),
+      origin: { x: human.x, y: human.y },
+      preview: { x: human.x, y: human.y },
       moved: false,
     });
     svgRef.current?.setPointerCapture(event.pointerId);
@@ -1674,6 +1774,31 @@ export function PlanCanvas({
               );
             })
           : null}
+
+        {/* Scale figures: a top-view head and shoulders; height shows below. */}
+        {(floor.humans ?? []).map((human) => {
+          const isSelected = selected?.kind === 'human' && selected.id === human.id;
+          const isHovered = hoverId === human.id && tool === 'select';
+          const shown = drag?.kind === 'human' && drag.id === human.id ? { ...human, ...drag.preview } : human;
+          const ink = isSelected ? 'var(--ink)' : isHovered ? 'var(--select-blue)' : 'var(--ink-55, #666)';
+          return (
+            <g
+              key={human.id}
+              transform={`translate(${shown.x} ${shown.y}) rotate(${human.rotation})`}
+              onPointerDown={(event) => startHumanDrag(event, human)}
+              onPointerEnter={() => setHoverId(human.id)}
+              onPointerLeave={() => setHoverId((id) => (id === human.id ? null : id))}
+              style={{ cursor: tool === 'select' ? 'grab' : 'default' }}
+            >
+              <ellipse rx={170} ry={115} fill="var(--paper, #fff)" fillOpacity={0.85} stroke={ink} strokeWidth={isSelected || isHovered ? 22 : 12} />
+              <circle r={92} fill="var(--paper, #fff)" stroke={ink} strokeWidth={isSelected || isHovered ? 22 : 12} />
+              <circle r={34} fill={ink} />
+              <text y={260} textAnchor="middle" fontSize={110} fill={ink} style={{ pointerEvents: 'none' }}>
+                {Math.round(human.height)}
+              </text>
+            </g>
+          );
+        })}
 
         {(floor.notes ?? []).map((note) => {
           const isSelected = selected?.kind === 'note' && selected.id === note.id;

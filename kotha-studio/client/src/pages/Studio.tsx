@@ -8,7 +8,6 @@ import {
   uid,
   roleLabel,
   formatDate,
-  formatNpr,
   setListing,
   lifecycleLabel,
   lifecycleOf,
@@ -19,14 +18,13 @@ import { LikeButton } from '../components/ui/LikeButton';
 import { PublishFlow } from '../components/publish/PublishFlow';
 import { DistortionWave } from '../components/libraries/DistortionWave';
 import { MiniPlan } from '../components/landing/MiniPlan';
+import { StudioDesignPanel } from '../components/studio/StudioDesignPanel';
 
 export function Studio() {
   const { user } = useAuth();
   const db = useDb();
 
-  const [tab, setTab] = useState<'plans' | 'catalogue'>('plans');
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('All');
+  const [tab, setTab] = useState<'plans' | 'history'>('plans');
   const [selected, setSelected] = useState<string | null>(null);
   const [wavePlan, setWavePlan] = useState<string | null>(null);
   const [listingPrice, setListingPrice] = useState('');
@@ -43,15 +41,14 @@ export function Studio() {
 
   const selectedProject = projects.find((project) => project.id === selected) ?? null;
 
-  const visibleProducts = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return db.products.filter((product) => {
-      if (product.state !== 'published') return false;
-      if (category !== 'All' && product.category !== category) return false;
-      if (q && !product.name.toLowerCase().includes(q) && !product.material.toLowerCase().includes(q)) return false;
-      return true;
-    });
-  }, [db.products, category, query]);
+  const history = useMemo(() => {
+    if (!user) return [];
+    const entries =
+      user.role === 'client'
+        ? db.activity.filter((entry) => entry.actor === user.name)
+        : db.activity;
+    return entries.slice(0, 40);
+  }, [db.activity, user]);
 
   const createPlan = () => {
     if (!user) return;
@@ -98,7 +95,7 @@ export function Studio() {
         </Link>
 
         <nav className="shell__nav" aria-label="Workspace">
-          {(['plans', 'catalogue'] as const).map((item, index) => (
+          {(['plans', 'history'] as const).map((item, index) => (
             <button
               key={item}
               type="button"
@@ -106,7 +103,7 @@ export function Studio() {
               onClick={() => setTab(item)}
             >
               <span className="mono">{String(index + 1).padStart(2, '0')}</span>
-              {item === 'plans' ? 'Plans' : 'Catalogue'}
+              {item === 'plans' ? 'Plans' : 'History'}
             </button>
           ))}
         </nav>
@@ -122,7 +119,7 @@ export function Studio() {
           <div>
             <p className="mono shell__kicker">Workspace · {roleLabel(user.role)}</p>
             <h1 className="shell__title">
-              {tab === 'plans' ? 'Plans on the board.' : tab === 'catalogue' ? 'The catalogue.' : 'Account.'}
+              {tab === 'plans' ? 'Plans.' : 'History.'}
             </h1>
           </div>
           <div className="shell__user">
@@ -151,9 +148,6 @@ export function Studio() {
               {projects.length === 0 ? (
                 <div className="empty">
                   <p className="empty__title">No plans yet.</p>
-                  <p className="empty__lede">
-                    Open a blank sheet and set the scale.
-                  </p>
                   <button type="button" className="btn" onClick={createPlan}>
                     Open a plan
                   </button>
@@ -206,10 +200,7 @@ export function Studio() {
                   <div className="detail detail--sent">
                     <p className="mono detail__kicker">Sent for review</p>
                     <h2>{selectedProject.name} is with the admin.</h2>
-                    <p className="detail__meta mono">
-                      Your blueprint and 3D preview are queued for approval. The studio will mark it
-                      ready when it passes.
-                    </p>
+                    <p className="detail__meta mono">Awaiting approval.</p>
                   </div>
                 }
               >
@@ -238,6 +229,11 @@ export function Studio() {
                   <p className="mono detail__status-line">
                     Status · {lifecycleLabel(lifecycleOf(selectedProject))}
                   </p>
+
+                  <StudioDesignPanel
+                    projectId={selectedProject.id}
+                    projectName={selectedProject.name}
+                  />
 
                   <PublishFlow
                     project={selectedProject}
@@ -296,58 +292,40 @@ export function Studio() {
                 </DistortionWave>
               ) : (
                 <div className="empty empty--detail">
-                  <p className="mono">Select a plan to edit its details.</p>
+                  <p className="mono">Select a plan.</p>
                 </div>
               )}
             </aside>
           </div>
         ) : null}
 
-        {tab === 'catalogue' ? (
-          <div className="catalogue">
-            <div className="catalogue__toolbar">
-              <label className="field field--inline">
-                <span className="mono">Search</span>
-                <input
-                  type="search"
-                  value={query}
-                  placeholder="Sofa, ash, lighting…"
-                  onChange={(event) => setQuery(event.target.value)}
-                />
-              </label>
-              <label className="field field--inline">
-                <span className="mono">Category</span>
-                <select value={category} onChange={(event) => setCategory(event.target.value)}>
-                  <option value="All">All</option>
-                  {db.categories.map((entry) => (
-                    <option key={entry.id} value={entry.name}>
-                      {entry.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+        {tab === 'history' ? (
+          <div className="studio-history">
+            <div className="studio-history__head">
+              <p className="mono">
+                {history.length.toString().padStart(2, '0')} entr{history.length === 1 ? 'y' : 'ies'}
+              </p>
             </div>
 
-            <div className="catalogue-grid">
-              {visibleProducts.map((product) => (
-                <article key={product.id} className="cat-card">
-                  <div className="cat-card__top">
-                    <span className="mono cat-card__cat">{product.category}</span>
-                    <span className="mono cat-card__fit">
-                      {product.w} × {product.d} × {product.h} mm
-                    </span>
-                  </div>
-                  <h3>{product.name}</h3>
-                  <p className="cat-card__mat">{product.material}</p>
-                  <p className="mono cat-card__meta">
-                    Budget guide · NPR {formatNpr(product.price)}
-                  </p>
-                </article>
-              ))}
-            </div>
-            {visibleProducts.length === 0 ? (
-              <p className="mono empty-inline">No pieces match that filter.</p>
-            ) : null}
+            {history.length === 0 ? (
+              <div className="empty">
+                <p className="empty__title">No history yet.</p>
+                <button type="button" className="btn" onClick={() => setTab('plans')}>
+                  Back to plans
+                </button>
+              </div>
+            ) : (
+              <ul className="activity-list studio-history__list">
+                {history.map((entry) => (
+                  <li key={entry.id}>
+                    <p className="activity-list__action">{entry.action}</p>
+                    <p className="mono">
+                      {entry.actor} · {formatDate(entry.at)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         ) : null}
       </div>

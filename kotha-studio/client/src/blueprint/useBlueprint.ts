@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { uid } from '../lib/store';
 import { DEFAULT_FLOOR_COLOR, DEFAULT_WALL_COLOR, DEFAULT_WALL_THICKNESS } from './geometry';
+import { readDesignDefaults } from './designDefaults';
 import type { BlueprintDoc, Floor, Room } from './types';
 
 const HISTORY_LIMIT = 60;
@@ -10,22 +11,26 @@ function keyFor(projectId: string) {
 }
 
 function blankFloor(index: number): Floor {
+  const defaults = readDesignDefaults();
   return {
     id: uid('floor'),
     name: index === 0 ? 'Ground floor' : `${index}${index === 1 ? 'st' : index === 2 ? 'nd' : index === 3 ? 'rd' : 'th'} floor`,
     wallColor: DEFAULT_WALL_COLOR,
     floorColor: DEFAULT_FLOOR_COLOR,
+    roof: defaults.roof ? { ...defaults.roof } : undefined,
     walls: [],
     openings: [],
     rooms: [],
     furniture: [],
     notes: [],
     sketches: [],
+    humans: [],
   };
 }
 
 /** A small, honest starter room so the sheet is never a dead canvas. */
 function starterFloor(): Floor {
+  const defaults = readDesignDefaults();
   const room: Room = {
     id: uid('room'),
     name: 'Living room',
@@ -48,12 +53,14 @@ function starterFloor(): Floor {
     name: 'Ground floor',
     wallColor: DEFAULT_WALL_COLOR,
     floorColor: DEFAULT_FLOOR_COLOR,
+    roof: defaults.roof ? { ...defaults.roof } : undefined,
     walls: [wall(room.points[0], room.points[1]), wall(room.points[1], room.points[2]), wall(room.points[2], room.points[3]), wall(room.points[3], room.points[0])],
     openings: [],
     rooms: [room],
     furniture: [],
     notes: [],
     sketches: [],
+    humans: [],
   };
 }
 
@@ -89,6 +96,7 @@ function load(projectId: string, name: string): BlueprintDoc {
         floorColor: floor.floorColor ?? DEFAULT_FLOOR_COLOR,
         notes: floor.notes ?? [],
         sketches: floor.sketches ?? [],
+        humans: floor.humans ?? [],
         rooms: floor.rooms.map((room) => ({ ...room, kind: room.kind ?? 'room' })),
         openings: floor.openings.map((opening) => ({
           ...opening,
@@ -99,6 +107,23 @@ function load(projectId: string, name: string): BlueprintDoc {
     };
   } catch {
     return newDoc(projectId, name);
+  }
+}
+
+/** Read a saved plan without mounting the full editor. */
+export function readBlueprintDocument(projectId: string, projectName: string): BlueprintDoc {
+  return load(projectId, projectName);
+}
+
+/** Write a plan from a lightweight surface such as the Studio panel. */
+export function writeBlueprintDocument(projectId: string, doc: BlueprintDoc): void {
+  try {
+    window.localStorage.setItem(
+      keyFor(projectId),
+      JSON.stringify({ ...doc, updatedAt: new Date().toISOString() }),
+    );
+  } catch {
+    /* keep working in memory */
   }
 }
 

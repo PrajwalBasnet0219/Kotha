@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, roleHome } from '../auth/AuthProvider';
 import { AccessShell } from '../components/auth/AccessShell';
 import { CodeInput } from '../components/auth/CodeInput';
@@ -12,6 +12,7 @@ const RESEND_SECONDS = 45;
 
 export function SignUp() {
   const navigate = useNavigate();
+  const from = (useLocation().state as { from?: string } | null)?.from;
   const { completeSignup } = useAuth();
 
   const [name, setName] = useState('');
@@ -100,7 +101,7 @@ export function SignUp() {
     if (result.verificationRequired === false && result.user) {
       const local = await completeSignup(result.user, password);
       if (!local.ok) { setError(local.error); return; }
-      navigate(roleHome(local.user.role), { replace: true });
+      navigate(from && from !== '/signup' ? from : roleHome(local.user.role), { replace: true });
       return;
     }
 
@@ -128,7 +129,7 @@ export function SignUp() {
       setCodeError(local.error);
       return;
     }
-    navigate(roleHome(local.user.role), { replace: true });
+    navigate(from && from !== '/signup' ? from : roleHome(local.user.role), { replace: true });
   };
 
   const backToDetails = () => {
@@ -160,9 +161,6 @@ export function SignUp() {
           <p>
             Already have an account? <Link to="/signin">Sign in</Link>
           </p>
-          <span className="ax-foot__alt mono">
-            <Link to="/admin/login">Admin sign in →</Link>
-          </span>
         </>
       }
     >

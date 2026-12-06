@@ -118,7 +118,7 @@
   position: relative;
   /* Keep the wordmark readable above the upper arc, front icons and bottom
      fade — no unknown overlay should sit on a letter, especially the K. */
-  z-index: 4;
+  z-index: 6;
   display: flex;
   flex-direction: column;
   align-items: center;

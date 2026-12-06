@@ -194,8 +194,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         };
       }
       clearFailures(address);
+      // The studio owner address is always an admin, even if the local record
+      // was created before it was promoted. Admin sign-in reads this role.
+      const signedIn: UserRecord =
+        isOwnerEmail(address) && found.role !== 'admin'
+          ? { ...found, role: 'admin' as const }
+          : found;
+      if (signedIn !== found) {
+        mutate((current) => ({
+          ...current,
+          users: current.users.map((item) => (item.id === found.id ? signedIn : item)),
+        }));
+      }
       mutate((current) => withActivity(current, found.name, 'signed in'));
-      return enter(found, remember);
+      return enter(signedIn, remember);
     },
     [db.users, enter],
   );
@@ -216,7 +228,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const existing = db.users.find((item) => item.email === address);
       if (existing) {
         // Re-creating a previously-closed address revives it; no tombstone.
-        const merged = { ...existing, ...entry, source: 'password', secret, deletedAt: undefined } as UserRecord;
+        const merged = {
+          ...existing,
+          ...entry,
+          role: isOwnerEmail(address) || entry.role === 'admin' ? 'admin' : existing.role,
+          source: 'password',
+          secret,
+          deletedAt: undefined,
+        } as UserRecord;
         mutate((current) => ({
           ...current,
           users: current.users.map((item) => (item.id === existing.id ? merged : item)),
@@ -229,7 +248,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         id: entry.id || uid('user'),
         email: address,
         name: entry.name.trim() || address.split('@')[0],
-        role: isOwnerEmail(address) ? 'admin' : entry.role === 'designer' ? 'designer' : 'client',
+        role: isOwnerEmail(address)
+          ? 'admin'
+          : entry.role === 'admin'
+            ? 'admin'
+            : entry.role === 'designer'
+              ? 'designer'
+              : 'client',
         source: 'password',
         secret,
         createdAt: entry.createdAt || new Date().toISOString(),
@@ -293,9 +318,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (existing) {
         return enter(existing, true);
       }
-      if ((db.deletedAccounts ?? []).some((entry) => entry.email === address)) {
-        return { ok: false, error: 'This email is linked to a closed account. Contact the studio to restore access.' };
-      }
       const entry: UserRecord = {
         id: uid('user'),
         name: cleanName || address.split('@')[0],
@@ -312,6 +334,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             ...current,
             users: [...current.users, entry],
             projects: [project, ...current.projects],
+            deletedAccounts: (current.deletedAccounts ?? []).filter(
+              (tombstone) => tombstone.email !== address,
+            ),
           },
           entry.name,
           'joined with Google',

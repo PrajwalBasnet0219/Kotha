@@ -7,9 +7,17 @@
     "api/index.ts": {
       "maxDuration": 30,
       "includeFiles": "server/src/**"
+    },
+    "api/socket-io.ts": {
+      "maxDuration": 60,
+      "includeFiles": "server/src/**"
     }
   },
   "rewrites": [
+    {
+      "source": "/api/socket-io/(.*)",
+      "destination": "/api/socket-io"
+    },
     {
       "source": "/api/(.*)",
       "destination": "/api"

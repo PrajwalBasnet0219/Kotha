@@ -52,6 +52,16 @@
   letter-spacing: 0.01em;
 }
 
+/* The hero wordmark is solid ink, not a clipped hatch. Some browsers paint a
+   clipped-background letter (notably the K) as a full rectangle; solid ink
+   keeps every letter crisp and readable. */
+.wordmark.blueprint-type,
+.wordmark.blueprint-type .float-char {
+  background: none;
+  color: var(--ink);
+  -webkit-text-fill-color: var(--ink);
+}
+
 /* The paper halo stays tight so objects on the lower arc remain visible in
    the gaps around the letters. */
 .wordmark.blueprint-type::before {
@@ -105,5 +115,20 @@
     background: none;
     color: var(--ink);
     -webkit-text-fill-color: currentColor;
+  }
+}
+
+/* Fallback: if the browser cannot clip a background to text, the hatch would
+   paint as solid blocks behind transparent letters — the hero K would read as
+   a rectangle. Use plain ink instead. */
+@supports not ((-webkit-background-clip: text) or (background-clip: text)) {
+  .blueprint-type,
+  .blueprint-type .craft-ink,
+  .blueprint-type .float-char,
+  .blueprint-type .shatter-piece,
+  .blueprint-type .shatter-size {
+    background: none;
+    color: var(--ink);
+    -webkit-text-fill-color: var(--ink);
   }
 }

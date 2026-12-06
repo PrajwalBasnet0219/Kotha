@@ -89,6 +89,8 @@ const DRAFTING: Group[] = [
       { id: 'area', label: 'Room area', icon: 'M4 4h16v16H4zM8 16h8v-8', command: 'area', large: true },
       { id: 'note', label: 'Note', icon: 'M5 5h14M7 5v9a4 4 0 0 0 4 4h8M15 14l4 4M19 14l-4 4', tool: 'note' },
       { id: 'sketch', label: 'Sketch', icon: 'M4 18c4-8 6 2 9-5s4 3 7-2', tool: 'sketch' },
+      { id: 'eraser', label: 'Eraser', icon: 'M4 20h16M14 4l6 6-9 9H5l-1-1zM9 9l6 6', tool: 'eraser' },
+      { id: 'human', label: 'Human', icon: 'M12 4a2.6 2.6 0 1 1 0 5.2A2.6 2.6 0 0 1 12 4ZM6 21v-5a6 6 0 0 1 12 0v5M9 21l1-5M15 21l-1-5', tool: 'human' },
       { id: 'dims', label: 'Dimensions', icon: 'M4 12h16M4 8v8M20 8v8', layer: 'dimensions' },
       { id: 'count', label: 'Count', icon: 'M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z', command: 'count' },
       { id: 'overkill', label: 'Clean up', icon: 'M4 4 20 20M20 4 4 20M12 3v18', command: 'overkill' },
@@ -180,7 +182,7 @@ export function ToolSets({
 }: ToolSetsProps) {
   const [tab, setTab] = useState<'drafting' | 'modeling'>('drafting');
   const [closed, setClosed] = useState<Record<string, boolean>>({});
-  const CLIENT_TOOLS: Tool[] = ['select', 'sketch', 'furniture', 'note', 'measure'];
+  const CLIENT_TOOLS: Tool[] = ['select', 'sketch', 'eraser', 'human', 'furniture', 'note', 'measure'];
   const groups = (tab === 'drafting' ? DRAFTING : MODELING)
     .map((group) =>
       clientMode

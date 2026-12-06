@@ -184,20 +184,17 @@ export function Admin() {
   const closeUser = (id: string) => {
     const person = db.users.find((entry) => entry.id === id);
     if (!person || person.id === user.id) return;
-    if (!window.confirm(`Close ${person.name}'s account? Their email will be reserved.`)) return;
+    if (!window.confirm(`Delete ${person.name}'s account? This removes it and frees the email.`)) return;
     mutate((current) => {
-      const tombstone = { email: person.email.toLowerCase(), deletedAt: new Date().toISOString() };
-      const deletedAccounts = [...(current.deletedAccounts ?? []).filter((e) => e.email !== tombstone.email), tombstone];
+      const email = person.email.toLowerCase();
       return withActivity(
         {
           ...current,
-          users: current.users.map((entry) =>
-            entry.id === id ? { ...entry, deletedAt: tombstone.deletedAt } : entry,
-          ),
-          deletedAccounts,
+          users: current.users.filter((entry) => entry.id !== id),
+          deletedAccounts: (current.deletedAccounts ?? []).filter((entry) => entry.email !== email),
         },
         actor,
-        `closed ${person.name}'s account`,
+        `deleted ${person.name}'s account`,
       );
     });
   };
@@ -677,7 +674,6 @@ export function Admin() {
               </label>
               <span className="mono admin-toolbar__count">
                 {db.users.filter((e) => !e.deletedAt).length} active
-                {(db.deletedAccounts ?? []).length ? ` · ${(db.deletedAccounts ?? []).length} closed` : ''}
               </span>
             </div>
             <div className="admin-table-wrap">
@@ -755,29 +751,6 @@ export function Admin() {
               </tbody>
             </table>
             </div>
-            {(db.deletedAccounts ?? []).length > 0 ? (
-              <div className="admin-deleted">
-                <p className="mono admin-deleted__title">Closed accounts · email reserved</p>
-                <table className="admin-table">
-                  <thead>
-                    <tr>
-                      <th>Email</th>
-                      <th>Closed</th>
-                      <th>Note</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(db.deletedAccounts ?? []).map((entry) => (
-                      <tr key={entry.email}>
-                        <td className="mono admin-table__email">{entry.email}</td>
-                        <td className="mono">{formatDate(entry.deletedAt)}</td>
-                        <td className="mono">Cannot re-register with this email</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : null}
           </div>
         ) : null}
       </div>

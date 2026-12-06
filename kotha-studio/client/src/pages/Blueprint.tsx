@@ -51,7 +51,7 @@ import { ToolSets } from '../components/blueprint/ToolSets';
 import { FurniturePicker } from '../components/blueprint/FurniturePicker';
 import { DOOR_STYLES, WINDOW_STYLES, readOpeningTypes, removeOpeningType, saveOpeningType, type CustomOpeningType } from '../lib/openingTypes';
 import { pushNotice } from '../lib/store';
-import type { Floor, FurnitureItem, Note, Opening, OpeningStyle, Pt, Room, RoomKind, RoofType, Tool, Wall } from '../blueprint/types';
+import type { Floor, FurnitureItem, Human, Note, Opening, OpeningStyle, Pt, Room, RoomKind, RoofType, Tool, Wall } from '../blueprint/types';
 import '../styles/blueprint.css';
 
 const TOOLS: Array<{ id: Tool; label: string; key: string; group: string; icon: string }> = [
@@ -67,6 +67,8 @@ const TOOLS: Array<{ id: Tool; label: string; key: string; group: string; icon: 
   { id: 'dimension', label: 'Dimension', key: 'M', group: 'Annotate', icon: 'M4 12h16M4 8v8M20 8v8' },
   { id: 'note', label: 'Note', key: 'A', group: 'Annotate', icon: 'M5 5h14M7 5v9a4 4 0 0 0 4 4h8M15 14l4 4M19 14l-4 4' },
   { id: 'sketch', label: 'Sketch', key: 'K', group: 'Annotate', icon: 'M4 18c4-8 6 2 9-5s4 3 7-2' },
+  { id: 'eraser', label: 'Eraser', key: 'E', group: 'Annotate', icon: 'M4 20h16M14 4l6 6-9 9H5l-1-1zM9 9l6 6' },
+  { id: 'human', label: 'Human', key: 'U', group: 'Annotate', icon: 'M12 4a2.6 2.6 0 1 1 0 5.2A2.6 2.6 0 0 1 12 4ZM6 21v-5a6 6 0 0 1 12 0v5M9 21l1-5M15 21l-1-5' },
   { id: 'measure', label: 'Measure', key: 'G', group: 'Annotate', icon: 'M4 12h16M4 8v8M20 8v8M8 12h8' },
 ];
 
@@ -93,7 +95,8 @@ export function Blueprint() {
   const room = useMemo(() => sharedRoom || roomFor(projectKey), [sharedRoom, projectKey]);
   const [collabEnabled, setCollabEnabled] = useState(Boolean(sharedRoom));
   const isClient = user?.role === 'client';
-  const clientTools: Tool[] = ['select', 'pan', 'sketch', 'furniture', 'note', 'measure'];
+  const canCoop = user?.role === 'client' || user?.role === 'designer';
+  const clientTools: Tool[] = ['select', 'pan', 'sketch', 'eraser', 'human', 'furniture', 'note', 'measure'];
   const visibleTools = TOOLS.filter((entry) => !isClient || clientTools.includes(entry.id));
   const [shareOpen, setShareOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
@@ -101,10 +104,10 @@ export function Blueprint() {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    if (!sharedRoom) return;
+    if (!sharedRoom || !canCoop) return;
     rememberRoom(projectKey, sharedRoom);
     setCollabEnabled(true);
-  }, [sharedRoom, projectKey]);
+  }, [sharedRoom, projectKey, canCoop]);
 
   const {
     doc,
@@ -129,10 +132,10 @@ export function Blueprint() {
   } = useBlueprint(projectKey, project?.name ?? 'Untitled plan');
 
   const collab = useCollab({
-    room: collabEnabled ? room : null,
+    room: collabEnabled && canCoop ? room : null,
     user: user ? { id: user.id, name: user.name } : null,
     doc,
-    enabled: collabEnabled,
+    enabled: collabEnabled && canCoop,
     onRemote: applyRemote,
   });
 
@@ -150,7 +153,7 @@ export function Blueprint() {
   /** One entry point for every tool trigger: strip, wheel, keyboard and dock. */
   const chooseTool = (next: Tool) => {
     if (isClient && !clientTools.includes(next)) {
-      pushNotice('Client view: sketch, notes, furniture and measure only. Structural tools belong to the designer.', 'info');
+      pushNotice('Client view: sketch, eraser, notes, scale figures, furniture and measure only. Structural tools belong to the designer.', 'info');
       return;
     }
     if (next === 'dimension') {
@@ -262,6 +265,7 @@ export function Blueprint() {
   const selectedRoom = selected?.kind === 'room' ? floor.rooms.find((r) => r.id === selected.id) ?? null : null;
   const selectedItem = selected?.kind === 'furniture' ? floor.furniture.find((f) => f.id === selected.id) ?? null : null;
   const selectedNote = selected?.kind === 'note' ? (floor.notes ?? []).find((n) => n.id === selected.id) ?? null : null;
+  const selectedHuman = selected?.kind === 'human' ? (floor.humans ?? []).find((h) => h.id === selected.id) ?? null : null;
 
   const est = estimate(floor, doc.wallHeight);
   const rows = summaryRows(doc, floor);
@@ -279,6 +283,7 @@ export function Blueprint() {
         furniture: current.furniture.filter((item) => !ids.has(item.id)),
         rooms: current.rooms.filter((room) => !ids.has(room.id)),
         notes: (current.notes ?? []).filter((note) => !ids.has(note.id)),
+        humans: (current.humans ?? []).filter((human) => !ids.has(human.id)),
       }));
       notify(`${ids.size} objects removed.`, 'ok');
       setHighlight([]);
@@ -308,6 +313,12 @@ export function Blueprint() {
         notes: (current.notes ?? []).filter((note) => note.id !== selected.id),
       }));
       notify('Annotation removed.', 'ok');
+    } else if (selected.kind === 'human') {
+      updateFloor((current) => ({
+        ...current,
+        humans: (current.humans ?? []).filter((human) => human.id !== selected.id),
+      }));
+      notify('Scale figure removed.', 'ok');
     }
     setSelected(null);
   };
@@ -718,7 +729,7 @@ export function Blueprint() {
   };
 
   const projectFloorName = floor.name;
-  if (!project) {
+  if (!project && !sharedRoom) {
     return (
       <div className="bp-shell bp-shell--missing">
         <div className="empty">
@@ -849,9 +860,11 @@ export function Blueprint() {
             </div>
           ) : null}
 
-          <button type="button" className="bp-btn mono" onClick={() => setShareOpen(true)}>
-            Share{collabEnabled && collab.status === 'live' ? ' · live' : ''}
-          </button>
+          {canCoop ? (
+            <button type="button" className="bp-btn mono" onClick={() => setShareOpen(true)}>
+              Share{collabEnabled && collab.status === 'live' ? ' · live' : ''}
+            </button>
+          ) : null}
 
           <div className="bp-menu">
             <button type="button" className="bp-btn mono" onClick={() => setExportOpen((v) => !v)}>
@@ -1067,6 +1080,10 @@ export function Blueprint() {
                           ? 'Click the sheet, then type the annotation'
                           : tool === 'sketch'
                             ? 'Drag to sketch a visual note · walls and the plan are unchanged'
+                            : tool === 'eraser'
+                              ? 'Drag across a sketch to erase it'
+                            : tool === 'human'
+                              ? 'Click to place a scale figure · set its height in the panel'
                             : tool === 'measure'
                             ? 'Drag across the sheet to read a distance'
                             : tool === 'block'
@@ -1085,6 +1102,9 @@ export function Blueprint() {
                   <li><kbd>D</kbd> / <kbd>N</kbd> Door / window</li>
                   <li><kbd>F</kbd> Furniture · place from catalogue</li>
                   <li><kbd>A</kbd> Note · pin an annotation</li>
+                  <li><kbd>K</kbd> Sketch · drag a visual note</li>
+                  <li><kbd>E</kbd> Eraser · drag over a sketch</li>
+                  <li><kbd>U</kbd> Human · place a scale figure</li>
                   <li><kbd>G</kbd> Measure · drag a distance on the sheet</li>
                   <li><kbd>M</kbd> Dimensions on / off</li>
                   <li><kbd>Space</kbd> + drag to pan · wheel to zoom</li>
@@ -1348,6 +1368,19 @@ export function Blueprint() {
                 onChange={(text) => updateFloor((current) => setNoteText(current, selectedNote.id, text))}
                 onDelete={deleteSelected}
               />
+            ) : selectedHuman ? (
+              <HumanInspector
+                human={selectedHuman}
+                onPatch={(patch) =>
+                  updateFloor((current) => ({
+                    ...current,
+                    humans: (current.humans ?? []).map((human) =>
+                      human.id === selectedHuman.id ? { ...human, ...patch } : human,
+                    ),
+                  }))
+                }
+                onDelete={deleteSelected}
+              />
             ) : (
               <div className="bp-form">
                 <label className="bp-field">
@@ -1401,9 +1434,12 @@ export function Blueprint() {
                             value === 'none'
                               ? undefined
                               : {
+                                  ...current.roof,
                                   type: value as RoofType,
                                   pitch: current.roof?.pitch ?? 28,
                                   overhang: current.roof?.overhang ?? 450,
+                                  ridge: current.roof?.ridge ?? 0.5,
+                                  lift: current.roof?.lift ?? 0,
                                 },
                         }));
                       }}
@@ -1413,6 +1449,7 @@ export function Blueprint() {
                       <option value="shed">Shed</option>
                       <option value="gable">Gable</option>
                       <option value="hip">Hip</option>
+                      <option value="custom">Custom</option>
                     </select>
                   </label>
                   {floor.roof && floor.roof.type !== 'flat' ? (
@@ -1450,6 +1487,46 @@ export function Blueprint() {
                         }
                       />
                     </label>
+                  ) : null}
+                  {floor.roof?.type === 'custom' ? (
+                    <>
+                      <label className="bp-field">
+                        <span className="mono">Ridge · {Math.round((floor.roof.ridge ?? 0.5) * 100)}%</span>
+                        <input
+                          type="range"
+                          min={10}
+                          max={90}
+                          step={1}
+                          value={Math.round((floor.roof.ridge ?? 0.5) * 100)}
+                          onChange={(event) =>
+                            updateFloor((current) => ({
+                              ...current,
+                              roof: current.roof
+                                ? { ...current.roof, ridge: Number(event.target.value) / 100 }
+                                : current.roof,
+                            }))
+                          }
+                        />
+                      </label>
+                      <label className="bp-field">
+                        <span className="mono">Eave lift · {floor.roof.lift ?? 0} mm</span>
+                        <input
+                          type="range"
+                          min={0}
+                          max={1200}
+                          step={50}
+                          value={floor.roof.lift ?? 0}
+                          onChange={(event) =>
+                            updateFloor((current) => ({
+                              ...current,
+                              roof: current.roof
+                                ? { ...current.roof, lift: Number(event.target.value) }
+                                : current.roof,
+                            }))
+                          }
+                        />
+                      </label>
+                    </>
                   ) : null}
                   <p className="bp-note mono">Optional. The 3D preview shows it over this floor.</p>
                 </div>
@@ -1518,7 +1595,7 @@ export function Blueprint() {
         />
       ) : null}
 
-      {shareOpen ? (
+      {shareOpen && canCoop ? (
         <div className="bp-modal" role="dialog" aria-modal="true" aria-labelledby="bp-share-title">
           <button
             type="button"
@@ -1596,7 +1673,7 @@ export function Blueprint() {
 
                   <div className="bp-share__invite">
                     <label className="bp-field">
-                      <span className="mono">Invite by email</span>
+                      <span className="mono">Invite a client or designer</span>
                       <input
                         type="email"
                         value={inviteEmail}
@@ -1623,6 +1700,10 @@ export function Blueprint() {
                           setInviteNote(
                             'No account with that exact email. Accounts are only shown when the email matches.',
                           );
+                          return;
+                        }
+                        if (found.role !== 'client' && found.role !== 'designer') {
+                          setInviteNote('Co-op rooms are for clients and designers.');
                           return;
                         }
                         const result = await collab.invite(found.id);
@@ -1656,8 +1737,8 @@ export function Blueprint() {
                   </ul>
                   {isClient ? (
                     <p className="bp-note mono">
-                      Client toolset: select, sketch, notes, furniture and measure. Sketches are visual
-                      notes and never become walls.
+                      Client toolset: select, sketch, eraser, notes, scale figures, furniture and
+                      measure. Sketches are visual notes and never become walls.
                     </p>
                   ) : null}
                 </>
@@ -2227,6 +2308,61 @@ function ModifyPanel({
           <p className="bp-note mono">No saved blocks yet — select objects and press Save.</p>
         )}
       </div>
+    </div>
+  );
+}
+
+function HumanInspector({
+  human,
+  onPatch,
+  onDelete,
+}: {
+  human: Human;
+  onPatch: (patch: Partial<Human>) => void;
+  onDelete: () => void;
+}) {
+  return (
+    <div className="bp-form">
+      <p className="mono bp-form__label">Scale figure</p>
+      <label className="bp-field">
+        <span className="mono">Height · {Math.round(human.height)} mm</span>
+        <input
+          type="range"
+          min={800}
+          max={2400}
+          step={10}
+          value={human.height}
+          onChange={(event) => onPatch({ height: Number(event.target.value) })}
+        />
+      </label>
+      <label className="bp-field">
+        <span className="mono">Height · mm</span>
+        <input
+          type="number"
+          min={800}
+          max={2400}
+          step={10}
+          value={human.height}
+          onChange={(event) =>
+            onPatch({ height: Math.max(800, Math.min(2400, Number(event.target.value) || 1750)) })
+          }
+        />
+      </label>
+      <label className="bp-field">
+        <span className="mono">Rotation · deg</span>
+        <input
+          type="number"
+          step={15}
+          value={human.rotation}
+          onChange={(event) => onPatch({ rotation: Number(event.target.value) || 0 })}
+        />
+      </label>
+      <p className="mono bp-form__sub">
+        X {Math.round(human.x)} · Y {Math.round(human.y)} mm — drag it on the sheet to reposition.
+      </p>
+      <button type="button" className="bp-btn bp-btn--wide bp-btn--danger" onClick={onDelete}>
+        Remove figure
+      </button>
     </div>
   );
 }
