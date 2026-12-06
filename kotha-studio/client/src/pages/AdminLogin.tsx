@@ -34,6 +34,9 @@ export function AdminLogin() {
     setWrongRole(false);
     setBusy(true);
     const result = await signIn(email, password, false);
+    // Explicit server session for the admin-only account directory.
+    const { serverSignIn } = await import('../lib/otp');
+    await serverSignIn(email.trim().toLowerCase(), password);
     setBusy(false);
     if (!result.ok) {
       setError(result.error);
