@@ -17,6 +17,28 @@ adminRouter.use(authenticate, adminOnly, adminLimiter);
  * features will grow from here.
  */
 adminRouter.get(
+  '/users',
+  asyncHandler(async (_req, res) => {
+    const users = await User.find({}).sort({ createdAt: -1 });
+    return ok(
+      res,
+      users.map((user) => ({
+        id: String(user._id),
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        source: user.source,
+        isVerified: user.isVerified,
+        isActive: user.isActive,
+        avatarUrl: user.avatarUrl ?? '',
+        createdAt: (user as unknown as { createdAt?: Date }).createdAt,
+        profile: (user as unknown as { profile?: unknown }).profile ?? {},
+      })),
+    );
+  }),
+);
+
+adminRouter.get(
   '/overview',
   asyncHandler(async (_req, res) => {
     const [users, projects, furniture] = await Promise.all([

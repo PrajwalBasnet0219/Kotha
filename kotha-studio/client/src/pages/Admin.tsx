@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import {
@@ -12,6 +12,7 @@ import {
 } from '../lib/store';
 import { sheetSummary } from '../blueprint/library';import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { AccountMenu } from '../components/layout/AccountMenu';
+import { fetchAdminUsers } from '../lib/adminUsers';
 
 type Tab = 'overview' | 'library' | 'projects' | 'people' | 'market' | 'activity';
 
@@ -43,6 +44,27 @@ export function Admin() {
   const [peopleQuery, setPeopleQuery] = useState('');
   const [libraryQuery, setLibraryQuery] = useState('');
   const [activityQuery, setActivityQuery] = useState('');
+  const [serverUsers, setServerUsers] = useState<Awaited<ReturnType<typeof fetchAdminUsers>>>([]);
+
+  useEffect(() => {
+    let alive = true;
+    void fetchAdminUsers().then((list) => {
+      if (alive) setServerUsers(list);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const allUsers = useMemo(() => {
+    const merged = new Map<string, (typeof db.users)[number]>();
+    for (const entry of serverUsers) merged.set(entry.id, entry);
+    for (const entry of db.users) {
+      if (entry.deletedAt) continue;
+      merged.set(entry.id, { ...merged.get(entry.id), ...entry });
+    }
+    return [...merged.values()];
+  }, [serverUsers, db.users]);
 
   if (!user || user.role !== 'admin') return null;
 
@@ -54,7 +76,7 @@ export function Admin() {
   );
 
   const stats = useMemo(() => {
-    const active = db.users.filter((entry) => !entry.deletedAt);
+    const active = allUsers;
     return {
       users: active.length,
       clients: active.filter((entry) => entry.role === 'client').length,
@@ -69,7 +91,7 @@ export function Admin() {
       rooms: library.reduce((total, entry) => total + (entry.sheet?.rooms ?? 0), 0),
       pieces: library.reduce((total, entry) => total + (entry.sheet?.furniture ?? 0), 0),
     };
-  }, [db.users, db.projects, library]);
+  }, [allUsers, db.projects, library]);
 
   const filteredLibrary = useMemo(() => {
     const q = libraryQuery.trim().toLowerCase();
@@ -116,7 +138,7 @@ export function Admin() {
   };
 
   const setUserRole = (id: string, role: 'client' | 'designer' | 'admin') => {
-    const person = db.users.find((entry) => entry.id === id);
+    const person = allUsers.find((entry) => entry.id === id);
     if (!person || person.id === user.id) return;
     mutate((current) =>
       withActivity(
@@ -131,7 +153,7 @@ export function Admin() {
   };
 
   const closeUser = (id: string) => {
-    const person = db.users.find((entry) => entry.id === id);
+    const person = allUsers.find((entry) => entry.id === id);
     if (!person || person.id === user.id) return;
     if (!window.confirm(`Delete ${person.name}'s account? This removes it and frees the email.`)) return;
     mutate((current) => {
@@ -289,7 +311,7 @@ export function Admin() {
                   </li>
                 </ul>
                 <div className="admin-people-links">
-                  {db.users
+                  {allUsers
                     .filter((entry) => entry.role === 'designer')
                     .slice(0, 5)
                     .map((entry) => (
@@ -471,7 +493,7 @@ export function Admin() {
                       <span className="admin-table__name">{project.name}</span>
                     </td>
                     <td>
-                      {db.users.find((entry) => entry.id === project.ownerId)?.role === 'designer' ? (
+                      {allUsers.find((entry) => entry.id === project.ownerId)?.role === 'designer' ? (
                         <Link className="link-btn" to={`/designers/${project.ownerId}`}>
                           {project.owner} ↗
                         </Link>
@@ -573,7 +595,7 @@ export function Admin() {
                 />
               </label>
               <span className="mono admin-toolbar__count">
-                {db.users.filter((e) => !e.deletedAt).length} active
+                {allUsers.length} active
               </span>
             </div>
             <div className="admin-table-wrap">
@@ -589,8 +611,7 @@ export function Admin() {
                 </tr>
               </thead>
               <tbody>
-                {db.users
-                  .filter((person) => !person.deletedAt)
+                {allUsers
                   .filter((person) => {
                     const q = peopleQuery.trim().toLowerCase();
                     if (!q) return true;
