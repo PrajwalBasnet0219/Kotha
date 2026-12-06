@@ -9,12 +9,15 @@ const server = createServer();
 attachCollab(server);
 
 // Vercel mounts this file at /api/socket-io. Depending on the deployment, the
-// upgrade path may arrive with that prefix intact; Socket.IO listens on
-// /collab, so normalise it before the relay sees the request.
+// upgrade path may arrive with that prefix intact, or as the bare function
+// path with the subpath already consumed. Normalise both to /collab before
+// the relay sees the request.
 server.prependListener('upgrade', (req) => {
-  if (req.url?.startsWith('/api/socket-io/')) {
-    req.url = req.url.slice('/api/socket-io'.length);
-  }
+  if (!req.url || !req.url.startsWith('/api/socket-io')) return;
+  const rest = req.url.slice('/api/socket-io'.length);
+  req.url = rest.startsWith('/collab')
+    ? rest
+    : `/collab${rest.startsWith('/') ? rest : `/${rest}`}`;
 });
 
 export default server;
