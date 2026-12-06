@@ -69,7 +69,11 @@ export function Market() {
                   Guide price · NPR {plan.listing?.price.toLocaleString()}
                 </p>
                 <p className="mono designer-card__meta">
-                  By <Link to={`/designers/${plan.ownerId}`}>{plan.owner}</Link> · {formatDate(plan.updatedAt)}
+                  By {db.users.find((entry) => entry.id === plan.ownerId)?.role === 'designer' ? (
+                    <Link to={`/designers/${plan.ownerId}`}>{plan.owner}</Link>
+                  ) : (
+                    plan.owner
+                  )} · {formatDate(plan.updatedAt)}
                 </p>
                 <LikeButton projectId={plan.id} likes={plan.likes} userId={null} />
               </article>

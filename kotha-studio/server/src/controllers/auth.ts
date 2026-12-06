@@ -20,6 +20,7 @@ import {
 import { validate, validated } from '../middleware/validate';
 import { asyncHandler, created, ok } from '../utils/http';
 import { unauthorized } from '../utils/errors';
+import { User } from '../models';
 import type { Request, Response } from 'express';
 
 export const registerBodySchema = registerSchema.extend({
@@ -173,4 +174,20 @@ export const me = asyncHandler(async (req, res) => {
   if (!req.user) throw unauthorized();
   const user = await authService.getMe(String(req.user._id));
   return ok(res, { user });
+});
+
+export const updateMyProfile = asyncHandler(async (req, res) => {
+  if (!req.user) throw unauthorized();
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim().slice(0, 60) : undefined;
+  const profile = req.body?.profile && typeof req.body.profile === 'object' ? req.body.profile : undefined;
+  const update: Record<string, unknown> = {};
+  if (name && name.length >= 2) update.name = name;
+  if (profile) {
+    // Local-only image data never leaves the device.
+    const { avatarData: _avatarData, bannerData: _bannerData, ...rest } = profile as Record<string, unknown>;
+    update.profile = rest;
+  }
+  const user = await User.findByIdAndUpdate(String(req.user._id), update, { new: true });
+  if (!user) throw unauthorized();
+  return ok(res, { user: { ...authService.toPublicUser(user), profile: (user as unknown as { profile?: unknown }).profile ?? {} } });
 });

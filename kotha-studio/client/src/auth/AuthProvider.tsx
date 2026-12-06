@@ -428,6 +428,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           'updated their profile',
         ),
       );
+      void import('../lib/designers').then(({ syncProfile }) => {
+        const { avatarData: _avatarData, bannerData: _bannerData, ...profile } = cleanProfile;
+        return syncProfile({ name: cleanName, profile });
+      });
       return { ok: true, user: { ...user, name: cleanName, profile: cleanProfile } };
     },
     [user],

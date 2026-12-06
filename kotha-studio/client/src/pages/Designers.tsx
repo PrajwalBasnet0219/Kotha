@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { useDb } from '../lib/store';
+import { fetchServerDesigners } from '../lib/designers';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { AccountMenu } from '../components/layout/AccountMenu';
 import { ProfileCard } from '../components/profile/ProfileCard';
@@ -12,8 +13,27 @@ export function Designers() {
   const { user } = useAuth();
   const [query, setQuery] = useState('');
   const [specialty, setSpecialty] = useState('All');
+  const [serverDesigners, setServerDesigners] = useState<Awaited<ReturnType<typeof fetchServerDesigners>>>([]);
 
-  const designers = useMemo(() => db.users.filter((entry) => entry.role === 'designer'), [db.users]);
+  useEffect(() => {
+    let alive = true;
+    void fetchServerDesigners().then((list) => {
+      if (alive) setServerDesigners(list);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const designers = useMemo(() => {
+    const merged = new Map<string, (typeof db.users)[number]>();
+    for (const entry of serverDesigners) merged.set(entry.id, entry);
+    for (const entry of db.users) {
+      if (entry.role !== 'designer') continue;
+      merged.set(entry.id, { ...merged.get(entry.id), ...entry });
+    }
+    return [...merged.values()];
+  }, [db.users, serverDesigners]);
 
   const specialties = useMemo(() => {
     const set = new Set<string>();

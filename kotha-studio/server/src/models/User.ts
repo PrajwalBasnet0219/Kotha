@@ -40,6 +40,8 @@ const userSchema = new Schema(
     adminOtp: { type: String, default: '', select: false },
     adminOtpExpiresAt: { type: Date, default: null, select: false },
     isActive: { type: Boolean, default: true },
+    // Public designer profile fields, synced from the client; local-only image data is excluded.
+    profile: { type: Schema.Types.Mixed, default: {} },
     roleAudit: {
       type: [{ role: String, note: String, by: { type: Schema.Types.ObjectId, ref: 'User' }, at: Date }],
       default: [],

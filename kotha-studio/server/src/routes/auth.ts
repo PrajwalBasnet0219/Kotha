@@ -7,6 +7,7 @@ import {
   loginBodySchema,
   logout,
   me,
+  updateMyProfile,
   otpRequest,
   otpVerify,
   passwordResetRequest,
@@ -48,4 +49,5 @@ authRouter.post('/otp/verify', authLimiter, validate({ body: otpVerifySchema }),
 authRouter.post('/refresh', refresh);
 authRouter.post('/logout', logout);
 authRouter.get('/me', authenticate, me);
+authRouter.put('/me/profile', authenticate, updateMyProfile);
 authRouter.delete('/me', authenticate, deleteMe);

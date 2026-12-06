@@ -1,0 +1,53 @@
+import type { UserProfile, UserRecord } from './store';
+
+const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined)?.trim() || '/api/v1').replace(/\/$/, '');
+
+export type ServerDesigner = {
+  id: string;
+  name: string;
+  role?: string;
+  avatarUrl?: string;
+  profile?: UserProfile;
+};
+
+function toUserRecord(entry: ServerDesigner): UserRecord {
+  return {
+    id: entry.id,
+    name: entry.name,
+    email: '',
+    role: 'designer',
+    source: 'password',
+    secret: '',
+    createdAt: new Date(0).toISOString(),
+    profile: {
+      ...(entry.profile ?? {}),
+      avatarUrl: entry.profile?.avatarUrl ?? entry.avatarUrl ?? undefined,
+    },
+  };
+}
+
+/** Public directory of designer accounts saved server-side. */
+export async function fetchServerDesigners(): Promise<UserRecord[]> {
+  try {
+    const response = await fetch(`${API_BASE}/designers`, { credentials: 'include' });
+    if (!response.ok) return [];
+    const body = (await response.json()) as { data?: ServerDesigner[] };
+    return (body.data ?? []).map(toUserRecord);
+  } catch {
+    return [];
+  }
+}
+
+/** Best-effort sync of public profile fields to the server. */
+export async function syncProfile(payload: { name?: string; profile?: UserProfile }): Promise<void> {
+  try {
+    await fetch(`${API_BASE}/auth/me/profile`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    /* offline: local profile still applies */
+  }
+}

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
-import { useDb, profileImage } from '../lib/store';
+import { useDb, profileImage, type UserRecord } from '../lib/store';
+import { fetchServerDesigners } from '../lib/designers';
 import { safeLink } from '../lib/safe';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { Availability } from '../components/profile/ProfileCard';
@@ -17,7 +18,23 @@ export function DesignerProfile() {
   const db = useDb();
   const { user, updateProfile } = useAuth();
 
-  const designer = db.users.find((entry) => entry.id === designerId && entry.role === 'designer');
+  const [serverDesigner, setServerDesigner] = useState<UserRecord | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    if (!designerId || db.users.some((entry) => entry.id === designerId && entry.role === 'designer')) return;
+    void fetchServerDesigners().then((list) => {
+      if (alive) setServerDesigner(list.find((entry) => entry.id === designerId) ?? null);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [designerId, db.users]);
+
+  const designer =
+    db.users.find((entry) => entry.id === designerId && entry.role === 'designer') ??
+    serverDesigner ??
+    null;
   const profile = designer?.profile ?? {};
   const website = safeLink(profile.website);
 
