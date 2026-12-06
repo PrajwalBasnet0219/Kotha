@@ -30,7 +30,6 @@ export interface PlanWarning {
 
 const EPS = 0.5; // mm — touching edges are not overlapping
 
-// ---------------------------------------------------------------- basics
 export const dist = (a: Point, b: Point): number => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
 export const snap = (value: number, step: number = GRID_SNAP_MM): number =>
@@ -136,7 +135,6 @@ export function isSimplePolygon(polygon: Point[]): boolean {
   return true;
 }
 
-// ---------------------------------------------------------------- oriented boxes
 export interface Footprint {
   x: number;
   z: number;
@@ -197,7 +195,6 @@ export function obbInsidePolygon(f: Footprint, polygon: Point[], tolerance = BOU
   return obbCorners(f).every((c) => pointInPolygon(c, polygon) || nearPolygonEdge(c, polygon, tolerance));
 }
 
-// ---------------------------------------------------------------- walls and openings
 export const wallLength = (wall: Wall): number => dist(wall.from, wall.to);
 
 export const openingInterval = (o: Opening): [number, number] => [o.offsetMm, o.offsetMm + o.widthMm];
@@ -263,7 +260,6 @@ export function validateOpening(
   return errors;
 }
 
-// ---------------------------------------------------------------- the plan graph
 export function buildAdjacency(blueprint: Blueprint): Map<string, Set<string>> {
   const graph = new Map<string, Set<string>>();
   for (const space of blueprint.spaces) graph.set(space.id, new Set());
@@ -300,7 +296,6 @@ export function unreachableSpaces(blueprint: Blueprint, entranceSpaceId?: string
   return ids.filter((id) => !seen.has(id));
 }
 
-// ---------------------------------------------------------------- whole-plan validation
 export interface BlueprintReport {
   errors: FieldError[];
   warnings: PlanWarning[];
@@ -391,7 +386,6 @@ export function validateBlueprint(blueprint: Blueprint): BlueprintReport {
   return { errors, warnings, areas };
 }
 
-// ---------------------------------------------------------------- placements
 export interface PlacementLike extends Placement {
   dimensions: { w: number; d: number; h: number };
 }
@@ -439,7 +433,6 @@ export function validatePlacements(
   return errors;
 }
 
-// ---------------------------------------------------------------- money
 export interface MoneyTotals {
   subtotalPaisa: number;
   deliveryPaisa: number;

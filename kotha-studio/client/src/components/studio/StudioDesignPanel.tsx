@@ -10,11 +10,7 @@ type Props = {
   projectName: string;
 };
 
-/**
- * A light-weight design surface on the Studio page. It edits the same saved
- * blueprint document as the editor, so the roof and scale figures created here
- * appear on the sheet and in the 3D preview.
- */
+/** Edits the saved blueprint document, so changes show on the sheet and in 3D. */
 export function StudioDesignPanel({ projectId, projectName }: Props) {
   const [doc, setDoc] = useState<BlueprintDoc>(() => readBlueprintDocument(projectId, projectName));
   const [floorId, setFloorId] = useState('');

@@ -45,7 +45,6 @@ export function unlockSound(): Promise<boolean> {
 
 /** Fire one semantic cue. No-op: interface sound effects are removed. */
 export function playCue(..._args: unknown[]): void {
-  /* no-op: interface sound effects removed */
 }
 
 /** Small helper kept for compatibility; every method is silent. */

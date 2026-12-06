@@ -245,8 +245,6 @@ export async function googleAuth(input: GoogleAuthInput): Promise<SessionPayload
   return issueSession(user);
 }
 
-/* ---------------------------------------------------------------- gmail otp */
-
 const OTP_TTL_MS = 5 * 60 * 1000;
 
 const fourDigitCode = (): string => String(Math.floor(1000 + Math.random() * 9000));
@@ -383,7 +381,6 @@ export async function verifySignup(input: SignupVerifyInput): Promise<SessionPay
   return issueSession(user);
 }
 
-/** Sends a reset code to the address on file. The reply never reveals whether it exists. */
 /** Permanently remove a user. No tombstone; the address can be reused. */
 export async function deleteAccount(userId: string): Promise<void> {
   await User.deleteOne({ _id: userId });

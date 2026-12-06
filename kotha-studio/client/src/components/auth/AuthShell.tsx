@@ -12,10 +12,9 @@ type AuthShellProps = {
 
 /** Auth shell — a fresh, full-height drafting sheet.
  *
- *  Left: the studio cover with the animated swirl background (kept as-is).
+ *  Left: the studio cover with the animated swirl background.
  *  Right: a clean, full-height form panel that never scrolls the page; the
- *  sheet scrolls internally only on genuinely short screens. No extra
- *  right-hand background or blueprint hatch. */
+ *  sheet scrolls internally only on genuinely short screens. */
 export function AuthShell({ eyebrow, title, lede, children, foot }: AuthShellProps) {
   return (
     <div className="auth">

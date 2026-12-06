@@ -75,7 +75,13 @@ if (!parsed.success) {
   process.exit(1);
 }
 
-export const env = { ...parsed.data, MONGO_URI: resolveMongoUri(parsed.data) };
+// The live site always sends the 4-digit code; the flag only relaxes dev/test.
+export const env = {
+  ...parsed.data,
+  EMAIL_VERIFICATION_REQUIRED:
+    parsed.data.NODE_ENV === 'production' ? true : parsed.data.EMAIL_VERIFICATION_REQUIRED,
+  MONGO_URI: resolveMongoUri(parsed.data),
+};
 export const isProd = env.NODE_ENV === 'production';
 export const isTest = env.NODE_ENV === 'test';
 

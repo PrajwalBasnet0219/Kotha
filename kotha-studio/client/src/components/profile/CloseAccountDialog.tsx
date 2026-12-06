@@ -11,7 +11,7 @@ type Props = {
 
 const HOLD_MS = 5000;
 
-/** Close-account confirmation, remade to match the site sheet theme.
+/** Close-account confirmation on the site sheet theme.
  *
  *  Click "Close account" → this popup. No `window.confirm`. "No" cancels.
  *  "Yes" is a **hold-for-5-seconds** control with a filling animation; only a

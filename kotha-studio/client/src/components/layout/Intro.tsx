@@ -261,9 +261,6 @@ export function Intro({ compact = false }: { compact?: boolean }) {
         .to(studio, { opacity: 1, y: 0, duration: 0.55, stagger: 0.045 }, 2.4)
         .to(rules, { scaleX: 1, duration: 0.8, ease: 'expo.out' }, 2.45)
         .to(note, { opacity: 1, duration: 0.6 }, 2.6)
-        // No "goes flat" beat: we do not tilt the sheet to 72° or overlay a
-        // separate flat blueprint. The drafted wordmark settles smoothly and
-        // hands off to the hero without a flat animation.
         .call(() => say('Handing over'), [], 3.2)
         .to(meta, { opacity: 0, duration: 0.3 }, 3.25)
         .to(root, { yPercent: -100, duration: 1, ease: 'power4.inOut' }, 3.25)

@@ -76,7 +76,7 @@ function body(options: OtpMailOptions, line: string) {
   return { text, html };
 }
 
-/** HTTPS sender for hosts that block outbound SMTP (e.g. Render free). */
+/** HTTPS sender for hosts that block outbound SMTP (Vercel, Render free). */
 async function sendViaResend(options: OtpMailOptions): Promise<void> {
   const from = parseFrom(env.MAIL_FROM);
   const { subject, line } = copy(options.purpose);
@@ -149,7 +149,6 @@ export async function sendOtpEmail(options: OtpMailOptions): Promise<void> {
   const smtpConfigured = Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
   const resendConfigured = Boolean(env.RESEND_API_KEY.trim());
   const provider = env.MAIL_PROVIDER;
-  // 'resend' disables SMTP; 'smtp' disables Resend; 'auto' uses Resend then SMTP.
   const resendAllowed = provider === 'auto' || provider === 'resend';
   const smtpAllowed = provider === 'auto' || provider === 'smtp';
 

@@ -10,7 +10,7 @@
       "includeFiles": "server/src/**"
     },
     "api/socket-io.ts": {
-      "maxDuration": 60,
+      "maxDuration": 300,
       "includeFiles": "server/src/**"
     }
   },

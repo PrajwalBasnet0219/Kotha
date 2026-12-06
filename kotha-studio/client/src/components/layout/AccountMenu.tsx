@@ -11,9 +11,8 @@ type AccountMenuProps = {
 };
 
 /**
- * One control for every account destination. Pages used to repeat separate
- * "profile", "workspace", "directory" and "sign out" buttons; they all live
- * here now so the HUD has a single entry point.
+ * One control for every account destination, so the HUD has a single entry
+ * point.
  */
 export function AccountMenu({ up = false, compact = false }: AccountMenuProps) {
   const { user, signOut } = useAuth();

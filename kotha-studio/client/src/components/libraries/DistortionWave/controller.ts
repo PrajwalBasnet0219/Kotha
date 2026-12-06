@@ -323,8 +323,6 @@ export class WaveController {
     this.listen();
   }
 
-  // ─── The outside ───
-
   /** The options as they now stand. Cheap when nothing has changed: call it
       on every render. */
   update(next: WaveOptions) {
@@ -446,8 +444,6 @@ export class WaveController {
     this.dropRenderer();
     if (this.positioned) this.root.style.position = "";
   }
-
-  // ─── Geometry and style ───
 
   private measure() {
     this.geomDirty = false;
@@ -633,8 +629,6 @@ export class WaveController {
     }
     this.clearAt = hi;
   }
-
-  // ─── The run ───
 
   private motionless(): boolean {
     const r = this.opts.reducedMotion ?? "system";
@@ -975,8 +969,6 @@ export class WaveController {
     this.flush();
   }
 
-  // ─── Pictures ───
-
   private ensureRenderer(): WaveRenderer | null {
     if (this.renderer) return this.renderer.lost ? null : this.renderer;
     if (this.failed || this.destroyed) return null;
@@ -1219,8 +1211,6 @@ export class WaveController {
       this.dropRenderer();
     }, RELEASE_AFTER);
   }
-
-  // ─── What changes a picture ───
 
   /** Notes a change to what the pictures show. False when the change is in
       something the pictures leave out, such as the overlay. */

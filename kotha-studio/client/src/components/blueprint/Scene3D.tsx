@@ -613,8 +613,7 @@ function RoofMesh({
   }
 
   if (roof.type === 'custom') {
-    // Asymmetric gable: the ridge can slide across the depth, the two slopes
-    // keep one ridge height, and an optional eave lift raises the whole roof.
+    // Asymmetric gable: ridge slides across the depth, eave lift raises the roof.
     const ridge = Math.max(0.08, Math.min(0.92, roof.ridge ?? 0.5));
     const ridgeZ = (ridge - 0.5) * d;
     const spanBack = Math.max(0.2, d / 2 - ridgeZ);

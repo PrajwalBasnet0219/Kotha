@@ -11,7 +11,7 @@ type Props = {
 
 const LENGTH = 4;
 
-/** Four-digit verification field, remade to match the site sheet design.
+/** Four-digit verification field on the site sheet design.
  *
  *  One box per digit; `inputMode="numeric"`, `autoComplete="one-time-code"` on
  *  the first cell, arrow/backspace/delete navigation, paste-a-code, and a live

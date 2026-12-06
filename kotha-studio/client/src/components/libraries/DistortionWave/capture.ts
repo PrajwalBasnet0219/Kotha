@@ -68,8 +68,6 @@ export interface Snapshot {
   size: number;
 }
 
-// ─── What is written ───
-
 /* Properties that do not change a still picture. */
 const DROP = new RegExp(
   "^(?:" +
@@ -149,8 +147,6 @@ const ATTRIBUTES: Record<string, string[]> = {
   details: ["open"],
   dialog: ["open"],
 };
-
-// ─── The blank page the defaults are read from ───
 
 interface Base {
   inh: string[];
@@ -267,8 +263,6 @@ function base(tag: string, ns: string | null, type: string): Base {
   return made;
 }
 
-// ─── Things fetched once and kept ───
-
 /* key → data URL, or null when it could not be had. */
 const store = new Map<string, string | null>();
 const loading = new Map<string, Promise<void>>();
@@ -350,8 +344,6 @@ function load(key: string, loader: Loader): Promise<void> {
   }
   return job;
 }
-
-// ─── Fonts ───
 
 interface Face {
   family: string;
@@ -532,8 +524,6 @@ async function fontCSS(families: Set<string>): Promise<string> {
   }
   return css;
 }
-
-// ─── Writing the tree ───
 
 interface Walk {
   o: SnapshotOptions;
@@ -814,8 +804,6 @@ function write(root: Element, o: SnapshotOptions): Walk {
   element(root, null, XHTML_NS, "", w);
   return w;
 }
-
-// ─── From tree to picture ───
 
 const PERCENT: Record<string, string> = { "%": "%25", "#": "%23", "\n": "%0A", "\r": "%0D", "\t": "%09" };
 

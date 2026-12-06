@@ -32,7 +32,6 @@ import {
   WINDOW_WIDTH_RANGE,
 } from './constants';
 
-// ---------------------------------------------------------------- primitives
 export const objectId = z
   .string()
   .regex(/^[a-f\d]{24}$/i, 'must be a 24-character hexadecimal id');
@@ -57,7 +56,6 @@ export const pagination = z.object({
   limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
 });
 
-// ---------------------------------------------------------------- blueprint
 export const spaceSchema = z.object({
   id: z.string().min(1).max(40),
   name: z.string().trim().min(1).max(60),
@@ -158,7 +156,6 @@ export const OPENING_RANGES = {
   window: { width: WINDOW_WIDTH_RANGE, height: WINDOW_HEIGHT_RANGE, sill: WINDOW_SILL_RANGE },
 } as const;
 
-// ---------------------------------------------------------------- auth
 export const registerSchema = z.object({
   name: z.string().trim().min(2).max(60),
   email,
@@ -216,7 +213,6 @@ export const roleChangeSchema = z.object({
   note: z.string().trim().min(3).max(240),
 });
 
-// ---------------------------------------------------------------- projects
 export const projectCreateSchema = z.object({
   name: z.string().trim().min(2).max(80),
   roomType: z.enum(ROOM_TYPES),
@@ -236,7 +232,6 @@ export const projectQuerySchema = pagination.extend({
   sort: z.enum(PROJECT_SORTS).default('updated'),
 });
 
-// ---------------------------------------------------------------- designs
 export const placementSchema = z.object({
   id: z.string().min(1).max(40),
   furniture: objectId,
@@ -256,7 +251,6 @@ export const designSaveSchema = z.object({
   note: z.string().trim().max(240).optional(),
 });
 
-// ---------------------------------------------------------------- catalogue
 export const furnitureCreateSchema = z.object({
   name: z.string().trim().min(2).max(90),
   description: z.string().trim().max(1200).default(''),
@@ -292,7 +286,6 @@ export const categoryCreateSchema = z.object({
   sortOrder: z.number().int().min(0).max(999).default(0),
 });
 
-// ---------------------------------------------------------------- commerce
 export const addressSchema = z.object({
   line: z.string().trim().min(3).max(160),
   city: z.string().trim().min(2).max(60),
@@ -325,7 +318,6 @@ export const orderQuerySchema = pagination.extend({
   q: z.string().trim().max(80).optional(),
 });
 
-// ---------------------------------------------------------------- social
 export const reviewCreateSchema = z.object({
   targetType: z.enum(REVIEW_TARGETS),
   targetId: objectId,
@@ -354,7 +346,6 @@ export const templateCreateSchema = z.object({
   isPublic: z.boolean().default(true),
 });
 
-// ---------------------------------------------------------------- inferred types
 export type Blueprint = z.infer<typeof blueprintSchema>;
 export type Space = z.infer<typeof spaceSchema>;
 export type Wall = z.infer<typeof wallSchema>;

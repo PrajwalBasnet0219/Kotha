@@ -127,7 +127,6 @@ function sheet({ title, floor, meta, inner, sheetNo }: Sheet): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-/* ---------------------------------------------------------------- ground floor */
 const bagmatiGround = sheet({
   title: 'BAGMATI HOUSE',
   floor: 'GROUND FLOOR',
@@ -164,7 +163,6 @@ const bagmatiGround = sheet({
   ].join(''),
 });
 
-/* ---------------------------------------------------------------- first floor */
 const bagmatiFirst = sheet({
   title: 'BAGMATI HOUSE',
   floor: 'FIRST FLOOR',
@@ -203,7 +201,6 @@ const bagmatiFirst = sheet({
   ].join(''),
 });
 
-/* ---------------------------------------------------------------- courtyard house */
 const patan = sheet({
   title: 'PATAN COURTYARD HOUSE',
   floor: 'GROUND FLOOR',
@@ -240,7 +237,6 @@ const patan = sheet({
   ].join(''),
 });
 
-/* ---------------------------------------------------------------- studio office */
 const office = sheet({
   title: 'JHAMSIKHEL OFFICE',
   floor: 'GROUND FLOOR',

@@ -58,37 +58,55 @@ export function rememberRoom(projectId: string, room: string): void {
   }
 }
 
-export function collabUrl(): string {
-  const configured = import.meta.env.VITE_COLLAB_URL as string | undefined;
-  if (configured) return configured;
-  if (import.meta.env.DEV) return 'http://localhost:4000';
+/** Loopback hosts are only useful on the machine running the relay. */
+function isLoopback(url: string): boolean {
+  try {
+    const host = new URL(url).hostname;
+    return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host.endsWith('.localhost');
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The relay address from the build, when it is usable here. A stale
+ * localhost or http override would leave visitors with a room that never
+ * connects, so production falls back to the same-origin relay.
+ */
+function relayOverride(): string | null {
+  const raw = (import.meta.env.VITE_COLLAB_URL as string | undefined)?.trim();
+  if (!raw) return null;
+  if (!import.meta.env.DEV && isLoopback(raw)) return null;
+  if (!import.meta.env.DEV && window.location.protocol === 'https:' && raw.startsWith('http:')) return null;
+  return raw.replace(/\/$/, '');
+}
+
+/** True when this page is served by a local dev/preview server. */
+function onLoopback(): boolean {
   const host = window.location.hostname;
-  if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:4000';
+  return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host.endsWith('.localhost');
+}
+
+export function collabUrl(): string {
+  const override = relayOverride();
+  if (override) return override;
+  if (import.meta.env.DEV || onLoopback()) return 'http://localhost:4000';
   // The Vercel deployment serves the relay from api/socket-io.ts on the same
   // origin, so no cross-origin configuration is needed.
   return window.location.origin;
 }
 
-/** Socket.IO path for the relay: local server or the Vercel function. */
+/** Socket.IO path: local server or the Vercel function. */
 export function collabPath(): string {
-  const configured = import.meta.env.VITE_COLLAB_URL as string | undefined;
-  if (configured) return '/collab';
-  if (import.meta.env.DEV) return '/collab';
-  const host = window.location.hostname;
-  if (host === 'localhost' || host === '127.0.0.1') return '/collab';
+  if (relayOverride()) return '/collab';
+  if (import.meta.env.DEV || onLoopback()) return '/collab';
   return '/api/socket-io/collab';
 }
 
-/**
- * Vercel Functions require the WebSocket transport; a long-lived server can
- * upgrade from polling as usual.
- */
+/** Vercel Functions need the WebSocket transport; a long-lived server can poll. */
 export function collabTransports(): Array<'websocket' | 'polling'> {
-  const configured = import.meta.env.VITE_COLLAB_URL as string | undefined;
-  if (configured) return ['websocket', 'polling'];
-  if (import.meta.env.DEV) return ['websocket', 'polling'];
-  const host = window.location.hostname;
-  if (host === 'localhost' || host === '127.0.0.1') return ['websocket', 'polling'];
+  if (relayOverride()) return ['websocket', 'polling'];
+  if (import.meta.env.DEV || onLoopback()) return ['websocket', 'polling'];
   return ['websocket'];
 }
 

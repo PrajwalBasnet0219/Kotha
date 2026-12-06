@@ -442,8 +442,6 @@ export function rimLumps(time: number, width: number, height: number, cornerRadi
   return out;
 }
 
-/* ── Particles (WaveParticle) ─────────────────────────────────── */
-
 const FAN = 0.22;
 const BOW = 0.3;
 const pHash = (i: number, n: number, salt: number) => {
@@ -571,8 +569,6 @@ export function particleAt(p: Particle, front: Front, source: Rect, style: WaveS
   out.a = a;
   return out;
 }
-
-/* ── Colour ───────────────────────────────────────────────────── */
 
 export function oklab(c: RGB): [number, number, number] {
   const lin = (v: number) => {

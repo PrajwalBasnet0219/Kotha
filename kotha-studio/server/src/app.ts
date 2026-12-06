@@ -60,10 +60,8 @@ export function createApp(): express.Express {
   // Keep both prefixes so a deployment does not depend on which one is used.
   app.use('/api/v1', apiRouter);
 
-  // On Render the API and the built client ship as one service. In local dev
-  // Vite serves the client, so this block stays out of the way.
-  // Serve the built client whenever it exists, not only in production.
-  // In local dev Vite serves it; on a full-stack host this serves the SPA.
+  // A single-service host can serve the built client too. Vercel serves it
+  // from the CDN, so this only matters for self-hosted or local runs.
   const clientDist = path.resolve(__dirname, '../../client/dist');
   const indexFile = path.join(clientDist, 'index.html');
   if (existsSync(indexFile)) {

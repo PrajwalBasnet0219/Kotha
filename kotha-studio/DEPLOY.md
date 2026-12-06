@@ -1,73 +1,77 @@
-# Publishing Kotha Studio today (Render full stack + MongoDB Atlas)
+# Publishing Kotha Studio (Vercel + MongoDB Atlas)
 
-One service hosts both the built client and the API, plus a managed MongoDB.
-Gmail verification works once Gmail SMTP is filled in. No secrets go in the
-repo — put them in the Render dashboard. `render.yaml` at
-`kotha-studio/render.yaml` is the blueprint.
+The site is hosted on Vercel: the client is a static build, the API runs as a
+Vercel Function, and live co-op runs on a WebSocket Function. MongoDB Atlas
+stores the accounts. Secrets live in the Vercel project, never in the repo.
 
 ## 1. Database — MongoDB Atlas (free)
 
 1. Create a free M0 cluster.
-2. **Database Access** → add a user; note password.
-3. **Network Access** → allow `0.0.0.0/0` (Render has no static IP on starter)
-   or Render's outbound IPs.
+2. **Database Access** → add a user; note the password.
+3. **Network Access** → allow `0.0.0.0/0` (Vercel Functions have no fixed IPs).
 4. **Connect → Drivers** → copy the connection string. Replace `<password>`.
-   Keep the database name `kotha`. You'll paste this as `MONGO_URI`.
+   Keep the database name `kotha`. Paste this as `MONGO_URI`.
 
-## 2. Render web service
+## 2. Vercel project
 
 1. Push code to `main` (`git@github.com:PrajwalBasnet0219/Kotha.git`).
-2. Render → **New + → Blueprint**, pick the repo; it reads
-   `kotha-studio/render.yaml`. Or **New + → Web Service** manually:
+2. Vercel → **Add New → Project**, import the repo:
    - Root Directory: `kotha-studio`
-   - Build Command: `npm ci && npm run build`
-   - Start Command: `npm run start`
-   - Health Check Path: `/api/health`
-   - Node `22`
-3. Fill secrets (**Environment**):
+   - Framework: Other (the settings below come from `vercel.json`)
+   - Production Branch: `main`
+3. `vercel.json` already sets the build and routing:
+   - Build: `npm run build:shared && npm run build -w client`
+   - Output: `client/dist`
+   - `/api/*` → `api/index.ts` (Express app)
+   - `/api/socket-io/*` → `api/socket-io.ts` (Socket.IO relay)
+   - Everything else → `index.html` (SPA)
+4. Environment variables (**Settings → Environment Variables**, Production):
    - `MONGO_URI` — Atlas string from step 1.
    - `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` — long random strings
      (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`).
-   - `CLIENT_URL` — the Render URL, e.g. `https://kotha-studio.onrender.com`
-     (set after first deploy, then redeploy).
-   - `ADMIN_INVITE_CODE` — admin invite; admins are provisioned by Gritfeat,
-     never self-signed-up.
-4. Deploy. The client is served by the same service; the SPA falls back to
-   `index.html`, and `/api/*` hits the API. Frontend uses a relative `/api/v1`
-   (`VITE_API_URL` empty).
+   - `CLIENT_URL` — the site URL, e.g. `https://kotha-studio-kappa.vercel.app`.
+   - `ADMIN_INVITE_CODE` — admin invite; admins are provisioned by Gritfeat.
+   - `EMAIL_VERIFICATION_REQUIRED=true`
+   - `RESEND_API_KEY` and `MAIL_FROM` (see step 3), or the `SMTP_*` values.
+   - Leave `VITE_API_URL` empty: the client calls `/api/v1` on its own origin.
+   - Do **not** set `VITE_COLLAB_URL` — co-op uses the same-origin WebSocket
+     function. Production ignores a localhost or `http://` override anyway.
+5. Deploy, then open `https://YOUR-SITE/api/v1/health`.
 
-## 3. Gmail verification (4-digit codes for sign-up + reset + admin)
+Vercel Functions keep WebSocket connections open on all plans, and Fluid
+compute is on by default. A co-op room is held by the function instance that
+owns its connections, so the host's next save restores the drawing if a
+connection is moved.
+
+## 3. Gmail verification (4-digit codes for sign-up, reset, admin)
 
 Sign-up, password reset, and admin password change all send a random 4-digit
-code by email. Two delivery paths are supported; pick either.
+code by email. Pick either delivery path.
 
-### A. Resend over HTTPS (works on Render Free — recommended)
+### A. Resend over HTTPS (recommended)
 
-Render **Free** web services block outbound traffic to SMTP ports 25, 465 and
-587, so Gmail SMTP cannot connect there. Resend sends over HTTPS (port 443)
-instead. A free tier exists; **no Brevo needed.**
+Vercel Functions block outbound SMTP on ports 25 and 587; Resend sends over
+HTTPS. A free tier exists.
 
 1. Create a free account at resend.com.
-2. **Domains** → add and verify your domain (or use `onboarding@resend.dev` for
-   testing). The sender in `MAIL_FROM` must be a verified address.
-3. **API Keys** → create a key. Copy it.
-4. In Render → **Environment** set:
+2. **Domains** → verify your domain (or use `onboarding@resend.dev` for testing).
+   `MAIL_FROM` must use a verified address.
+3. **API Keys** → create a key.
+4. In Vercel set:
    - `RESEND_API_KEY` = the key
    - `MAIL_FROM` = `Kotha Studio <your-gmail@gmail.com>` (or a verified address
      on your domain)
-5. Keep `SMTP_*` too if you like: the server tries Resend first, then SMTP.
-   `GET /api/health` shows `mail: "resend"` when it's active.
+5. `SMTP_*` is optional; the server tries Resend first, then SMTP.
+   `GET /api/v1/health` shows `mail: "resend"` when it is active.
 
-### B. Gmail SMTP (paid Render instance or self-hosted, no Resend)
-
-A paid Render instance (Starter or higher) removes the SMTP block.
+### B. Gmail SMTP (only if outbound SMTP is allowed)
 
 1. Gmail account → enable 2-Step Verification.
 2. Google Account → **Security → 2-Step Verification → App passwords** → create
-   an app password (name it "Kotha Studio"). Copy the 16-character password.
-3. In Render set:
+   an app password. Copy the 16-character password.
+3. Set:
    - `SMTP_HOST` = `smtp.gmail.com`
-   - `SMTP_PORT` = `465`  (secure; `587` uses STARTTLS if you prefer)
+   - `SMTP_PORT` = `465`
    - `SMTP_USER` = your Gmail address
    - `SMTP_PASS` = the **app password**, not your Gmail password
    - `MAIL_FROM` = `Kotha Studio <your-gmail@gmail.com>`
@@ -76,21 +80,21 @@ A paid Render instance (Starter or higher) removes the SMTP block.
 
 `/signup` → enter a real Gmail → send code → check inbox → enter the 4-digit
 code → account created. Forgot-password on `/signin` uses the same code. Admin
-password change (server, `POST /api/admin/users/password` then
-`POST /api/admin/users/password/verify`) sends a code to the target account's
-Gmail before applying.
+password change (`POST /api/admin/users/password` then
+`.../password/verify`) sends a code before applying.
 
-Without a provider the API logs the code instead of sending it (development
-only); production must have `RESEND_API_KEY` or `SMTP_*` filled. **No login
-verification** — login stays email + password.
+Without a provider the API logs the code (development only); production needs
+`RESEND_API_KEY` or `SMTP_*`. Login stays email + password — no email code.
+
+The owner address (`reikuozaki96@gmail.com`) becomes admin after normal signup
+and verification. Admin pages stay at `/admin` and `/admin/login`.
 
 ## 4. Optional Google Identity Services
 
-Not required. Email/password + Gmail code is the primary path. If enabling real
-Google sign-in, create a Google OAuth **Web** Client ID, add your Render URL to
-Authorised JavaScript origins, set `VITE_GOOGLE_CLIENT_ID` (client) and
-`GOOGLE_CLIENT_ID` (server). The server verifies the ID token against Google's
-keys. Admin is never created by Google self-signup.
+Not required, and not part of the current product. If it is ever enabled,
+create a Google OAuth **Web** Client ID, add the Vercel URL to Authorised
+JavaScript origins, and set `VITE_GOOGLE_CLIENT_ID` (client) and
+`GOOGLE_CLIENT_ID` (server). Admin is never created by Google self-signup.
 
 ## 5. Local `.env` (not committed)
 
@@ -100,6 +104,6 @@ keys. Admin is never created by Google self-signup.
 ## 6. Verify
 
 ```bash
-curl https://YOUR-URL.onrender.com/api/health        # {"data":{"ok":true,...}}
-npm run typecheck                                    # local sanity
+curl https://YOUR-SITE/api/v1/health   # {"data":{"ok":true,...}}
+npm run typecheck                      # local sanity
 ```
