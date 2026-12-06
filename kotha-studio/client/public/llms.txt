@@ -1,0 +1,16 @@
+# Kotha Studio
+
+> Kotha Studio turns a hand-drawn floor plan into a room you can walk through and furnish to scale. Clients draw plans, designers review and comment, and both see the same layout in 2D and 3D.
+
+Kotha Studio is a web app for interior planning, built in Kathmandu. Plans are drawn to scale, kept with their version history, and can be shared with a designer for review.
+
+## Pages
+
+- [Home](/): what the studio does and how a plan becomes a room
+- [Sign in](/signin): sign in for clients and designers
+- [Create an account](/signup): sign up as a client or a designer, with email verification
+
+## Notes
+
+- Accounts require email verification with a 4-digit code.
+- The studio area (`/studio`) and admin area (`/admin`) need an account and are not indexed.

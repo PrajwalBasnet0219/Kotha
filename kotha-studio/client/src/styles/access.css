@@ -174,13 +174,16 @@
 }
 
 .ax-main__back {
-  font-size: 10px;
-  color: var(--ink-55);
-  text-decoration: none;
+  font-size: 12px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--ink-38);
+  text-underline-offset: 4px;
 }
 
-.ax-main__back:hover {
-  color: var(--ink);
+.ax-main__back:hover,
+.ax-main__back:focus-visible {
+  text-decoration-color: var(--ink);
 }
 
 .ax-card {

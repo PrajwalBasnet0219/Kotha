@@ -70,7 +70,8 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  overflow-x: hidden;
+  /* clip, not hidden: hidden turns body into a second scroll container */
+  overflow-x: clip;
 }
 
 ::selection {
