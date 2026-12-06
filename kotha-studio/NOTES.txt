@@ -1,0 +1,9 @@
+Temporary notes — wording moved out of the UI for now.
+
+Blueprint editor
+- The command line is always available at the bottom of the sheet.
+
+404 page (page not found)
+- 404 · sheet missing
+- This drawing was never filed.
+- The page you asked for is not in the register. Go back to the sheet that is — the plan, the room, the catalogue.
