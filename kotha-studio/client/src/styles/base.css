@@ -8,7 +8,7 @@
   /* Highlight ink: same warm black, softer so a hover never reads as blue. */
   --select-blue: var(--ink-70);
   --ink-70: rgba(20, 20, 20, 0.7);
-  --ink-55: rgba(20, 20, 20, 0.55);
+  --ink-55: rgba(20, 20, 20, 0.64);
   --ink-38: rgba(20, 20, 20, 0.38);
   --hair: rgba(20, 20, 20, 0.16);
   --hair-2: rgba(20, 20, 20, 0.08);
