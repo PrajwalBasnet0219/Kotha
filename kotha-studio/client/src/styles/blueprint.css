@@ -353,16 +353,16 @@
 
 .bp-tools {
   display: grid;
-  gap: 3px;
+  gap: 5px;
 }
 
 .bp-tools__group {
-  margin: 9px 0 3px;
+  margin: 16px 0 5px;
   padding-left: 8px;
   font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--ink-38);
+  color: var(--ink-55);
 }
 
 .bp-tools__group:first-child {
@@ -2072,7 +2072,7 @@
 .bp-toolstrip__scroll {
   display: flex;
   align-items: stretch;
-  gap: 2px;
+  gap: 6px;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
@@ -2089,8 +2089,8 @@
   align-items: center;
   justify-content: center;
   gap: 3px;
-  min-width: 52px;
-  padding: 5px 7px 4px;
+  min-width: 56px;
+  padding: 7px 9px 6px;
   border: 1px solid transparent;
   border-radius: 7px;
   background: transparent;
@@ -2249,8 +2249,8 @@
   z-index: 46;
   display: flex;
   flex-direction: column;
-  width: min(392px, calc(100% - 28px));
-  max-height: min(60vh, 472px);
+  width: min(460px, calc(100% - 28px));
+  max-height: min(70vh, 560px);
   border: 1px solid var(--ink-38);
   border-radius: 12px;
   background: var(--paper);
@@ -2377,7 +2377,7 @@
 .bp-furn__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 12px;
   min-height: 0;
   padding: 10px 14px 14px;
   overflow-y: auto;
@@ -2389,7 +2389,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 6px;
+  padding: 8px;
   border: 1px solid var(--hair);
   border-radius: 8px;
   background: var(--paper);
@@ -2424,7 +2424,7 @@
 .bp-furn__sketch {
   display: block;
   width: 100%;
-  height: 58px;
+  height: 96px;
   stroke: var(--ink);
   stroke-width: 1.1;
   stroke-linecap: round;
@@ -2447,14 +2447,14 @@
 }
 
 .bp-furn__name {
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.25;
 }
 
 .bp-furn__meta {
   font-size: 10.5px;
   letter-spacing: 0.05em;
-  color: var(--ink-38);
+  color: var(--ink-55);
 }
 
 .bp-furn__empty {

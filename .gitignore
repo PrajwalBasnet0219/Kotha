@@ -58,3 +58,5 @@ Background music.mp3
 *.env
 *atlas-credentials*.env
 *.env.example
+!kotha-studio/client/public/robots.txt
+!kotha-studio/client/public/llms.txt
