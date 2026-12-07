@@ -98,7 +98,7 @@ async function requestUsers(token: string): Promise<{ ok: boolean; status: numbe
   });
   if (!response.ok) return { ok: false, status: response.status, list: [] };
   const body = (await response.json()) as { data?: ServerAdminUser[] };
-  return { ok: true, status: 200, list: (body.data ?? []).filter((entry) => entry.isActive !== false).map(toRecord) };
+  return { ok: true, status: 200, list: (body.data ?? []).map(toRecord) };
 }
 
 /** Admin-only list of every server account, with refresh + one retry. */
