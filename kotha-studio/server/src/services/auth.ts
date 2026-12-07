@@ -3,7 +3,6 @@ import { env } from '../config/env';
 import { logger } from '../config/logger';
 import { User, type UserDoc } from '../models/User';
 import { SignupRequest } from '../models/SignupRequest';
-import { verifyGoogleCredential } from './google';
 import { sendOtpEmail } from './mail';
 import { conflict, badRequest, forbidden, gone, notFound, serviceUnavailable, tooMany, unauthorized } from '../utils/errors';
 import { hashPassword, verifyDummyPassword, verifyPassword } from './password';
@@ -47,10 +46,6 @@ export interface RegisterInput {
 export interface LoginInput {
   email: string;
   password: string;
-}
-
-export interface GoogleAuthInput {
-  credential: string;
 }
 
 export interface AdminPasswordInput {
@@ -196,8 +191,8 @@ export async function login(input: LoginInput): Promise<SessionPayload> {
   }
 
   if (user.source === 'google') {
-    // Google accounts authenticate with an ID token, never with a password.
-    throw unauthorized('GOOGLE_ACCOUNT', 'This account uses Google sign-in. Continue with Google instead.');
+    // Google accounts have no password; reset one through email verification.
+    throw unauthorized('GOOGLE_ACCOUNT', 'This account has no password. Use email verification or reset.');
   }
 
   const valid = await verifyPassword(input.password, user.passwordHash ?? '');
@@ -210,38 +205,6 @@ export async function login(input: LoginInput): Promise<SessionPayload> {
   }
 
   logger.info({ userId: String(user._id) }, 'user signed in');
-  return issueSession(user);
-}
-
-/**
- * Google Identity: the client sends the ID token credential from Google
- * Identity Services, we verify it against Google's keys, then sign into the
- * matching account or provision a Google-only account.
- */
-export async function googleAuth(input: GoogleAuthInput): Promise<SessionPayload> {
-  const google = await verifyGoogleCredential(input.credential);
-  const email = normalizeEmail(google.email);
-
-  const existing = await User.findOne({ email });
-  if (existing) {
-    if (!existing.isActive) {
-      throw unauthorized('ACCOUNT_INACTIVE', 'This account is not available');
-    }
-    logger.info({ userId: String(existing._id), via: 'google' }, 'user signed in with Google');
-    return issueSession(existing);
-  }
-
-  const user = await User.create({
-    name: google.name || email.split('@')[0],
-    email,
-    passwordHash: '',
-    source: 'google',
-    role: 'client',
-    isVerified: google.verified,
-    isActive: true,
-  });
-
-  logger.info({ userId: String(user._id), via: 'google', isVerified: google.verified }, 'user signed in with Google');
   return issueSession(user);
 }
 

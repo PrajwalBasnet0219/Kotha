@@ -23,10 +23,6 @@ const schema = z.object({
   MONGODB_USERNAME: z.string().optional().default(''),
   MONGODB_PASSWORD: z.string().optional().default(''),
 
-  GOOGLE_CLIENT_ID: z.string().trim().min(1).optional(),
-  GOOGLE_CLIENT_SECRET: z.string().trim().optional().default(''),
-  GOOGLE_ISSUER: z.string().url().default('https://accounts.google.com'),
-
   JWT_ACCESS_SECRET: z.string().min(16).default('dev-access-secret-change-me-please'),
   JWT_REFRESH_SECRET: z.string().min(16).default('dev-refresh-secret-change-me-please'),
   ACCESS_TOKEN_TTL: z.string().default('15m'),

@@ -1,6 +1,6 @@
 # Render full-stack blueprint for Kotha Studio.
 # Connect the Kotha GitHub repo, then "Create > Blueprint" and point it at
-# this file. Secrets (SMTP password, JWT secrets, Google keys) are entered in
+# this file. Secrets (SMTP password, JWT secrets) are entered in
 # the Render dashboard — never commit them. See DEPLOY.md.
 services:
   - type: web
@@ -53,13 +53,6 @@ services:
       # Resend: free key at resend.com; verify sender. Checked first.
       - key: RESEND_API_KEY
         sync: false
-      # Optional Google Identity Services (not required for Gmail-code signup).
-      - key: VITE_GOOGLE_CLIENT_ID
-        value: ''
-      - key: GOOGLE_CLIENT_ID
-        value: ''
-      - key: GOOGLE_CLIENT_SECRET
-        value: ''
       # Admin bootstrap. Admin accounts are provisioned by Gritfeat.
       - key: ADMIN_INVITE_CODE
         sync: false

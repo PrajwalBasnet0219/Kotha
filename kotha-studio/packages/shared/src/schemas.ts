@@ -167,13 +167,6 @@ export const forgotSchema = z.object({ email });
 export const resetSchema = z.object({ token: z.string().min(20).max(200), password });
 export const tokenQuerySchema = z.object({ token: z.string().min(20).max(200) });
 export const changePasswordSchema = z.object({ current: z.string().min(1), next: password });
-export const googleAuthSchema = z.object({
-  credential: z
-    .string()
-    .min(20, 'Google returned an incomplete credential')
-    .max(4000, 'Credential is too large'),
-});
-export type GoogleAuthBody = z.infer<typeof googleAuthSchema>;
 export const otpRequestSchema = z.object({ email });
 export const otpVerifySchema = z.object({ email, code: z.string().regex(/^\d{4}$/, 'Enter the 4-digit code') });
 export type OtpRequestBody = z.infer<typeof otpRequestSchema>;

@@ -31,8 +31,6 @@ type AuthValue = {
   signIn: (email: string, password: string, remember?: boolean) => Promise<Result>;
   /** Called only after the API has verified the sign-up email code. */
   completeSignup: (user: UserRecord, password: string, remember?: boolean) => Promise<Result>;
-  signInWithGoogle: (email: string, name: string, verified?: boolean) => Result;
-  adoptUser: (user: UserRecord, remember?: boolean) => Result;
   resetPassword: (email: string, nextPassword: string) => Promise<Result>;
   signOut: () => void;
   updateProfile: (patch: { name?: string; profile?: UserProfile }) => Result;
@@ -240,7 +238,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { ok: false, error: 'Those details did not match an account.' };
       }
       if (found.source === 'google') {
-        return { ok: false, error: 'This account uses Google sign-in. Continue with Google instead.' };
+        return { ok: false, error: 'This account has no password. Use email verification or reset.' };
       }
       const remaining = recordFailure(address);
       return {
@@ -328,7 +326,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { ok: false, error: 'This device does not have that account yet. Sign in to load it again.' };
       }
       if (found.source === 'google') {
-        return { ok: false, error: 'This account signs in with Google, so it has no studio password.' };
+        return { ok: false, error: 'This account has no studio password.' };
       }
       const secret = await hashPassword(nextPassword);
       const updated: UserRecord = { ...found, secret };
@@ -345,63 +343,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { ok: true, user: updated };
     },
     [db.users],
-  );
-
-  const signInWithGoogle = useCallback(
-    (email: string, name: string, verified = false): Result => {
-      const address = email.trim().toLowerCase();
-      const cleanName = name.trim();
-      if (!address) return { ok: false, error: 'Choose a Google account to continue.' };
-      if (isOwnerEmail(address) && !verified) {
-        return { ok: false, error: 'The studio owner account requires a verified Google response.' };
-      }
-      const existing = db.users.find((entry) => entry.email === address);
-      if (existing) {
-        return enter(existing, true);
-      }
-      const entry: UserRecord = {
-        id: uid('user'),
-        name: cleanName || address.split('@')[0],
-        email: address,
-        role: 'client',
-        source: 'google',
-        secret: '',
-        createdAt: new Date().toISOString(),
-      };
-      const project = starterProject(entry);
-      mutate((current) =>
-        withActivity(
-          {
-            ...current,
-            users: [...current.users, entry],
-            projects: [project, ...current.projects],
-            deletedAccounts: (current.deletedAccounts ?? []).filter(
-              (tombstone) => tombstone.email !== address,
-            ),
-          },
-          entry.name,
-          'joined with Google',
-        ),
-      );
-      return enter(entry, true);
-    },
-    [db.users, enter],
-  );
-
-  /** Signs an account that was issued by the API (Google ID token verified server side) into this device. */
-  const adoptUser = useCallback(
-    (entry: UserRecord, remember = true): Result => {
-      const existing = db.users.find((item) => item.id === entry.id || item.email === entry.email);
-      const merged: UserRecord = existing ? { ...existing, ...entry, deletedAt: existing.deletedAt } : entry;
-      mutate((current) => ({
-        ...current,
-        users: existing
-          ? current.users.map((item) => (item.id === existing.id ? merged : item))
-          : [...current.users, merged],
-      }));
-      return enter(merged, remember);
-    },
-    [db.users, enter],
   );
 
   const updateProfile = useCallback(
@@ -444,7 +385,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (currentPassword: string, nextPassword: string): Promise<Result> => {
       if (!user) return { ok: false, error: 'Sign in to change your password.' };
       if (user.source === 'google') {
-        return { ok: false, error: 'This account signs in with Google, so it has no studio password.' };
+        return { ok: false, error: 'This account has no studio password.' };
       }
       if (!(await verifyPassword(currentPassword, user.secret))) {
         return { ok: false, error: 'That is not your current password.' };
@@ -502,8 +443,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthValue>(
-    () => ({ user, signIn, completeSignup, signInWithGoogle, adoptUser, resetPassword, signOut, updateProfile, changePassword, deleteAccount }),
-    [user, signIn, completeSignup, signInWithGoogle, adoptUser, resetPassword, signOut, updateProfile, changePassword, deleteAccount],
+    () => ({ user, signIn, completeSignup, resetPassword, signOut, updateProfile, changePassword, deleteAccount }),
+    [user, signIn, completeSignup, resetPassword, signOut, updateProfile, changePassword, deleteAccount],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

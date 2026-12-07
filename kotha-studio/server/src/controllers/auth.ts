@@ -2,7 +2,6 @@ import {
   loginSchema,
   registerSchema,
   ROLES,
-  googleAuthSchema,
   otpRequestSchema,
   otpVerifySchema,
   signupRequestSchema,
@@ -30,11 +29,8 @@ export const registerBodySchema = registerSchema.extend({
 
 export const loginBodySchema = loginSchema;
 
-export const googleAuthBodySchema = googleAuthSchema;
-
 export type RegisterBody = z.infer<typeof registerBodySchema>;
 export type LoginBody = z.infer<typeof loginBodySchema>;
-export type GoogleAuthBody = z.infer<typeof googleAuthSchema>;
 export type OtpRequestBody = z.infer<typeof otpRequestSchema>;
 export type OtpVerifyBody = z.infer<typeof otpVerifySchema>;
 export type SignupRequestBody = z.infer<typeof signupRequestSchema>;
@@ -73,13 +69,6 @@ export const register = asyncHandler(async (req, res) => {
 export const login = asyncHandler(async (req, res) => {
   const body = validated<LoginBody>(req, 'body');
   const session = await authService.login(body);
-  startSession(res, session);
-  return ok(res, sessionResponse(session));
-});
-
-export const googleAuth = asyncHandler(async (req, res) => {
-  const body = validated<GoogleAuthBody>(req, 'body');
-  const session = await authService.googleAuth(body);
   startSession(res, session);
   return ok(res, sessionResponse(session));
 });

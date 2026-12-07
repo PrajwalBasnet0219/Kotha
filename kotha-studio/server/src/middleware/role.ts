@@ -8,7 +8,7 @@ const OWNER_EMAILS = (process.env.OWNER_EMAILS ?? 'reikuozaki96@gmail.com')
   .map((email) => email.trim().toLowerCase())
   .filter(Boolean);
 
-const isOwner = (email?: string): boolean => Boolean(email && OWNER_EMAILS.includes(email.trim().toLowerCase()));
+export const isOwner = (email?: string): boolean => Boolean(email && OWNER_EMAILS.includes(email.trim().toLowerCase()));
 
 /** Coarse access: what kind of user is this. Record-level access is authorizeOwnership. */
 export const authorizeRole =

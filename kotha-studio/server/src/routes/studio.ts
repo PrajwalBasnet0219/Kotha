@@ -2,12 +2,18 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { StudioActivity, StudioProject, User } from '../models';
 import { optionalAuth, authenticate } from '../middleware/auth';
-import { adminOnly } from '../middleware/role';
+import { adminOnly, isOwner } from '../middleware/role';
 import { validate } from '../middleware/validate';
 import { asyncHandler, ok } from '../utils/http';
 import { forbidden, unauthorized } from '../utils/errors';
 
 export const studioRouter = Router();
+
+/** Server admin check: real admins plus the studio owner address. */
+function isAdminUser(user: { role?: string; email?: string } | undefined): boolean {
+  if (!user) return false;
+  return user.role === 'admin' || isOwner(user.email);
+}
 
 type StudioProjectInput = {
   id?: string;
@@ -137,9 +143,12 @@ async function publishedProjects() {
   return listed.filter((doc) => doc.listing?.status === 'published').map((doc) => serialize(doc as unknown as Record<string, unknown>));
 }
 
-async function syncPayload(reqUser: { _id?: unknown; name?: string; role?: string } | undefined, scopeAdmin = false) {
+async function syncPayload(
+  reqUser: { _id?: unknown; name?: string; role?: string; email?: string } | undefined,
+  scopeAdmin = false,
+) {
   const userId = String(reqUser?._id ?? '');
-  const isAdmin = scopeAdmin || reqUser?.role === 'admin';
+  const isAdmin = scopeAdmin || isAdminUser(reqUser);
   const projectsQuery = isAdmin ? {} : { $or: [{ ownerId: userId }, { 'listing.status': 'published' }] };
   const projectDocs = await StudioProject.find(projectsQuery).sort({ updatedAt: -1 }).lean();
   const projects = projectDocs.map((doc) => {
@@ -243,7 +252,7 @@ studioRouter.get(
   '/sync',
   authenticate,
   asyncHandler(async (req, res) => {
-    return ok(res, await syncPayload(req.user, req.user?.role === 'admin'));
+    return ok(res, await syncPayload(req.user, isAdminUser(req.user)));
   }),
 );
 
@@ -255,7 +264,7 @@ studioRouter.post(
     if (!req.user) throw unauthorized();
     const userId = String(req.user._id);
     const userName = req.user.name;
-    const isAdmin = req.user.role === 'admin';
+    const isAdmin = isAdminUser(req.user);
     const body = req.validated?.body as z.infer<typeof syncSchema>;
     const now = new Date().toISOString();
 
@@ -326,7 +335,7 @@ studioRouter.get(
     if (!doc) return ok(res, { project: null });
 
     const userId = String(req.user?._id ?? '');
-    const isAdmin = req.user?.role === 'admin';
+    const isAdmin = isAdminUser(req.user);
     const mine = Boolean(userId && String(doc.ownerId) === userId);
     const queryToken = typeof req.query.share === 'string' ? req.query.share : '';
     const share = doc.share as { token?: string; expiresAt?: string; revoked?: boolean } | null;
@@ -355,7 +364,7 @@ studioRouter.post(
     const { userId } = req.validated?.body as { userId: string };
     const doc = await StudioProject.findOne({ projectId });
     if (!doc) return ok(res, { project: null });
-    if (doc.listing?.status !== 'published' && doc.ownerId !== userId && req.user?.role !== 'admin') {
+    if (doc.listing?.status !== 'published' && doc.ownerId !== userId && !isAdminUser(req.user)) {
       throw forbidden('Only market plans can be liked.');
     }
     const likes = new Set(Array.isArray(doc.likes) ? doc.likes.map(String) : []);
@@ -375,7 +384,7 @@ studioRouter.delete(
     const projectId = req.params.projectId;
     const doc = await StudioProject.findOne({ projectId });
     if (!doc) return ok(res, { removed: false });
-    const isAdmin = req.user.role === 'admin';
+    const isAdmin = isAdminUser(req.user);
     if (String(doc.ownerId) !== String(req.user._id) && !isAdmin) throw forbidden('You cannot remove this sheet.');
     await doc.deleteOne();
     await StudioActivity.create({

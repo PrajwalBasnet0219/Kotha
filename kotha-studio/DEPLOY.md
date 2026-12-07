@@ -89,12 +89,13 @@ Without a provider the API logs the code (development only); production needs
 The owner address (`reikuozaki96@gmail.com`) becomes admin after normal signup
 and verification. Admin pages stay at `/admin` and `/admin/login`.
 
-## 4. Optional Google Identity Services
+## 4. Google login — not used
 
-Not required, and not part of the current product. If it is ever enabled,
-create a Google OAuth **Web** Client ID, add the Vercel URL to Authorised
-JavaScript origins, and set `VITE_GOOGLE_CLIENT_ID` (client) and
-`GOOGLE_CLIENT_ID` (server). Admin is never created by Google self-signup.
+The product does not use Google sign-in. Accounts are created with email +
+password plus a 4-digit code sent to your inbox (sign-up verification,
+password reset, and admin password change all use Gmail verification codes).
+No `GOOGLE_*` or `VITE_GOOGLE_CLIENT_ID` keys are needed. Admin is never
+created by Google self-signup.
 
 ## 5. Local `.env` (not committed)
 
