@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
-import { uid, useDb } from '../lib/store';
+import { mutate, uid, useDb } from '../lib/store';
 import { roomFor, rememberRoom, useCollab } from '../lib/collab';
 import { findPersonByEmail } from '../lib/studioSync';
 import { copyText } from '../lib/clipboard';
@@ -149,7 +149,17 @@ export function Blueprint() {
     (...args: A): R => (viewOnly ? (undefined as R) : fn(...args));
   const setWallHeight = guard(setWallHeightRaw);
   const setGhostOpacity = guard(setGhostOpacityRaw);
-  const renameProject = guard(renameProjectRaw);
+  const renameProject = guard((value: string) => {
+    renameProjectRaw(value);
+    // Keep the list + server project name in sync with the sheet name.
+    const name = value.trim() || 'Untitled plan';
+    mutate((current) => ({
+      ...current,
+      projects: current.projects.map((project) =>
+        project.id === projectKey ? { ...project, name, updatedAt: new Date().toISOString() } : project,
+      ),
+    }));
+  });
   const addFloor = guard(addFloorRaw);
   const deleteFloor = guard(deleteFloorRaw);
   const renameFloor = guard(renameFloorRaw);

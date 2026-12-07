@@ -1,4 +1,4 @@
-import { getDb, mutate, type Activity, type ProjectRecord, type UserRecord } from './store';
+import { getDb, isOwnerEmail, mutate, type Activity, type ProjectRecord, type UserRecord } from './store';
 import { readAccessToken, writeAccessToken } from './tokenStore';
 
 const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined)?.trim() || '/api/v1').replace(/\/$/, '');
@@ -224,11 +224,20 @@ function mergeRemote(
   }
 }
 
+function currentUser(): UserRecord | null {
+  const id = sessionUserId();
+  return getDb().users.find((entry) => entry.id === id) ?? null;
+}
+
 function projectsToSend(): Record<string, unknown>[] {
   const db = getDb();
+  const user = currentUser();
   const userId = sessionUserId();
-  // Admins read everyone's work from the server; they only re-upload their
-  // own sheets, never re-push other accounts' cached copies.
+  const admin = user?.role === 'admin' || Boolean(user?.email && isOwnerEmail(user.email));
+  // Admins can view + edit everyone's work; push everything back through
+  // server conflict checks. Non-admins only push their own sheets. Remote
+  // stale caches can't clobber because server + merge check `updatedAt`.
+  if (admin) return db.projects.slice(0, 500).map(incomingProject);
   return db.projects
     .filter((project) => !project.remoteOnly && (!userId || project.ownerId === userId))
     .slice(0, 500)
