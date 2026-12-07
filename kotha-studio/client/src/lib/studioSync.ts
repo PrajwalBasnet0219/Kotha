@@ -90,7 +90,17 @@ function incomingProject(project: ProjectRecord): Record<string, unknown> {
   };
 }
 
-function mergeRemote(projects: ServerProject[] = [], users: ServerUser[] = [], activity: Activity[] = []): void {
+export interface MergeRemoteOptions {
+  /** Server snapshot covers all projects for this user/admin; prune local extras. */
+  authoritative?: boolean;
+}
+
+function mergeRemote(
+  projects: ServerProject[] = [],
+  users: ServerUser[] = [],
+  activity: Activity[] = [],
+  options: MergeRemoteOptions = {},
+): void {
   if (!projects.length && !users.length && !activity.length) return;
   applyingRemote = true;
   try {
@@ -143,6 +153,21 @@ function mergeRemote(projects: ServerProject[] = [], users: ServerUser[] = [], a
         });
       }
 
+      const removedBlueprints: string[] = [];
+
+      // Authoritative sync: drop local entries no longer on the server
+      // (deleted here or on any other account) + clear their cached sheets.
+      if (options.authoritative) {
+        const serverIds = new Set(
+          projects.map((remote) => String(remote.id ?? remote.projectId ?? '').trim()).filter(Boolean),
+        );
+        for (const key of [...projectMap.keys()]) {
+          if (serverIds.has(key)) continue;
+          projectMap.delete(key);
+          removedBlueprints.push(key);
+        }
+      }
+
       const userMap = new Map(current.users.map((user) => [user.id, user]));
       // Also reconcile accounts by email; server IDs win for profiles.
       const emailMap = new Map(current.users.map((user) => [user.email.trim().toLowerCase(), user]));
@@ -176,6 +201,15 @@ function mergeRemote(projects: ServerProject[] = [], users: ServerUser[] = [], a
       for (const entry of activity) {
         if (!entry?.id || !entry.action) continue;
         activityMap.set(entry.id, { ...activityMap.get(entry.id), ...entry });
+      }
+
+      for (const id of removedBlueprints) {
+        try {
+          window.localStorage.removeItem(`${BLUEPRINT_PREFIX}${id}`);
+        } catch {
+          /* cache already gone */
+        }
+        window.dispatchEvent(new CustomEvent('kotha:remote-blueprint-changed', { detail: { projectId: id, removed: true } }));
       }
 
       return {
@@ -225,7 +259,7 @@ export async function pushStudioToServer(): Promise<void> {
     const payload = { projects: projectsToSend(), activity: activityToSend() };
     const data = await authedRequest<SyncPayload>('/studio/sync', { method: 'POST', body: JSON.stringify(payload) });
     if (!data) return;
-    mergeRemote(data.projects ?? [], data.users ?? [], data.activity ?? []);
+    mergeRemote(data.projects ?? [], data.users ?? [], data.activity ?? [], { authoritative: true });
   } finally {
     pushing = false;
     if (queued) {

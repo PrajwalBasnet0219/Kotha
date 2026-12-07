@@ -19,6 +19,7 @@ import { PublishFlow } from '../components/publish/PublishFlow';
 import { DistortionWave } from '../components/libraries/DistortionWave';
 import { MiniPlan } from '../components/landing/MiniPlan';
 import { StudioDesignPanel } from '../components/studio/StudioDesignPanel';
+import { removeRemoteProject } from '../lib/studioSync';
 
 export function Studio() {
   const { user } = useAuth();
@@ -80,6 +81,13 @@ export function Studio() {
   const deleteProject = (id: string) => {
     mutate((current) => withActivity({ ...current, projects: current.projects.filter((p) => p.id !== id) }, user?.name ?? 'Someone', 'removed a plan'));
     if (selected === id) setSelected(null);
+    try {
+      window.localStorage.removeItem(`kotha:blueprint:${id}`);
+    } catch {
+      /* cache already gone */
+    }
+    void removeRemoteProject(id);
+    window.dispatchEvent(new CustomEvent('kotha:remote-blueprint-changed', { detail: { projectId: id, removed: true } }));
   };
 
   if (!user) return null;

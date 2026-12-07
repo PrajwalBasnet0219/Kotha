@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { StudioActivity, StudioProject, User } from '../models';
+import { StudioActivity, StudioProject, StudioProjectTombstone, User } from '../models';
 import { optionalAuth, authenticate } from '../middleware/auth';
 import { adminOnly, isOwner } from '../middleware/role';
 import { validate } from '../middleware/validate';
@@ -269,9 +269,15 @@ studioRouter.post(
     const body = req.validated?.body as z.infer<typeof syncSchema>;
     const now = new Date().toISOString();
 
+    const removedTombstones = await StudioProjectTombstone.find({}).lean().catch(() => [] as unknown[]);
+    const removedIds = new Set(
+      (removedTombstones as Array<{ projectId?: string }>).map((entry) => entry.projectId ?? '').filter(Boolean),
+    );
+
     for (const incoming of body.projects as StudioProjectInput[]) {
       const projectId = String(incoming.id ?? incoming.projectId ?? '').trim();
       if (!projectId) continue;
+      if (removedIds.has(projectId)) continue; // a removal tombstone keeps a deleted plan from coming back
       const ownerId = String(incoming.ownerId ?? '');
       const owner = incoming.owner ?? userName;
       if (!isAdmin && ownerId && ownerId !== userId) continue;
@@ -398,6 +404,18 @@ studioRouter.delete(
     const isAdmin = isAdminUser(req.user);
     if (String(doc.ownerId) !== String(req.user._id) && !isAdmin) throw forbidden('You cannot remove this sheet.');
     await doc.deleteOne();
+    await StudioProjectTombstone.updateOne(
+      { projectId },
+      {
+        $setOnInsert: {
+          projectId,
+          removedBy: String(req.user._id),
+          removedByName: req.user.name,
+          at: new Date().toISOString(),
+        },
+      },
+      { upsert: true },
+    ).catch(() => undefined);
     await StudioActivity.create({
       activityId: `srv_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
       actor: req.user.name,

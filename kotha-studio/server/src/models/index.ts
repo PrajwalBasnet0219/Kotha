@@ -9,4 +9,5 @@ export { Notification, type NotificationDoc } from './Notification';
 export { SignupRequest, type SignupRequestDoc } from './SignupRequest';
 
 export { StudioProject, type StudioProjectDoc } from './StudioProject';
+export { StudioProjectTombstone, type StudioProjectTombstoneDoc } from './StudioProjectTombstone';
 export { StudioActivity, type StudioActivityDoc } from './StudioActivity';

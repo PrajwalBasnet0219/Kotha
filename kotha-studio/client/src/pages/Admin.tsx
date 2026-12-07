@@ -204,6 +204,12 @@ export function Admin() {
     mutate((current) =>
       withActivity({ ...current, projects: current.projects.filter((entry) => entry.id !== id) }, actor, `removed “${project.name}”`),
     );
+    try {
+      window.localStorage.removeItem(`kotha:blueprint:${id}`);
+    } catch {
+      /* cache already gone */
+    }
+    window.dispatchEvent(new CustomEvent('kotha:remote-blueprint-changed', { detail: { projectId: id, removed: true } }));
   };
 
   const sendAdminPassword = async () => {
