@@ -29,6 +29,8 @@ import {
   deleteBlock,
   insertBlock,
   joinWalls,
+  rejoinWalls,
+  unjoinWalls,
   mirrorSelection,
   moveSelection,
   offsetSelection,
@@ -680,6 +682,26 @@ export function Blueprint() {
         notify('Wall split into two runs.', 'ok');
         break;
       }
+      case 'unjoin': {
+        const result = unjoinWalls(floor, splitSelection(actionIds()));
+        if (!result.ends) {
+          notify('Select a wall that meets another wall to unjoin it.', 'info');
+          break;
+        }
+        updateFloor(() => result.floor);
+        notify(`${result.ends} wall end${result.ends === 1 ? '' : 's'} detached. They no longer move with the corner.`, 'ok');
+        break;
+      }
+      case 'rejoin': {
+        const result = rejoinWalls(floor, splitSelection(actionIds()));
+        if (!result.ends) {
+          notify('Those walls have no detached ends.', 'info');
+          break;
+        }
+        updateFloor(() => result.floor);
+        notify(`${result.ends} wall end${result.ends === 1 ? '' : 's'} joined back to the corner.`, 'ok');
+        break;
+      }
       case 'join': {
         const result = joinWalls(floor, splitSelection(actionIds()));
         if (!result.joins) {
@@ -1320,7 +1342,18 @@ export function Blueprint() {
                   ...current,
                   walls: current.walls.map((wall) => (wall.id === selectedWall.id ? { ...wall, thickness: value } : wall)),
                 }));
-              }} onAll={applyWallThickness} onTrim={(start, end) => trimWall(selectedWall, start, end)} onDelete={deleteSelected} />
+              }} onAll={applyWallThickness} onTrim={(start, end) => trimWall(selectedWall, start, end)} onToggleEnd={(end) => {
+                updateFloor((current) => ({
+                  ...current,
+                  walls: current.walls.map((wall) =>
+                    wall.id === selectedWall.id
+                      ? end === 'a'
+                        ? { ...wall, freeA: !wall.freeA }
+                        : { ...wall, freeB: !wall.freeB }
+                      : wall,
+                  ),
+                }));
+              }} onDelete={deleteSelected} />
             ) : selectedOpening ? (
               <OpeningInspector
                 opening={selectedOpening}
@@ -1889,12 +1922,14 @@ function WallInspector({
   onThickness,
   onAll,
   onTrim,
+  onToggleEnd,
   onDelete,
 }: {
   wall: Wall;
   onThickness: (value: number) => void;
   onAll: (value: number) => void;
   onTrim: (insetStart: number, insetEnd: number) => void;
+  onToggleEnd: (end: 'a' | 'b') => void;
   onDelete: () => void;
 }) {
   const [thickness, setThickness] = useState(wall.thickness);
@@ -1922,6 +1957,18 @@ function WallInspector({
       <button type="button" className="bp-btn bp-btn--wide" onClick={() => onAll(thickness)}>
         Apply to every wall
       </button>
+      <div className="bp-form__block">
+        <p className="mono bp-form__label">Corners</p>
+        <div className="bp-form__row">
+          <button type="button" className="bp-btn" aria-pressed={Boolean(wall.freeA)} onClick={() => onToggleEnd('a')}>
+            Start · {wall.freeA ? 'Detached' : 'Joined'}
+          </button>
+          <button type="button" className="bp-btn" aria-pressed={Boolean(wall.freeB)} onClick={() => onToggleEnd('b')}>
+            End · {wall.freeB ? 'Detached' : 'Joined'}
+          </button>
+        </div>
+        <p className="mono bp-form__sub">A detached end stays put when a neighbouring wall moves.</p>
+      </div>
       <div className="bp-form__block">
         <p className="mono bp-form__label">Trim ends</p>
         <div className="bp-form__row">

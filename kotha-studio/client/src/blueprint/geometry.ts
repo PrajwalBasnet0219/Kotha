@@ -311,7 +311,12 @@ export function uniqueWalls(floor: Floor): Wall[] {
 export function wallJoints(floor: Floor): Array<{ point: Pt; count: number }> {
   const map = new Map<string, { point: Pt; count: number }>();
   for (const wall of floor.walls) {
-    for (const point of [wall.a, wall.b]) {
+    const ends: Array<[Pt, boolean | undefined]> = [
+      [wall.a, wall.freeA],
+      [wall.b, wall.freeB],
+    ];
+    for (const [point, free] of ends) {
+      if (free) continue;
       const key = `${Math.round(point.x / 10)}:${Math.round(point.y / 10)}`;
       const found = map.get(key);
       if (found) found.count += 1;
