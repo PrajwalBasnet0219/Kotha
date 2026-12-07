@@ -106,15 +106,7 @@ export const signupRequest = asyncHandler(async (req, res) => {
     password: body.password,
     role: body.role === 'designer' ? 'designer' : 'client',
   });
-  // Verification disabled: a session is issued immediately, no 4-digit code.
-  if (!result.verificationRequired && result.session) {
-    startSession(res, result.session);
-    return ok(res, {
-      ...sessionResponse(result.session),
-      expiresInSeconds: 0,
-      verificationRequired: false,
-    });
-  }
+  // A code is always required; the session is only issued by `signupVerify`.
   return ok(res, { expiresInSeconds: result.expiresInSeconds, verificationRequired: true });
 });
 

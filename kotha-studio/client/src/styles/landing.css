@@ -1194,6 +1194,13 @@
   margin-bottom: 48px;
 }
 
+.showcase__intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
 .showcase__note {
   max-width: 46ch;
   padding-left: 14px;
@@ -1299,7 +1306,7 @@ html.plan-open body {
   -webkit-backdrop-filter: blur(7px) saturate(0.6);
   cursor: zoom-out;
   opacity: 0;
-  transition: opacity 420ms var(--ease);
+  transition: opacity 200ms var(--ease);
 }
 
 .plan-viewer.is-open .plan-viewer__scrim,
@@ -1319,83 +1326,24 @@ html.plan-open body {
   aspect-ratio: 800 / 560;
   max-height: 76vh;
   margin: 0 auto;
-  transform-style: preserve-3d;
-  filter: drop-shadow(0 34px 70px rgba(0, 0, 0, 0.34));
-}
-
-.plan-viewer__half {
-  position: absolute;
-  top: 0;
-  width: 50%;
-  height: 100%;
   background-color: var(--paper);
   background-repeat: no-repeat;
-  background-size: 200% 100%;
-  backface-visibility: hidden;
-  will-change: transform;
-  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.plan-viewer__half--l {
-  left: 0;
-  background-position: left center;
-  transform-origin: right center;
-  transform: rotateY(-96deg);
-  border-radius: 2px 0 0 2px;
-  box-shadow: inset -14px 0 26px -18px rgba(0, 0, 0, 0.4);
-}
-
-.plan-viewer__half--r {
-  right: 0;
-  background-position: right center;
-  transform-origin: left center;
-  transform: rotateY(96deg);
-  border-radius: 0 2px 2px 0;
-  box-shadow: inset 14px 0 26px -18px rgba(0, 0, 0, 0.4);
-}
-
-.plan-viewer.is-open .plan-viewer__half--l,
-.plan-viewer.is-open .plan-viewer__half--r {
-  transform: rotateY(0deg);
-}
-
-/* the folded sheet waits slightly narrower than the flat one */
-.plan-viewer__paper {
-  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
-  transform: translateY(18px) scale(0.97);
+  background-position: center;
+  background-size: contain;
+  border-radius: 2px;
+  filter: drop-shadow(0 22px 50px rgba(0, 0, 0, 0.3));
+  transition: transform 200ms var(--ease), opacity 200ms var(--ease);
+  transform: translateY(10px) scale(0.985);
+  opacity: 0;
 }
 
 .plan-viewer.is-open .plan-viewer__paper {
   transform: translateY(0) scale(1);
+  opacity: 1;
 }
 
 .plan-viewer.is-closing .plan-viewer__paper {
-  transform: translateY(10px) scale(0.985);
-}
-
-.plan-viewer__crease {
-  position: absolute;
-  top: 2%;
-  bottom: 2%;
-  left: 50%;
-  width: 1px;
-  background: linear-gradient(
-    to bottom,
-    transparent,
-    rgba(20, 20, 18, 0.22) 12%,
-    rgba(20, 20, 18, 0.22) 88%,
-    transparent
-  );
-  transform: translateX(-50%);
-  opacity: 1;
-  transition: opacity 500ms var(--ease);
-}
-
-.plan-viewer.is-open .plan-viewer__crease {
-  opacity: 0;
-}
-
-.plan-viewer.is-closing .plan-viewer__crease {
+  transform: translateY(6px) scale(0.99);
   opacity: 0;
 }
 
@@ -1468,7 +1416,6 @@ html.plan-open body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .plan-viewer__half,
   .plan-viewer__paper,
   .plan-viewer__bar,
   .plan-viewer__scrim {
@@ -1476,9 +1423,9 @@ html.plan-open body {
     transition-delay: 0ms !important;
   }
 
-  .plan-viewer__half--l,
-  .plan-viewer__half--r {
+  .plan-viewer__paper {
     transform: none;
+    opacity: 1;
   }
 }
 
@@ -1927,5 +1874,98 @@ html.plan-open body {
   .sheetview__art,
   .plotroom__art {
     animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- faq */
+.faq {
+  padding: clamp(72px, 9vw, 132px) var(--gutter);
+  border-top: 1px solid var(--hair);
+  background: var(--paper);
+}
+
+.faq__inner {
+  max-width: var(--max);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: clamp(28px, 5vw, 72px);
+  align-items: start;
+}
+
+.faq__title {
+  margin-top: 14px;
+  font-family: var(--font-display);
+  font-size: clamp(26px, 3.2vw, 44px);
+  line-height: 1.04;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.faq__list {
+  border-top: 1px solid var(--hair);
+}
+
+.faq__item {
+  border-bottom: 1px solid var(--hair);
+}
+
+.faq__question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 16px 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+
+.faq__question::-webkit-details-marker {
+  display: none;
+}
+
+.faq__mark {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--hair);
+  color: var(--ink-55);
+  font-size: 13px;
+  transition: transform 160ms var(--ease), color 160ms var(--ease);
+}
+
+.faq__item[open] .faq__mark {
+  transform: rotate(45deg);
+  color: var(--ink);
+}
+
+.faq__answer {
+  margin: 0 0 18px;
+  max-width: 62ch;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--ink-55);
+}
+
+.faq__question:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+@media (max-width: 860px) {
+  .faq__inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faq__mark {
+    transition: none;
   }
 }

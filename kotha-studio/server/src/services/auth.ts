@@ -251,10 +251,12 @@ const fourDigitCode = (): string => String(Math.floor(1000 + Math.random() * 900
 
 /**
  * Step one of sign-up. Nothing is created in the user collection yet: the
- * request waits in `SignupRequest` until the Gmail code comes back.
+ * request waits in `SignupRequest` until the emailed code comes back.
  *
- * If `EMAIL_VERIFICATION_REQUIRED=false`, no code is sent and the account is
- * created immediately (temporary); `verificationRequired` is then `false`.
+ * The account is never created here — a valid 4-digit code is always required
+ * before `verifySignup` issues a session. This closes the flow where clicking
+ * "Send verification code" could log a user in without proving ownership of
+ * the email address.
  */
 export async function requestSignup(
   input: SignupRequestInput,
@@ -262,41 +264,8 @@ export async function requestSignup(
   const email = normalizeEmail(input.email);
   const role: 'client' | 'designer' = input.role === 'designer' ? 'designer' : 'client';
 
-  // Verification disabled (dev/test only; production always requires the code).
-  // An existing account is never overwritten here: that would let anyone reset
-  // someone else's password and role just by signing up with their email.
-  if (!env.EMAIL_VERIFICATION_REQUIRED) {
-    if (await User.exists({ email })) {
-      throw conflict('EMAIL_TAKEN', 'An account already exists for that email.');
-    }
-    let user: UserDocument;
-    try {
-      user = (await User.findOneAndUpdate(
-        { email },
-        {
-          name: input.name.trim(),
-          email,
-          passwordHash: await hashPassword(input.password),
-          role,
-          source: 'password',
-          isVerified: true,
-          isActive: true,
-          roleAudit:
-            role === 'designer'
-              ? [{ role: 'designer', note: 'designer account re-created without email verification', at: new Date() }]
-              : [],
-        },
-        { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true },
-      )) as UserDocument;
-    } catch (err) {
-      if ((err as { code?: number }).code === 11000) {
-        throw conflict('EMAIL_TAKEN', 'An account already exists for that email.');
-      }
-      throw err;
-    }
-    const session = await issueSession(user);
-    logger.info({ userId: String(user._id), role, verified: false }, 'signup created without verification');
-    return { expiresInSeconds: 0, verificationRequired: false, session };
+  if (await User.exists({ email })) {
+    throw conflict('EMAIL_TAKEN', 'An account already exists for that email.');
   }
 
   const recent = await SignupRequest.findOne({ email }).select('createdAt').lean();

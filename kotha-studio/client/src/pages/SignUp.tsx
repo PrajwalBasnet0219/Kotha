@@ -97,14 +97,6 @@ export function SignUp() {
       return;
     }
 
-    // Email verification disabled server-side: account is created, no 4-digit code.
-    if (result.verificationRequired === false && result.user) {
-      const local = await completeSignup(result.user, password);
-      if (!local.ok) { setError(local.error); return; }
-      navigate(from && from !== '/signup' ? from : roleHome(local.user.role), { replace: true });
-      return;
-    }
-
     // Verification on: only NOW reveal the four code boxes + send-code actions.
     setStep('code');
     setCooldown(RESEND_SECONDS);

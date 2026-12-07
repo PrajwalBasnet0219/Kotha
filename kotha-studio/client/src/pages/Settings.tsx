@@ -131,7 +131,9 @@ export function Settings() {
             </section>
             <section className="security-card">
               <p className="mono profile-section__title">Blueprint editor</p>
-              {switchRow('compactEditor', 'Compact layout', 'Remember the scaled editor at wide sizes')}
+              <p className="profile-card-page__lede">
+                The editor always fits the plan to your window; there is no separate compact mode.
+              </p>
             </section>
           </div>
         ) : null}

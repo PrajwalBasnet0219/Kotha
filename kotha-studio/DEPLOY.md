@@ -31,7 +31,7 @@ stores the accounts. Secrets live in the Vercel project, never in the repo.
      (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`).
    - `CLIENT_URL` — the site URL, e.g. `https://kotha-studio-kappa.vercel.app`.
    - `ADMIN_INVITE_CODE` — admin invite; admins are provisioned by Gritfeat.
-   - `EMAIL_VERIFICATION_REQUIRED=true`
+   - `EMAIL_VERIFICATION_REQUIRED=true` (codes are always required; this kept for compat)
    - `RESEND_API_KEY` and `MAIL_FROM` (see step 3), or the `SMTP_*` values.
    - Leave `VITE_API_URL` empty: the client calls `/api/v1` on its own origin.
    - Do **not** set `VITE_COLLAB_URL` — co-op uses the same-origin WebSocket

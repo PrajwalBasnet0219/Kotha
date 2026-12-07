@@ -2147,6 +2147,38 @@ function FurnitureInspector({
           <input type="number" step={50} value={Math.round(item.y)} onChange={(event) => onPatch({ y: Number(event.target.value) })} />
         </label>
       </div>
+      <div className="bp-form__row">
+        <label className="bp-field">
+          <span className="mono">W · mm</span>
+          <input
+            type="number"
+            step={50}
+            min={100}
+            value={Math.round(item.w)}
+            onChange={(event) => onPatch({ w: Math.max(100, Number(event.target.value) || item.w) })}
+          />
+        </label>
+        <label className="bp-field">
+          <span className="mono">D · mm</span>
+          <input
+            type="number"
+            step={50}
+            min={100}
+            value={Math.round(item.d)}
+            onChange={(event) => onPatch({ d: Math.max(100, Number(event.target.value) || item.d) })}
+          />
+        </label>
+        <label className="bp-field">
+          <span className="mono">H · mm</span>
+          <input
+            type="number"
+            step={50}
+            min={100}
+            value={Math.round(item.h)}
+            onChange={(event) => onPatch({ h: Math.max(100, Number(event.target.value) || item.h) })}
+          />
+        </label>
+      </div>
       <label className="bp-field">
         <span className="mono">Rotation · {item.rotation}°</span>
         <input type="range" min={0} max={345} step={15} value={item.rotation} onChange={(event) => onPatch({ rotation: Number(event.target.value) })} />

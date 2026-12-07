@@ -644,7 +644,6 @@ export function formatNpr(value: number): string {
 
 export type UiSettings = {
   notifications: boolean;
-  compactEditor: boolean;
   notifActivity: boolean;
   notifListings: boolean;
   notifHandover: boolean;
@@ -653,7 +652,6 @@ export type UiSettings = {
 const SETTINGS_KEY = 'kotha:settings';
 const SETTINGS_DEFAULT: UiSettings = {
   notifications: true,
-  compactEditor: false,
   notifActivity: true,
   notifListings: true,
   notifHandover: true,

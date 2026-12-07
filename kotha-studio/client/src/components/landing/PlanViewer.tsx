@@ -5,28 +5,25 @@ import type { FlexCarouselItem } from '../reactbits/FlexCarousel';
 type Phase = 'opening' | 'open' | 'closing';
 
 /**
- * A plan leaves the carousel and unfolds like a sheet of paper: two halves
- * swing open from the centre crease, the sheet settles, and the same motion
- * folds it shut again. No layout thrash — only transforms and opacity.
+ * A plan leaves the carousel and settles in as a single sheet: a short eased
+ * fade/scale in and out. The old two-halves fold was decorative noise that
+ * competed with the drawing; keep the motion functional and brief so it
+ * respects `prefers-reduced-motion` via the shared CSS.
  */
 export function PlanViewer({ item, onClose }: { item: FlexCarouselItem; onClose: () => void }) {
   const [phase, setPhase] = useState<Phase>('opening');
   const closeRef = useRef<HTMLButtonElement>(null);
-  const paperRef = useRef<HTMLDivElement>(null);
   const timer = useRef(0);
 
   const close = useCallback(() => {
     setPhase((current) => (current === 'closing' ? current : 'closing'));
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(onClose, 660);
+    timer.current = window.setTimeout(onClose, 220);
   }, [onClose]);
 
   useEffect(() => {
     stopScroll();
     document.documentElement.classList.add('plan-open');
-    // Force the folded state to be painted before the sheet swings open, so
-    // the transition always runs instead of collapsing into one frame.
-    void paperRef.current?.offsetWidth;
     let raf2 = 0;
     const raf = requestAnimationFrame(() => {
       raf2 = requestAnimationFrame(() => setPhase('open'));
@@ -65,11 +62,7 @@ export function PlanViewer({ item, onClose }: { item: FlexCarouselItem; onClose:
       <button type="button" className="plan-viewer__scrim" onClick={close} aria-label="Close plan" />
 
       <div className="plan-viewer__stage">
-        <div ref={paperRef} className="plan-viewer__paper" aria-hidden="true">
-          <span className="plan-viewer__half plan-viewer__half--l" style={{ backgroundImage: src }} />
-          <span className="plan-viewer__half plan-viewer__half--r" style={{ backgroundImage: src }} />
-          <span className="plan-viewer__crease" />
-        </div>
+        <div className="plan-viewer__paper" style={{ backgroundImage: src }} aria-hidden="true" />
 
         <div className="plan-viewer__bar">
           <div className="plan-viewer__copy">

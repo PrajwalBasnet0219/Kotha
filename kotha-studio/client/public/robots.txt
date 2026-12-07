@@ -3,3 +3,5 @@ Allow: /
 Disallow: /api/
 Disallow: /admin
 Disallow: /studio
+
+Sitemap: https://kotha-studio-kappa.vercel.app/sitemap.xml

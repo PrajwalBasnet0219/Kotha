@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import FlexCarousel from '../reactbits/FlexCarousel';
 import type { FlexCarouselItem } from '../reactbits/FlexCarousel';
 import { useDb } from '../../lib/store';
@@ -41,12 +42,18 @@ export function Showcase() {
               Showcase
             </p>
             <h2 id="showcase-title" className="feature__title blueprint-type">
-              Off the sheet, into the room.
+              See how a plan becomes a room.
             </h2>
           </div>
-          <p className="showcase__note">
-            Four plans from the studio. Open any sheet to read the full drawing.
-          </p>
+          <div className="showcase__intro">
+            <p className="showcase__note">
+              Real plans from the studio, drawn to scale in 2D and walked through in 3D.
+              Open any sheet to inspect the full drawing.
+            </p>
+            <Link to="/signup" className="btn btn--sm">
+              Start a plan
+            </Link>
+          </div>
         </header>
 
         <div className="showcase__stage">
@@ -65,7 +72,7 @@ export function Showcase() {
             focusOnClick={false}
             selectOnClick
             draggable={false}
-            drift={26}
+            drift={0}
             className="showcase__carousel"
             style={{ height: narrow ? 330 : 440 }}
             onSelect={(_, item) => setViewer(item)}
@@ -73,7 +80,7 @@ export function Showcase() {
         </div>
 
         <p className="mono showcase__hint">
-          Open any sheet
+          Click a sheet to open it
         </p>
       </div>
 
