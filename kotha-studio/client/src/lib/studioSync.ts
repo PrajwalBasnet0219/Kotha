@@ -126,7 +126,7 @@ function mergeRemote(
             }
             const remoteDoc = remote.blueprint as { updatedAt?: string };
             const remoteTime = remoteDoc.updatedAt ? Date.parse(remoteDoc.updatedAt) : NaN;
-            if (!existingRaw || (Number.isFinite(remoteTime) && remoteTime > localTime)) {
+            if (!existingRaw || (Number.isFinite(remoteTime) && remoteTime >= localTime)) {
               window.localStorage.setItem(key, JSON.stringify(remote.blueprint));
               window.dispatchEvent(new CustomEvent('kotha:remote-blueprint-changed', { detail: { projectId: id } }));
             }
