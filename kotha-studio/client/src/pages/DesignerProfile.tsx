@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { useDb, profileImage, type UserRecord } from '../lib/store';
-import { fetchServerDesigners } from '../lib/designers';
+import { fetchPerson } from '../lib/studioSync';
 import { safeLink } from '../lib/safe';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { Availability } from '../components/profile/ProfileCard';
@@ -22,19 +22,16 @@ export function DesignerProfile() {
 
   useEffect(() => {
     let alive = true;
-    if (!designerId || db.users.some((entry) => entry.id === designerId && entry.role === 'designer')) return;
-    void fetchServerDesigners().then((list) => {
-      if (alive) setServerDesigner(list.find((entry) => entry.id === designerId) ?? null);
+    if (!designerId || db.users.some((entry) => entry.id === designerId)) return;
+    void fetchPerson(designerId).then((remote) => {
+      if (alive) setServerDesigner(remote);
     });
     return () => {
       alive = false;
     };
   }, [designerId, db.users]);
 
-  const designer =
-    db.users.find((entry) => entry.id === designerId && entry.role === 'designer') ??
-    serverDesigner ??
-    null;
+  const designer = db.users.find((entry) => entry.id === designerId) ?? serverDesigner ?? null;
   const profile = designer?.profile ?? {};
   const website = safeLink(profile.website);
 
@@ -165,10 +162,15 @@ export function DesignerProfile() {
               </div>
               <div className="profile-hero__identity">
                 <div>
-                  <p className="mono profile-hero__kicker">Designer · Kotha Studio</p>
+                  <p className="mono profile-hero__kicker">
+                    {designer.role === 'designer' ? 'Designer' : designer.role === 'admin' ? 'Admin' : 'Client'} · Kotha Studio
+                  </p>
                   <h1 className="profile-hero__name">{designer.name}</h1>
                   <p className="profile-hero__headline">
-                    {profile.headline || 'Drawing plans, one room at a time.'}
+                    {profile.headline ||
+                      (designer.role === 'designer'
+                        ? 'Drawing plans, one room at a time.'
+                        : 'Planning a room, one sheet at a time.')}
                   </p>
                   <p className="mono profile-hero__meta">
                     {[profile.studio, profile.location].filter(Boolean).join(' · ')}
@@ -211,9 +213,6 @@ export function DesignerProfile() {
             ) : (
               <div className="profile-collapsed">
                 <p className="mono profile-section__title">Profile is folded</p>
-                <p className="profile-collapsed__lede">
-                  Click the badge to unfold the designer's bio and plans.
-                </p>
                 <button type="button" className="btn btn--solid btn--sm" onClick={() => setProfileOpen(true)}>
                   Unfold full profile
                 </button>

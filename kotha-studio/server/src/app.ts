@@ -42,7 +42,7 @@ export function createApp(): express.Express {
     }),
   );
   app.use(cors(corsOptions));
-  app.use(express.json({ limit: '32kb' }));
+  app.use(express.json({ limit: '4mb' }));
   app.use(cookieParser());
   // Strips `$`/`.` operators from user input before it can reach Mongo.
   app.use(mongoSanitize());

@@ -13,6 +13,8 @@ import {
 import { sheetSummary } from '../blueprint/library';import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { AccountMenu } from '../components/layout/AccountMenu';
 import { fetchAdminUsers } from '../lib/adminUsers';
+import { removeRemoteProject } from '../lib/studioSync';
+import { AdminChart, type ChartDatum } from '../components/admin/AdminChart';
 
 type Tab = 'overview' | 'library' | 'projects' | 'people' | 'market' | 'activity';
 
@@ -99,6 +101,52 @@ export function Admin() {
     };
   }, [allUsers, db.projects, library]);
 
+  const chartDatasets = useMemo<Record<string, ChartDatum[]>>(() => {
+    const active = allUsers.filter((entry) => !entry.deletedAt);
+    const dayCounts = Array.from({ length: 14 }, (_, index) => {
+      const day = new Date();
+      day.setHours(0, 0, 0, 0);
+      day.setDate(day.getDate() - (13 - index));
+      const key = day.toISOString().slice(0, 10);
+      const label = day.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+      return { key, label, value: 0 };
+    });
+    for (const entry of db.activity) {
+      const time = new Date(entry.at);
+      if (Number.isNaN(time.getTime())) continue;
+      const key = time.toISOString().slice(0, 10);
+      const bucket = dayCounts.find((datum) => datum.key === key);
+      if (bucket) bucket.value += 1;
+    }
+    const listingCounts = { pending: 0, published: 0, rejected: 0 };
+    for (const project of db.projects) {
+      if (project.listing) listingCounts[project.listing.status] += 1;
+    }
+    const topLiked = [...db.projects]
+      .sort((a, b) => (b.likes?.length ?? 0) - (a.likes?.length ?? 0))
+      .slice(0, 8)
+      .map((project) => ({ label: project.name.slice(0, 16), value: project.likes?.length ?? 0 }));
+    return {
+      'People by role': [
+        { label: 'Clients', value: active.filter((entry) => entry.role === 'client').length },
+        { label: 'Designers', value: active.filter((entry) => entry.role === 'designer').length },
+        { label: 'Admins', value: active.filter((entry) => entry.role === 'admin').length },
+      ],
+      'Plans by status': [
+        { label: 'Draft', value: db.projects.filter((project) => project.status === 'draft').length },
+        { label: 'In review', value: db.projects.filter((project) => project.status === 'in-review').length },
+        { label: 'Ready', value: db.projects.filter((project) => project.status === 'ready').length },
+      ],
+      'Market listings': [
+        { label: 'Pending', value: listingCounts.pending },
+        { label: 'Published', value: listingCounts.published },
+        { label: 'Rejected', value: listingCounts.rejected },
+      ],
+      'Most liked plans': topLiked,
+      'Activity over time': dayCounts.map(({ label, value }) => ({ label, value })),
+    };
+  }, [allUsers, db.activity, db.projects]);
+
   const filteredLibrary = useMemo(() => {
     const q = libraryQuery.trim().toLowerCase();
     if (!q) return library;
@@ -138,6 +186,7 @@ export function Admin() {
     const project = db.projects.find((entry) => entry.id === id);
     if (!project) return;
     if (!window.confirm(`Remove “${project.name}”?`)) return;
+    void removeRemoteProject(id);
     mutate((current) =>
       withActivity({ ...current, projects: current.projects.filter((entry) => entry.id !== id) }, actor, `removed “${project.name}”`),
     );
@@ -252,6 +301,8 @@ export function Admin() {
               </div>
             </div>
 
+            <AdminChart datasets={chartDatasets} />
+
             <div className="admin-two">
               <section className="admin-panel">
                 <p className="mono admin-panel__title">Recent activity</p>
@@ -318,18 +369,13 @@ export function Admin() {
                 </ul>
                 <div className="admin-people-links">
                   {allUsers
-                    .filter((entry) => entry.role === 'designer')
                     .slice(0, 5)
                     .map((entry) => (
-                      <Link key={entry.id} to={`/designers/${entry.id}`} className="admin-person-link mono">
+                      <Link key={entry.id} to={`/people/${entry.id}`} className="admin-person-link mono">
                         {entry.name} ↗
                       </Link>
                     ))}
-                  {stats.designers === 0 ? (
-                    <p className="mono empty-inline">
-                      No designer profiles yet. Change a person's role in People to publish one.
-                    </p>
-                  ) : null}
+                  {allUsers.length === 0 ? <p className="mono empty-inline">No profiles yet.</p> : null}
                 </div>
                 <p className="mono admin-panel__note">
                   Designer profiles are public. Email addresses stay inside this dashboard.
@@ -643,11 +689,7 @@ export function Admin() {
                           {initials(person.name)}
                         </span>
                         <span className="admin-table__name">
-                          {person.role === 'designer' ? (
-                            <Link to={`/designers/${person.id}`}>{person.name} ↗</Link>
-                          ) : (
-                            person.name
-                          )}
+                          <Link to={`/people/${person.id}`}>{person.name} ↗</Link>
                         </span>
                       </div>
                     </td>
@@ -667,11 +709,9 @@ export function Admin() {
                     <td className="mono">{person.source}</td>
                     <td className="mono">{formatDate(person.createdAt)}</td>
                     <td className="admin-table__actions">
-                      {person.role === 'designer' ? (
-                        <Link className="link-btn" to={`/designers/${person.id}`}>
-                          Profile
-                        </Link>
-                      ) : null}
+                      <Link className="link-btn" to={`/people/${person.id}`}>
+                        Profile
+                      </Link>
                       <button
                         type="button"
                         className="link-btn"

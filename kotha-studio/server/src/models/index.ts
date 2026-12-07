@@ -7,3 +7,6 @@ export { Order, ORDER_TRANSITIONS, type OrderDoc } from './Order';
 export { Review, type ReviewDoc } from './Review';
 export { Notification, type NotificationDoc } from './Notification';
 export { SignupRequest, type SignupRequestDoc } from './SignupRequest';
+
+export { StudioProject, type StudioProjectDoc } from './StudioProject';
+export { StudioActivity, type StudioActivityDoc } from './StudioActivity';

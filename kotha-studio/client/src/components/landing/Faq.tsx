@@ -5,7 +5,7 @@ const QUESTIONS = [
   },
   {
     q: 'Who sees my plan?',
-    a: 'Only you, until you share it. A shared link is the single way in, and you can turn it off again at any time. New accounts need the 4-digit email code.',
+    a: 'Only you, until you share it. Expiring read-only links are the single way in, and you can revoke them at any time. Approved market sheets are public; new accounts need the 4-digit email code.',
   },
   {
     q: 'What can I take away?',
@@ -13,7 +13,7 @@ const QUESTIONS = [
   },
   {
     q: 'Can a designer work with me?',
-    a: 'Yes. Invite a designer to the plan to review it live: shared cursors, pinned comments on the drawing, and a kept version history you can roll back.',
+    a: 'Yes. Invite a client or designer to a live room with shared cursors, an optional laser pointer, notes, edits, and read-only review links. The saved sheet stays on the shared account when you sign in.',
   },
 ];
 

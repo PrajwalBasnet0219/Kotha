@@ -521,7 +521,7 @@
   border: 0;
   border-bottom: 1px solid var(--ink-38);
   border-radius: 0;
-  background: transparent;
+  background-color: transparent;
   font-family: var(--font-ui);
   font-size: 16px;
   color: var(--ink);
@@ -530,6 +530,16 @@
 
 .auth .field input::placeholder {
   color: var(--ink-38);
+}
+
+.auth .field select {
+  padding-right: 28px;
+  background-color: transparent;
+  background-image: var(--select-arrow);
+  background-repeat: no-repeat;
+  background-position: right 4px center;
+  background-size: 10px 6px;
+  cursor: pointer;
 }
 
 .auth .field input:hover {
@@ -1131,6 +1141,7 @@ body:has(.auth) { height: 100dvh; }  /* no page scroll because content fits; NOT
 .auth .form { gap: clamp(9px, 1.2vh, 14px); }
 .auth .field { gap: 5px; }
 .auth .field input, .auth .field select, .auth .field textarea { padding: 10px 12px; font-size: 14.5px; }
+.auth .field select { padding-right: 28px; }
 
 /* role picker: two compact side-by-side rows instead of a tall stack */
 .auth .role-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; padding: 1px; background: var(--hair-2); border: 1px solid var(--hair); }
@@ -1147,6 +1158,7 @@ body:has(.auth) { height: 100dvh; }  /* no page scroll because content fits; NOT
   .auth .auth__title { font-size: 24px; }
   .auth .form { gap: 8px; }
   .auth .field input, .auth .field select, .auth .field textarea { padding: 9px 11px; }
+  .auth .field select { padding-right: 27px; }
   .auth .role-choice__desc { display: none; }
   .auth .auth__rule { margin-top: 10px; }
 }

@@ -37,7 +37,6 @@ const DRAFTING: Group[] = [
       { id: 'door', label: 'Door', icon: 'M5 20V5h9v15M14 12h6', tool: 'door' },
       { id: 'window', label: 'Window', icon: 'M4 6h16v12H4zM12 6v12', tool: 'window' },
       { id: 'furniture', label: 'Furniture', icon: 'M6 10V5h12v5M5 10h14v6H5zM7 16v3M17 16v3', tool: 'furniture' },
-      { id: 'note', label: 'Note', icon: 'M5 5h14M7 5v9a4 4 0 0 0 4 4h8M15 14l4 4M19 14l-4 4', tool: 'note' },
       { id: 'dimensions', label: 'Dimensions', icon: 'M4 12h16M4 8v8M20 8v8', layer: 'dimensions' },
     ],
   },
@@ -279,6 +278,8 @@ export function ToolSets({
                       className={`bp-tstool ${action.large ? 'bp-tstool--large' : ''} ${isActive(action) ? 'is-active' : ''}`}
                       onClick={() => run(action)}
                       title={action.label}
+                      aria-label={action.label}
+                      aria-pressed={isActive(action)}
                     >
                       <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path

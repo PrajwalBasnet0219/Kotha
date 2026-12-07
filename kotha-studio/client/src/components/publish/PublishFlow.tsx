@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
 import { sound } from '../../lib/sound';
+import { copyText } from '../../lib/clipboard';
 import {
   formatDate,
   lifecycleLabel,
@@ -265,11 +266,12 @@ export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
                 type="button"
                 className="btn btn--sm"
                 onClick={() => {
-                  navigator.clipboard?.writeText(
+                  void copyText(
                     `${window.location.origin}/plan/${project.id}?share=${share.token}`,
-                  );
-                  setCopied(true);
-                  window.setTimeout(() => setCopied(false), 1600);
+                  ).then((ok) => {
+                    setCopied(ok);
+                    if (ok) window.setTimeout(() => setCopied(false), 1600);
+                  });
                 }}
               >
                 {copied ? 'Copied' : 'Copy'}

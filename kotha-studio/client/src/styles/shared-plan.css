@@ -1,0 +1,172 @@
+/* Read-only shared sheet: the drawing owns the window, chrome stays thin. */
+
+.sp-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.sp-top {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 14px var(--gutter);
+  border-bottom: 1px solid var(--hair);
+}
+
+.sp-top__meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sp-top__tag {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.sp-top__sub {
+  margin: 4px 0 0;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--ink-55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sp-top__actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+.sp-title {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px var(--gutter) 12px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.sp-title h1 {
+  margin: 0;
+  font-family: var(--font-draft);
+  font-size: clamp(22px, 2.4vw, 34px);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+.sp-floors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sp-floor {
+  padding: 6px 10px;
+  border: 1px solid var(--hair);
+  background: transparent;
+  color: var(--ink-55);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.sp-floor:hover {
+  border-color: var(--ink-38);
+  color: var(--ink);
+}
+
+.sp-floor.is-active {
+  border-color: var(--ink);
+  background: var(--paper-2);
+  color: var(--ink);
+}
+
+.sp-canvas {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.sp-canvas > .plan-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.sp-empty {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 16px;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 8vh var(--gutter);
+}
+
+.sp-empty__kicker {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-55);
+}
+
+.sp-empty__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(32px, 5vw, 58px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.sp-empty__lede {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink-55);
+}
+
+@media (max-width: 760px) {
+  .sp-top {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .sp-top__meta {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .sp-top__actions {
+    margin-left: auto;
+  }
+
+  .sp-title {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-floor {
+    transition: none;
+  }
+}

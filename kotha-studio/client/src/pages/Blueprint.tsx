@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
-import { useDb } from '../lib/store';
+import { uid, useDb } from '../lib/store';
 import { roomFor, rememberRoom, useCollab } from '../lib/collab';
+import { findPersonByEmail } from '../lib/studioSync';
+import { copyText } from '../lib/clipboard';
 import { sound } from '../lib/sound';
 import { useBlueprint } from '../blueprint/useBlueprint';
 import { PlanCanvas, type Selection } from '../components/blueprint/PlanCanvas';
@@ -99,6 +101,7 @@ export function Blueprint() {
   const clientTools: Tool[] = ['select', 'pan', 'sketch', 'eraser', 'human', 'furniture', 'note', 'measure'];
   const visibleTools = TOOLS.filter((entry) => !isClient || clientTools.includes(entry.id));
   const [shareOpen, setShareOpen] = useState(false);
+  const [laserPointer, setLaserPointer] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteNote, setInviteNote] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -143,6 +146,13 @@ export function Blueprint() {
   const [selected, setSelected] = useState<Selection>(null);
   const [highlight, setHighlight] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<'2d' | '3d'>('2d');
+  const [renderMode, setRenderMode] = useState<'wireframe' | 'shaded' | 'technical'>('shaded');
+  const [railCollapsed, setRailCollapsed] = useState(() => {
+    try { return window.localStorage.getItem('kotha:rail-collapsed') === '1'; } catch { return false; }
+  });
+  const [sideCollapsed, setSideCollapsed] = useState(() => {
+    try { return window.localStorage.getItem('kotha:side-collapsed') === '1'; } catch { return false; }
+  });
   const [autoRotate, setAutoRotate] = useState(false);
   const [orbitCommand, setOrbitCommand] = useState<{ id: number; delta: number } | null>(null);
   const [resetKey, setResetKey] = useState(0);
@@ -247,6 +257,11 @@ export function Blueprint() {
       }
       // In the 3D room W/S/A/D/Q/E drive the free-roam camera instead of tools.
       if (viewMode === '3d' && ['w', 'a', 's', 'd', 'q', 'e'].includes(key)) return;
+      if (viewMode === '3d' && key === 'f') {
+        event.preventDefault();
+        setResetKey((value) => value + 1);
+        return;
+      }
       const match = TOOLS.find((entry) => entry.key.toLowerCase() === key);
       if (match && (!isClient || clientTools.includes(match.id))) chooseTool(match.id);
     };
@@ -547,6 +562,35 @@ export function Blueprint() {
     notify(`Click the sheet to place “${match.name}”.`, 'info');
   };
 
+  const placeProductAt = (point: Pt, productId: string) => {
+    const product = products.find((entry) => entry.id === productId);
+    if (!product) {
+      notify('That catalogue piece could not be found.', 'error');
+      return;
+    }
+    const item: FurnitureItem = {
+      id: uid('piece'),
+      productId: product.id,
+      name: product.name,
+      category: product.category,
+      x: point.x,
+      y: point.y,
+      w: product.w,
+      d: product.d,
+      h: product.h,
+      rotation: 0,
+    };
+    const check = validateFurniture(floor, item);
+    if (!check.ok) {
+      notify(check.reason, 'error');
+      return;
+    }
+    updateFloor((current) => ({ ...current, furniture: [...current.furniture, item] }));
+    setActiveProductId(product.id);
+    setSelected({ kind: 'furniture', id: item.id });
+    notify(`${product.name} placed.`, 'ok');
+  };
+
   const placeBlockAt = (point: Pt) => {
     if (!pendingBlock) return;
     const result = insertBlock(floor, pendingBlock, point);
@@ -775,6 +819,32 @@ export function Blueprint() {
           </div>
 
           <div className="bp-top__extras">
+            <button
+              type="button"
+              className="bp-btn mono"
+              onClick={() => {
+                const next = !railCollapsed;
+                setRailCollapsed(next);
+                try { window.localStorage.setItem('kotha:rail-collapsed', next ? '1' : '0'); } catch { /* session only */ }
+              }}
+              aria-pressed={railCollapsed}
+              title="Show or hide the tools sidebar"
+            >
+              Tools panel
+            </button>
+            <button
+              type="button"
+              className="bp-btn mono"
+              onClick={() => {
+                const next = !sideCollapsed;
+                setSideCollapsed(next);
+                try { window.localStorage.setItem('kotha:side-collapsed', next ? '1' : '0'); } catch { /* session only */ }
+              }}
+              aria-pressed={sideCollapsed}
+              title="Show or hide the inspector sidebar"
+            >
+              Inspector
+            </button>
             <button type="button" className="bp-btn mono" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)">
               Undo
             </button>
@@ -914,7 +984,7 @@ export function Blueprint() {
         </div>
       </header>
 
-      <div className="bp-body">
+      <div className={`bp-body ${railCollapsed ? 'is-rail-collapsed' : ''} ${sideCollapsed ? 'is-side-collapsed' : ''}`}>
         <aside className="bp-rail" data-lenis-prevent ref={railRef}>
           <button
             type="button"
@@ -1131,6 +1201,7 @@ export function Blueprint() {
               onStatus={notify}
               onRequestTool={setTool}
               onPlaceBlock={placeBlockAt}
+              onDropProduct={placeProductAt}
               fitSignal={fitSignal}
               cursors={collab.peers
                 .filter((peer) => peer.cursor)
@@ -1143,7 +1214,9 @@ export function Blueprint() {
                   floorId: peer.cursor!.floorId,
                   tool: peer.cursor!.tool,
                 }))}
-              onCursorMove={(point) => collab.sendCursor(point.x, point.y, floor.id, tool)}
+              onCursorMove={(point) =>
+                collab.sendCursor(point.x, point.y, floor.id, laserPointer ? 'laser' : tool)
+              }
             />
           ) : (
             <div className="bp-scene">
@@ -1159,6 +1232,17 @@ export function Blueprint() {
                 </div>
               ) : (
                 <div className="bp-scene">
+                  <label className="bp-scene__rendermode mono">
+                    <span>View style</span>
+                    <select
+                      value={renderMode}
+                      onChange={(event) => setRenderMode(event.target.value as 'wireframe' | 'shaded' | 'technical')}
+                    >
+                      <option value="wireframe">Wireframe</option>
+                      <option value="shaded">Shaded</option>
+                      <option value="technical">Technical</option>
+                    </select>
+                  </label>
                   <div className="bp-scene__orbit" role="group" aria-label="3D camera">
                     <button
                       type="button"
@@ -1220,9 +1304,10 @@ export function Blueprint() {
                     autoRotate={autoRotate}
                     orbitCommand={orbitCommand}
                     resetKey={resetKey}
+                    renderMode={renderMode}
                   />
                   <p className="bp-scene__hint mono">
-                    Look: left-drag · Walk: W/S · Turn: A/D · Lift: Q/E · Shift: faster · Zoom: wheel
+                    Look: left-drag · Pan: right-drag · Zoom: wheel · Frame: F · Walk: W/S · Turn: A/D · Lift: Q/E · Shift: faster
                   </p>
                 </div>
               )}
@@ -1657,13 +1742,10 @@ export function Blueprint() {
                         className="bp-btn"
                         onClick={() => {
                           const link = `${window.location.origin}/blueprint/${projectId}?room=${room}`;
-                          navigator.clipboard?.writeText(link).then(
-                            () => {
-                              setCopied(true);
-                              window.setTimeout(() => setCopied(false), 1800);
-                            },
-                            () => setCopied(false),
-                          );
+                          void copyText(link).then((ok) => {
+                            setCopied(ok);
+                            if (ok) window.setTimeout(() => setCopied(false), 1800);
+                          });
                         }}
                       >
                         {copied ? 'Copied' : 'Copy'}
@@ -1693,9 +1775,11 @@ export function Blueprint() {
                           setInviteNote('Type the email of someone already signed in.');
                           return;
                         }
-                        const found = db.users.find(
-                          (entry) => !entry.deletedAt && entry.email.trim().toLowerCase() === email,
-                        );
+                        let found: { id: string; name: string; role?: string } | null =
+                          db.users.find(
+                            (entry) => !entry.deletedAt && entry.email.trim().toLowerCase() === email,
+                          ) ?? null;
+                        if (!found) found = await findPersonByEmail(email);
                         if (!found) {
                           setInviteNote(
                             'No account with that exact email. Accounts are only shown when the email matches.',
@@ -1718,6 +1802,18 @@ export function Blueprint() {
                     </button>
                   </div>
                   {inviteNote ? <p className="bp-note mono">{inviteNote}</p> : null}
+
+                  <label className="bp-share__switch">
+                    <input
+                      type="checkbox"
+                      checked={laserPointer}
+                      onChange={(event) => setLaserPointer(event.target.checked)}
+                    />
+                    <span className="mono">
+                      Laser pointer
+                      <small>Point at details for everyone in the room. You can switch it off any time.</small>
+                    </span>
+                  </label>
 
                   <ul className="bp-share__people">
                     <li>

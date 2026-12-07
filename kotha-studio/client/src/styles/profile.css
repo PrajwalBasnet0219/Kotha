@@ -171,6 +171,14 @@
   color: var(--ink-38);
 }
 
+.market-card__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 4px;
+}
+
 .designer-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -749,13 +757,6 @@
   border-radius: 14px;
 }
 
-.profile-collapsed__lede {
-  max-width: 56ch;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--ink-55);
-}
-
 @media (max-width: 820px) {
   .profile-hero__badge {
     width: 190px;
@@ -1030,6 +1031,39 @@
 .board-switch input:checked::after {
   transform: translateX(14px);
   background: var(--ink);
+}
+
+.board-shortcuts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--hair);
+}
+
+.board-shortcuts li {
+  border-bottom: 1px solid var(--hair);
+}
+
+.board-shortcuts a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.board-shortcuts a:hover {
+  color: var(--ink-55);
+}
+
+.board-shortcuts a .mono {
+  flex: 0 0 auto;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-38);
 }
 
 .board-note {

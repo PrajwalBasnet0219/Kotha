@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import FlexCarousel from '../reactbits/FlexCarousel';
 import type { FlexCarouselItem } from '../reactbits/FlexCarousel';
 import { useDb } from '../../lib/store';
-import { SHOWCASE_PLANS, projectSheet } from './planSheets';
+import { projectSheet } from './planSheets';
 import { PlanViewer } from './PlanViewer';
+import { refreshPublicMarket } from '../../lib/studioSync';
 
 export function Showcase() {
   const db = useDb();
@@ -21,15 +22,18 @@ export function Showcase() {
     return () => mq.removeEventListener('change', sync);
   }, []);
 
+  useEffect(() => {
+    void refreshPublicMarket();
+  }, []);
+
   const items = useMemo(() => {
-    const saved = [...db.projects]
-      .filter((project) => project.status === 'ready')
+    return [...db.projects]
+      .filter((project) => project.listing?.status === 'published')
       .sort((a, b) => (b.likes?.length ?? 0) - (a.likes?.length ?? 0))
-      .slice(0, 2)
+      .slice(0, 5)
       .map((project) =>
         projectSheet(project.name, `${project.rooms} rooms · ${project.area.toFixed(1)} m²`),
       );
-    return [...SHOWCASE_PLANS, ...saved];
   }, [db.projects]);
 
   return (
@@ -57,31 +61,39 @@ export function Showcase() {
         </header>
 
         <div className="showcase__stage">
-          <FlexCarousel
-            items={items}
-            preset="ribbon"
-            intro="none"
-            cardHeight={narrow ? 0.56 : 0.62}
-            gap={narrow ? 12 : 18}
-            radius={14}
-            fit="landscape"
-            bend={narrow ? 0.12 : 0.34}
-            reach={narrow ? 0.2 : 0.34}
-            captions
-            captureWheel={false}
-            focusOnClick={false}
-            selectOnClick
-            draggable={false}
-            drift={0}
-            className="showcase__carousel"
-            style={{ height: narrow ? 330 : 440 }}
-            onSelect={(_, item) => setViewer(item)}
-          />
+          {items.length ? (
+            <FlexCarousel
+              items={items}
+              preset="ribbon"
+              intro="none"
+              cardHeight={narrow ? 0.56 : 0.62}
+              gap={narrow ? 12 : 18}
+              radius={14}
+              fit="landscape"
+              bend={narrow ? 0.12 : 0.34}
+              reach={narrow ? 0.2 : 0.34}
+              captions
+              autoplay
+              interval={6}
+              captureWheel={false}
+              focusOnClick={false}
+              selectOnClick
+              draggable={false}
+              drift={0}
+              className="showcase__carousel"
+              style={{ height: narrow ? 330 : 440 }}
+              onSelect={(_, item) => setViewer(item)}
+            />
+          ) : (
+            <div className="showcase__empty">
+              <h3>No approved plans yet.</h3>
+              <p>Approved market sheets appear here, ordered by likes. No sample plans are shown.</p>
+              <Link to="/studio" className="btn btn--sm">Start a plan</Link>
+            </div>
+          )}
         </div>
 
-        <p className="mono showcase__hint">
-          Click a sheet to open it
-        </p>
+        {items.length ? <p className="mono showcase__hint">Click a sheet to open it</p> : null}
       </div>
 
       {viewer && <PlanViewer item={viewer} onClose={() => setViewer(null)} />}

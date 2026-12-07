@@ -13,6 +13,7 @@ import { BackgroundMusic } from './components/layout/BackgroundMusic';
 import { LoadingScreen } from './components/layout/LoadingScreen';
 import { getLenis } from './lib/smooth';
 import { ScrollTrigger } from './lib/motion';
+import { startStudioSync } from './lib/studioSync';
 
 // The landing page and auth stay in the first chunk; the editor, dashboards
 // and 3D views are pulled in only when a route actually needs them. That keeps
@@ -23,10 +24,17 @@ const Admin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin
 const Profile = lazy(() => import('./pages/Profile').then((m) => ({ default: m.Profile })));
 const Designers = lazy(() => import('./pages/Designers').then((m) => ({ default: m.Designers })));
 const Market = lazy(() => import('./pages/Market').then((m) => ({ default: m.Market })));
+const SharedPlan = lazy(() => import('./pages/SharedPlan').then((m) => ({ default: m.SharedPlan })));
 const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
 const DesignerProfile = lazy(() =>
   import('./pages/DesignerProfile').then((m) => ({ default: m.DesignerProfile })),
 );
+
+
+function StudioSync() {
+  useEffect(() => startStudioSync(), []);
+  return null;
+}
 
 function ScrollToTop() {
   const location = useLocation();
@@ -50,10 +58,10 @@ function RouteView({ children }: { children: (location: ReturnType<typeof useLoc
       <motion.div
         key={location.pathname}
         className="route-view"
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -6 }}
-        transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.12, ease: 'easeOut' }}
       >
         <span className="route-view__line" aria-hidden="true" />
         {children(location)}
@@ -67,6 +75,7 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <ScrollToTop />
+        <StudioSync />
         <NotificationDock />
         <BackgroundMusic />
         <RouteView>
@@ -119,8 +128,10 @@ export default function App() {
               />
               <Route path="/designers" element={<Designers />} />
               <Route path="/market" element={<Market />} />
+              <Route path="/plan/:projectId" element={<SharedPlan />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/designers/:designerId" element={<DesignerProfile />} />
+              <Route path="/people/:designerId" element={<DesignerProfile />} />
               <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>

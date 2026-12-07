@@ -9,6 +9,7 @@ type Props = {
 };
 
 const CATEGORY_ORDER = [
+  'Structural',
   'Seating',
   'Tables',
   'Storage',
@@ -190,7 +191,13 @@ export function FurniturePicker({ products, activeId, onPick, onClose }: Props) 
               type="button"
               className={`bp-furn__card ${active ? 'is-active' : ''}`}
               onClick={() => onPick(product)}
-              title={`${product.name} · ${product.w} × ${product.d} × ${product.h} mm`}
+              draggable
+              onDragStart={(event) => {
+                event.dataTransfer.setData('application/x-kotha-product', product.id);
+                event.dataTransfer.effectAllowed = 'copy';
+                onPick(product);
+              }}
+              title={`${product.name} · ${product.w} × ${product.d} × ${product.h} mm · drag onto the plan`}
             >
               <span className="bp-furn__preview">
                 <Footprint product={product} />

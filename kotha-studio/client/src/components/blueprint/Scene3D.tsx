@@ -15,6 +15,8 @@ type SceneProps = {
   wallHeight: number;
   /** Opacity for every floor except the one being viewed. */
   ghostOpacity?: number;
+  /** Drafting render mode for the 3D viewport. */
+  renderMode?: 'wireframe' | 'shaded' | 'technical';
   selectedId: string | null;
   onSelect: (kind: 'furniture' | 'opening', id: string) => void;
   onMoveFurniture: (id: string, x: number, y: number) => void;
@@ -43,6 +45,81 @@ function wallPoint(wall: Wall, offset: number) {
   const dx = (wall.b.x - wall.a.x) / length;
   const dy = (wall.b.y - wall.a.y) / length;
   return { x: (wall.a.x + dx * offset) / 1000, z: (wall.a.y + dy * offset) / 1000 };
+}
+
+
+type MaterialWithOriginal = THREE.Material & {
+  color?: THREE.Color;
+  map?: THREE.Texture | null;
+  roughness?: number;
+  metalness?: number;
+  emissive?: THREE.Color;
+  wireframe?: boolean;
+  transparent?: boolean;
+  opacity?: number;
+};
+
+function SceneRenderMode({ mode }: { mode: 'wireframe' | 'shaded' | 'technical' }) {
+  const { scene, invalidate } = useThree();
+  useEffect(() => {
+    scene.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const material of materials) {
+        if (!material) continue;
+        const mat = material as MaterialWithOriginal;
+        const original = (mat.userData.kothaRenderOriginal ?? {
+          wireframe: Boolean(mat.wireframe),
+          color: mat.color?.clone(),
+          map: mat.map ?? null,
+          roughness: mat.roughness,
+          metalness: mat.metalness,
+          emissive: mat.emissive?.clone(),
+          transparent: Boolean(mat.transparent),
+          opacity: mat.opacity ?? 1,
+        }) as {
+          wireframe: boolean;
+          color?: THREE.Color;
+          map: THREE.Texture | null;
+          roughness?: number;
+          metalness?: number;
+          emissive?: THREE.Color;
+          transparent: boolean;
+          opacity: number;
+        };
+        mat.userData.kothaRenderOriginal = original;
+        if (mode === 'shaded') {
+          if (typeof mat.wireframe === 'boolean') mat.wireframe = original.wireframe;
+          if (mat.color && original.color) mat.color.copy(original.color);
+          if ('map' in mat) mat.map = original.map;
+          if (typeof mat.roughness === 'number' && typeof original.roughness === 'number') mat.roughness = original.roughness;
+          if (typeof mat.metalness === 'number' && typeof original.metalness === 'number') mat.metalness = original.metalness;
+          if (mat.emissive && original.emissive) mat.emissive.copy(original.emissive);
+          mat.transparent = original.transparent;
+          mat.opacity = original.opacity;
+        } else if (mode === 'wireframe') {
+          if (typeof mat.wireframe === 'boolean') mat.wireframe = true;
+          if (mat.color) mat.color.set('#141414');
+          if ('map' in mat) mat.map = null;
+          mat.transparent = false;
+          mat.opacity = 1;
+        } else {
+          if (typeof mat.wireframe === 'boolean') mat.wireframe = false;
+          if (mat.color) mat.color.set('#f2f0e9');
+          if ('map' in mat) mat.map = null;
+          if (typeof mat.roughness === 'number') mat.roughness = 1;
+          if (typeof mat.metalness === 'number') mat.metalness = 0;
+          if (mat.emissive) mat.emissive.set('#000000');
+          mat.transparent = false;
+          mat.opacity = 1;
+        }
+        mat.needsUpdate = true;
+      }
+    });
+    invalidate();
+  }, [mode, scene, invalidate, scene.children.length]);
+  return null;
 }
 
 function WallMesh({
@@ -1071,6 +1148,7 @@ export function Scene3D(props: SceneProps) {
       }}
     >
       <Scene {...props} />
+      <SceneRenderMode mode={props.renderMode ?? 'shaded'} />
     </Canvas>
   );
 }

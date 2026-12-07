@@ -1,9 +1,21 @@
 Temporary notes — wording moved out of the UI for now.
 
 Blueprint editor
-- The command line is always available at the bottom of the sheet.
+- "The command line is always available at the bottom of the sheet."
+  (was under Settings; the editor already shows the command line)
+
+Profile
+- "Click the badge · open full profile"
+- "Click the card · open full profile"
+- "Click the badge to unfold the designer's bio and plans."
+  (the Unfold full profile button already says it)
 
 404 page (page not found)
-- 404 · sheet missing
-- This drawing was never filed.
-- The page you asked for is not in the register. Go back to the sheet that is — the plan, the room, the catalogue.
+- "The page you asked for is not in the register. Go back to the sheet that is — the plan, the room, the catalogue."
+  (the 404 label, heading and Back to the drawing link stay)
+
+Settings
+- "Compact layout · Remember the scaled editor at wide sizes"
+  (redundant mode removed; the editor always fits the window)
+- "The ink-wash transition respects reduced motion."
+  (developer-facing note under Theme; the behaviour still holds)

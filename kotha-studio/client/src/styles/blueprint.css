@@ -1067,19 +1067,28 @@
 
 .bp-field select {
   width: 100%;
-  padding: 7px 9px;
+  padding: 7px 26px 7px 9px;
   border: 1px solid var(--hair);
-  border-radius: 6px;
-  background: var(--paper-2);
+  border-radius: 0;
+  background-color: var(--paper-2);
+  background-image: var(--select-arrow);
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 9px 5px;
   color: var(--ink);
   font-family: var(--font-mono);
   font-size: 12px;
+  cursor: pointer;
+}
+
+.bp-field select:hover {
+  border-color: var(--ink-38);
 }
 
 .bp-field select:focus {
   outline: none;
   border-color: var(--ink-38);
-  background: var(--paper);
+  background-color: var(--paper);
 }
 
 .bp-field__input {
@@ -2717,3 +2726,12 @@
     align-items: stretch;
   }
 }
+
+/* Collapsible, persisted editor sidebars; canvas gets the recovered space. */
+.bp-body.is-rail-collapsed.is-side-collapsed { grid-template-columns: minmax(0, 1fr); }
+.bp-body.is-rail-collapsed.is-side-collapsed .bp-rail,
+.bp-body.is-rail-collapsed.is-side-collapsed .bp-side { display: none; }
+.bp-body.is-rail-collapsed:not(.is-side-collapsed) { grid-template-columns: minmax(0, 1fr) 288px; }
+.bp-body.is-rail-collapsed:not(.is-side-collapsed) .bp-rail { display: none; }
+.bp-body.is-side-collapsed:not(.is-rail-collapsed) { grid-template-columns: 200px minmax(0, 1fr); }
+.bp-body.is-side-collapsed:not(.is-rail-collapsed) .bp-side { display: none; }

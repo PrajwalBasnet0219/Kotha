@@ -1,16 +1,26 @@
 # Kotha Studio
 
-> Kotha Studio turns a hand-drawn floor plan into a room you can walk through and furnish to scale. Clients draw plans, designers review and comment, and both see the same layout in 2D and 3D.
+> Kotha Studio is a millimetre-accurate 2D + 3D interior-planning web app. Clients and designers can draw floor plans, place furniture, inspect rooms, share read-only sheets, collaborate in live rooms, publish approved market plans, and export print/PDF, SVG, CSV and JSON.
 
-Kotha Studio is a web app for interior planning, built in Kathmandu. Plans are drawn to scale, kept with their version history, and can be shared with a designer for review.
+## Primary pages
 
-## Pages
+- [Home](https://kotha-studio-kappa.vercel.app/): product overview, showcase, trust notes, FAQ and getting started
+- [Market](https://kotha-studio-kappa.vercel.app/market): admin-approved public plans with read-only previews
+- [Designers](https://kotha-studio-kappa.vercel.app/designers): public designer profiles
+- [Sign in](https://kotha-studio-kappa.vercel.app/signin): client and designer sign-in
+- [Create account](https://kotha-studio-kappa.vercel.app/signup): verified client or designer signup
 
-- [Home](/): what the studio does and how a plan becomes a room
-- [Sign in](/signin): sign in for clients and designers
-- [Create an account](/signup): sign up as a client or a designer, with email verification
+## Core capabilities
+
+- Rooms, walls, doors, windows, furniture, dimensions, stairs, balconies, annotations and scale checks
+- Real-time multi-user editing, shared cursors, optional laser pointer and invites
+- Private-by-default sharing; expiring revocable read-only links
+- Market listing submission and admin approval
+- Profile pages for clients and designers
+- Print / PDF, SVG, material CSV, JSON exports
 
 ## Notes
 
-- Accounts require email verification with a 4-digit code.
-- The studio area (`/studio`) and admin area (`/admin`) need an account and are not indexed.
+- Private studio (`/studio`, `/blueprint`, `/profile`, `/settings`), shared admin (`/admin`), and API routes require appropriate access and are not indexed.
+- Account creation requires a 4-digit email verification code.
+- Contact and support details are published on the site when configured; no unpublished contact address is asserted here.

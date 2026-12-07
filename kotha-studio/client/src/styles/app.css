@@ -153,7 +153,7 @@
 .field select,
 .field textarea {
   border: 1px solid var(--hair);
-  background: transparent;
+  background-color: transparent;
   padding: 12px 12px;
   font-family: var(--font-ui);
   font-size: 14px;
@@ -171,6 +171,21 @@
 
 .field input::placeholder {
   color: var(--ink-38);
+}
+
+/* A dropdown keeps the control height and gains room for the chevron. */
+.field select {
+  padding-right: 36px;
+  background-color: transparent;
+  background-image: var(--select-arrow);
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 10px 6px;
+  cursor: pointer;
+}
+
+.field select:hover {
+  border-color: var(--ink-38);
 }
 
 .field__row {
@@ -219,6 +234,11 @@
 .field--inline input,
 .field--inline select {
   min-width: 0;
+}
+
+.field--inline select {
+  width: auto;
+  min-width: 140px;
 }
 
 /* ---------------------------------------------------------------- checks */
@@ -1279,13 +1299,25 @@
 }
 
 .inline-select {
+  width: auto;
   border: 1px solid var(--hair);
-  background: transparent;
-  padding: 6px 8px;
+  border-radius: 0;
+  background-color: transparent;
+  padding: 6px 24px 6px 8px;
+  background-image: var(--select-arrow);
+  background-repeat: no-repeat;
+  background-position: right 7px center;
+  background-size: 9px 5px;
   font-family: var(--font-mono);
   font-size: 11px;
+  letter-spacing: 0.02em;
   color: var(--ink);
   cursor: pointer;
+}
+
+.inline-select:hover {
+  border-color: var(--ink-38);
+  background-color: var(--paper-2);
 }
 
 .inline-select:focus {
@@ -2517,4 +2549,55 @@
   .bp-code__cell input {
     font-size: 24px;
   }
+}
+
+/* ---- live admin analytics */
+.admin-chart {
+  margin: 24px 0;
+  padding: 22px;
+}
+
+.admin-chart__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.admin-chart__head .admin-panel__title { margin: 0; }
+.admin-chart__sub {
+  max-width: 52ch;
+  margin: 6px 0 0;
+  color: var(--ink-55);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.admin-chart__controls { display: flex; flex-wrap: wrap; gap: 12px; }
+.admin-chart__controls .field { min-width: 150px; margin: 0; }
+.admin-chart__svg { display: block; width: 100%; height: auto; overflow: visible; }
+.admin-chart__gridline { stroke: var(--hair); stroke-width: 1; }
+.admin-chart__tick, .admin-chart__label, .admin-chart__value, .admin-chart__center-label {
+  fill: var(--ink-55);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: .04em;
+}
+.admin-chart__label { text-transform: uppercase; }
+.admin-chart__value { fill: var(--ink); }
+.admin-chart__center-num { fill: var(--ink); font-family: var(--font-serif); font-size: 30px; }
+.admin-chart__center-label { font-size: 8px; letter-spacing: .14em; }
+.admin-chart__empty { padding: 48px 12px; text-align: center; color: var(--ink-55); }
+.admin-chart__pie { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(180px, 1fr); gap: 24px; align-items: center; }
+.admin-chart__legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.admin-chart__legend li { display: grid; grid-template-columns: 14px 1fr auto auto; gap: 8px; align-items: center; font-size: 12px; }
+.admin-chart__legend .mono { color: var(--ink-55); font-size: 10px; }
+.admin-chart__swatch { width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--hair); }
+
+@media (max-width: 760px) {
+  .admin-chart { padding: 16px; }
+  .admin-chart__pie { grid-template-columns: 1fr; }
+  .admin-chart__controls { width: 100%; }
+  .admin-chart__controls .field { flex: 1 1 140px; }
 }

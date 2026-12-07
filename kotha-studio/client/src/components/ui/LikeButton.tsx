@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { toggleLike } from '../../lib/store';
+import { toggleRemoteLike } from '../../lib/studioSync';
 
 export function LikeButton({
   projectId,
@@ -30,6 +31,7 @@ export function LikeButton({
           return;
         }
         toggleLike(projectId, userId);
+        void toggleRemoteLike(projectId, userId);
       }}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">

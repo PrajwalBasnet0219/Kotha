@@ -1,57 +1,47 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  formatDate,
-  getUiSettings,
-  roleLabel,
-  setUiSetting,
-  useDb,
-  type UserRecord,
-} from '../../lib/store';
+import { formatDate, roleLabel, useDb, type UserRecord } from '../../lib/store';
 import { Availability, Monogram } from './ProfileCard';
 import { MiniPlan } from '../landing/MiniPlan';
 
 type Props = {
   user: UserRecord;
-  /** Show account actions and notification controls (own profile only). */
+  /** Show account actions and shortcuts (own profile only). */
   own?: boolean;
   onEdit?: () => void;
   onSecurity?: () => void;
 };
 
-type NoticeKey = 'notifActivity' | 'notifListings' | 'notifHandover';
-
 const progress: Record<string, number> = { draft: 28, 'in-review': 68, ready: 100 };
 
 export function ProfileBoard({ user, own = false, onEdit, onSecurity }: Props) {
   const db = useDb();
-  const [ui, setUi] = useState(getUiSettings());
   const profile = user.profile ?? {};
   const projects = db.projects.filter((project) => project.ownerId === user.id);
   const ready = projects.filter((project) => project.status === 'ready');
   const active = projects.filter((project) => project.status !== 'ready');
+  const listed = projects.filter((project) => project.listing);
+  const onMarket = projects.filter((project) => project.listing?.status === 'published');
+  const marketTotal = db.projects.filter((project) => project.listing?.status === 'published').length;
   const likes = projects.reduce((sum, project) => sum + (project.likes?.length ?? 0), 0);
-  const activity = db.activity.filter((entry) => entry.actor === user.name).slice(0, 5);
+  const myActivity = db.activity.filter((entry) => entry.actor === user.name);
+  const activity = myActivity.slice(0, 5);
   const isDesigner = user.role === 'designer';
   const avatar = profile.avatarData || profile.avatarUrl || null;
-
-  const toggle = (key: NoticeKey) => {
-    setUiSetting(key, !ui[key]);
-    setUi({ ...ui, [key]: !ui[key] });
-  };
+  // A designer's board lists handed-over plans; a client sees everything they own.
+  const shown = isDesigner ? ready : projects;
 
   const stats = isDesigner
     ? [
         { label: 'Active plans', value: active.length, note: 'on the board' },
-        { label: 'Ready plans', value: ready.length, note: 'handed over' },
+        { label: 'On the market', value: onMarket.length, note: 'approved listings' },
         { label: 'Likes received', value: likes, note: 'across all plans' },
         { label: 'In practice', value: profile.years ?? '—', note: 'years' },
       ]
     : [
         { label: 'My plans', value: projects.length, note: 'saved on this device' },
         { label: 'Ready handovers', value: ready.length, note: 'drawn to scale' },
-        { label: 'Plans liked', value: likes, note: 'public attention' },
-        { label: 'Activity', value: db.activity.length, note: 'studio entries' },
+        { label: 'Likes received', value: likes, note: 'across your plans' },
+        { label: 'Market plans', value: marketTotal, note: 'approved to browse' },
       ];
 
   return (
@@ -87,16 +77,24 @@ export function ProfileBoard({ user, own = false, onEdit, onSecurity }: Props) {
               <button type="button" className="btn btn--solid btn--sm" onClick={onEdit}>
                 Edit profile
               </button>
-            ) : !own && isDesigner ? (
-              <Link className="btn btn--solid btn--sm" to="/studio">
-                Invite to a plan
-              </Link>
+            ) : null}
+            {isDesigner ? (
+              own ? (
+                <Link className="btn btn--sm" to={`/designers/${user.id}`}>
+                  Public page
+                </Link>
+              ) : (
+                <Link className="btn btn--solid btn--sm" to="/studio">
+                  Invite to a plan
+                </Link>
+              )
             ) : null}
             {own && onSecurity ? (
               <button type="button" className="btn btn--sm" onClick={onSecurity}>
                 Change password
               </button>
-            ) : !own && isDesigner ? (
+            ) : null}
+            {!own && isDesigner ? (
               <a className="btn btn--sm" href={`mailto:${user.email}`}>
                 Email {user.name.split(' ')[0]}
               </a>
@@ -125,30 +123,45 @@ export function ProfileBoard({ user, own = false, onEdit, onSecurity }: Props) {
           <section className="board-card">
             <p className="mono board-card__title">Details</p>
             <dl className="board-details">
+              <div><dt>City</dt><dd>{profile.location || '—'}</dd></div>
               <div><dt>Phone</dt><dd>{profile.phone || '—'}</dd></div>
-              <div><dt>Units</dt><dd>Millimetres</dd></div>
-              <div><dt>Language</dt><dd>English</dd></div>
-              <div><dt>Time zone</dt><dd>Asia/Kathmandu</dd></div>
+              <div><dt>Plans</dt><dd>{projects.length}</dd></div>
+              <div><dt>Member since</dt><dd>{formatDate(user.createdAt)}</dd></div>
             </dl>
           </section>
         )}
 
         {own ? (
           <section className="board-card">
-            <p className="mono board-card__title">Notifications</p>
-            <label className="board-switch">
-              <span>Plan activity</span>
-              <input type="checkbox" checked={ui.notifActivity} onChange={() => toggle('notifActivity')} />
-            </label>
-            <label className="board-switch">
-              <span>Listing approvals</span>
-              <input type="checkbox" checked={ui.notifListings} onChange={() => toggle('notifListings')} />
-            </label>
-            <label className="board-switch">
-              <span>Plan handovers</span>
-              <input type="checkbox" checked={ui.notifHandover} onChange={() => toggle('notifHandover')} />
-            </label>
-            <p className="board-note mono">Pop-ups appear bottom-right only when something changes.</p>
+            <p className="mono board-card__title">Shortcuts</p>
+            <ul className="board-shortcuts">
+              <li>
+                <Link to="/studio">
+                  <span>Workspace</span>
+                  <span className="mono">Plans →</span>
+                </Link>
+              </li>
+              <li>
+                <Link to="/market">
+                  <span>Market</span>
+                  <span className="mono">{marketTotal} approved →</span>
+                </Link>
+              </li>
+              <li>
+                <Link to="/settings">
+                  <span>Settings</span>
+                  <span className="mono">Theme, notifications →</span>
+                </Link>
+              </li>
+              {isDesigner ? (
+                <li>
+                  <Link to={`/designers/${user.id}`}>
+                    <span>Public page</span>
+                    <span className="mono">As clients see it →</span>
+                  </Link>
+                </li>
+              ) : null}
+            </ul>
           </section>
         ) : null}
       </aside>
@@ -175,19 +188,23 @@ export function ProfileBoard({ user, own = false, onEdit, onSecurity }: Props) {
               </Link>
             ) : null}
           </div>
-          {projects.length ? (
+          {shown.length ? (
             <div className="board-plan-grid">
-              {projects.slice(0, 3).map((project) => (
+              {shown.slice(0, 3).map((project) => (
                 <article key={project.id} className="board-plan">
                   <div className="board-plan__thumb">
                     <MiniPlan />
-                    <span className="board-plan__status mono">{project.status}</span>
+                    <span className="board-plan__status mono">
+                      {project.listing?.status === 'published' ? 'on market' : project.status}
+                    </span>
                   </div>
                   <div className="board-plan__body">
                     <h3>{project.name}</h3>
                     <p className="mono">
                       {project.rooms} room{project.rooms === 1 ? '' : 's'} · {project.area.toFixed(1)} m²
-                      {project.likes?.length ? ` · ${project.likes.length} likes` : ''}
+                      {project.likes?.length
+                        ? ` · ${project.likes.length} like${project.likes.length === 1 ? '' : 's'}`
+                        : ''}
                     </p>
                     <div className="board-plan__bar" aria-hidden="true">
                       <span style={{ width: `${progress[project.status] ?? 28}%` }} />
@@ -201,20 +218,59 @@ export function ProfileBoard({ user, own = false, onEdit, onSecurity }: Props) {
             </div>
           ) : (
             <p className="mono board-empty">
-              No plans yet. Open the workspace and start a sheet.
+              {isDesigner
+                ? 'No plans handed over yet. Publish one from the workspace.'
+                : 'No plans yet. Open the workspace and start a sheet.'}
             </p>
           )}
         </section>
+
+        {isDesigner && listed.length ? (
+          <section className="board-card">
+            <div className="board-card__head">
+              <p className="mono board-card__title">Market listings</p>
+              <Link className="mono board-plan__open" to="/market">
+                Open market →
+              </Link>
+            </div>
+            <table className="board-table">
+              <thead>
+                <tr><th>Plan</th><th>Guide price</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                {listed.map((project) => (
+                  <tr key={project.id}>
+                    <td>
+                      <Link className="link-btn" to={`/blueprint/${project.id}`}>
+                        {project.name}
+                      </Link>
+                    </td>
+                    <td className="mono">NPR {project.listing?.price.toLocaleString()}</td>
+                    <td className="mono">
+                      {project.listing?.status === 'published'
+                        ? 'On the market'
+                        : project.listing?.status === 'pending'
+                          ? 'Awaiting approval'
+                          : 'Rejected · resubmit'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        ) : null}
 
         <section className="board-card">
           <div className="board-card__head">
             <p className="mono board-card__title">
               {isDesigner ? 'In progress' : 'Recent activity'}
             </p>
-            <span className="mono board-card__count">{String(activity.length).padStart(2, '0')}</span>
+            <span className="mono board-card__count">
+              {String(isDesigner ? active.length : myActivity.length).padStart(2, '0')}
+            </span>
           </div>
           {isDesigner ? (
-            activity.length ? (
+            active.length ? (
               <table className="board-table">
                 <thead>
                   <tr><th>Plan</th><th>Updated</th><th>Status</th></tr>
@@ -250,20 +306,6 @@ export function ProfileBoard({ user, own = false, onEdit, onSecurity }: Props) {
             <p className="mono board-empty">Nothing on the board yet.</p>
           )}
         </section>
-
-        {isDesigner && activity.length ? (
-          <section className="board-card">
-            <p className="mono board-card__title">Notes from the board</p>
-            <div className="board-quotes">
-              {activity.slice(0, 2).map((entry) => (
-                <blockquote key={entry.id}>
-                  “{entry.action}.”<cite className="mono">{entry.actor}</cite>
-                </blockquote>
-              ))}
-            </div>
-          </section>
-        ) : null}
-
       </div>
     </div>
   );

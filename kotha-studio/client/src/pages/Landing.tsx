@@ -9,6 +9,7 @@ import { Collection } from '../components/landing/Collection';
 import { Studio } from '../components/landing/Studio';
 import { Handover } from '../components/landing/Handover';
 import { Faq } from '../components/landing/Faq';
+import { Trust } from '../components/landing/Trust';
 import { Closing } from '../components/landing/Closing';
 import { ScrollTrigger, reducedMotion } from '../lib/motion';
 
@@ -83,6 +84,7 @@ export function Landing() {
         <Collection />
         <Studio />
         <Handover />
+        <Trust />
         <Faq />
         <Closing />
       </main>

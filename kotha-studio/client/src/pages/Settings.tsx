@@ -125,15 +125,6 @@ export function Settings() {
             <section className="security-card">
               <p className="mono profile-section__title">Theme</p>
               <ThemeToggle showLabel />
-              <p className="mono profile-hint">
-                The ink-wash transition respects reduced motion.
-              </p>
-            </section>
-            <section className="security-card">
-              <p className="mono profile-section__title">Blueprint editor</p>
-              <p className="profile-card-page__lede">
-                The editor always fits the plan to your window; there is no separate compact mode.
-              </p>
             </section>
           </div>
         ) : null}

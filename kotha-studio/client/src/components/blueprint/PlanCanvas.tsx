@@ -75,6 +75,8 @@ type PlanCanvasProps = {
   onRequestTool?: (tool: Tool) => void;
   /** A saved block waiting for a click on the sheet. */
   onPlaceBlock?: (point: Pt) => void;
+  /** HTML drag-and-drop from the furniture catalogue. */
+  onDropProduct?: (point: Pt, productId: string) => void;
   /** Increment to ask the canvas to fit the plan. */
   fitSignal?: number;
   /** Other people in the co-op room, drawn in their own colours. */
@@ -377,6 +379,7 @@ export function PlanCanvas({
   onStatus,
   onRequestTool,
   onPlaceBlock,
+  onDropProduct,
   fitSignal = 0,
   cursors = [],
   onCursorMove,
@@ -1249,6 +1252,18 @@ export function PlanCanvas({
           setHover(null);
           setHoverId(null);
         }}
+        onDragOver={(event) => {
+          if (event.dataTransfer.types.includes('application/x-kotha-product')) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'copy';
+          }
+        }}
+        onDrop={(event) => {
+          const productId = event.dataTransfer.getData('application/x-kotha-product');
+          if (!productId) return;
+          event.preventDefault();
+          onDropProduct?.(snapPt(toWorld(event)), productId);
+        }}
       >
         <defs>
           <pattern id={`${zip}-minor`} width={minorStep} height={minorStep} patternUnits="userSpaceOnUse">
@@ -1993,24 +2008,37 @@ export function PlanCanvas({
                 style={{ pointerEvents: 'none' }}
                 aria-hidden="true"
               >
-                <path
-                  d="M0 0 L0 240 L66 186 L112 300 L160 280 L114 168 L196 168 Z"
-                  fill={cursor.color}
-                  stroke="var(--paper)"
-                  strokeWidth={14}
-                  strokeLinejoin="round"
-                />
-                <rect
-                  x={120}
-                  y={-96}
-                  width={width}
-                  height={112}
-                  rx={20}
-                  fill={cursor.color}
-                />
-                <text x={144} y={-20} fontSize={78} fill="#fff" fontWeight={600}>
-                  {label}
-                </text>
+                {cursor.tool === 'laser' ? (
+                  <>
+                    <circle cx="0" cy="0" r={small * 7} fill={cursor.color} opacity="0.22" />
+                    <circle cx="0" cy="0" r={small * 2.4} fill={cursor.color} stroke="var(--paper)" strokeWidth={small * 0.35} />
+                    <text
+                      x={small * 4}
+                      y={-small * 3}
+                      fill={cursor.color}
+                      fontSize={small * 1.1}
+                      paintOrder="stroke"
+                      stroke="var(--paper)"
+                      strokeWidth={small * 0.12}
+                    >
+                      {cursor.name} · laser
+                    </text>
+                  </>
+                ) : (
+                  <>
+                    <path
+                      d="M0 0 L0 240 L66 186 L112 300 L160 280 L114 168 L196 168 Z"
+                      fill={cursor.color}
+                      stroke="var(--paper)"
+                      strokeWidth={14}
+                      strokeLinejoin="round"
+                    />
+                    <rect x={120} y={-96} width={width} height={112} rx={20} fill={cursor.color} />
+                    <text x={144} y={-20} fontSize={78} fill="#fff" fontWeight={600}>
+                      {label}
+                    </text>
+                  </>
+                )}
               </g>
             );
           })}

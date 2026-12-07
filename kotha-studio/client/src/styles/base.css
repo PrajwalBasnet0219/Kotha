@@ -23,6 +23,8 @@
   --font-condensed: 'Barlow Condensed', 'Arial Narrow', var(--font-ui);
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --scroll-vel: 0;
+  /* Sharp mono dropdown chevron, drawn to match the sheet ink. */
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23141414' stroke-width='1.2' stroke-linecap='square'/%3E%3C/svg%3E");
 }
 
 [data-theme='dark'] {
@@ -35,6 +37,7 @@
   --ink-38: rgba(242, 240, 233, 0.62);
   --hair: rgba(242, 240, 233, 0.18);
   --hair-2: rgba(242, 240, 233, 0.09);
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23f2f0e9' stroke-width='1.2' stroke-linecap='square'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
 
@@ -172,9 +175,9 @@ button {
   isolation: isolate;
   overflow: hidden;
   transition:
-    background 0.4s var(--ease),
-    color 0.4s var(--ease),
-    transform 0.2s var(--ease);
+    background 0.16s var(--ease),
+    color 0.16s var(--ease),
+    transform 0.12s var(--ease);
 }
 
 /* Fine drafting hatch that surfaces on hover, matching the sheet texture. */
@@ -189,7 +192,7 @@ button {
     transparent 1px 7px
   );
   opacity: 0;
-  transition: opacity 0.45s var(--ease);
+  transition: opacity 0.16s var(--ease);
   pointer-events: none;
 }
 
@@ -986,11 +989,11 @@ textarea,
 summary,
 [role='button'] {
   transition:
-    color 0.22s var(--ease),
-    background-color 0.22s var(--ease),
-    border-color 0.22s var(--ease),
-    box-shadow 0.22s var(--ease),
-    opacity 0.22s var(--ease);
+    color 0.16s var(--ease),
+    background-color 0.16s var(--ease),
+    border-color 0.16s var(--ease),
+    box-shadow 0.16s var(--ease),
+    opacity 0.16s var(--ease);
 }
 
 button:focus-visible,
@@ -1015,14 +1018,57 @@ summary:focus-visible {
   }
 }
 
-/* Native select menus inherit the sheet colours in both themes. */
+/* Dropdowns: a sharp sheet control, not a browser widget. The closed box is
+   fully styled; open menus still follow the OS but inherit the sheet colours. */
 select {
+  appearance: none;
+  -webkit-appearance: none;
   color-scheme: light;
+  padding: 10px 34px 10px 12px;
+  border: 1px solid var(--hair);
+  border-radius: 0;
+  background-color: var(--paper);
+  background-image: var(--select-arrow);
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 10px 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  color: var(--ink);
+  cursor: pointer;
+  width: 100%;
 }
 
-[data-theme='dark'] select,
-[data-theme='dark'] select option {
+select:hover {
+  border-color: var(--ink-55);
+  background-color: var(--paper-2);
+}
+
+select:focus-visible {
+  border-color: var(--ink);
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+select:disabled {
+  cursor: not-allowed;
+  color: var(--ink-38);
+  border-color: var(--hair-2);
+}
+
+select option {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-mono);
+}
+
+[data-theme='dark'] select {
   color-scheme: dark;
+}
+
+[data-theme='dark'] select option {
   background: #151512;
   color: #f2f0e9;
 }

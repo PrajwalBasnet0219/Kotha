@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json.schemastore.org/ai-catalog.json",
+  "name": "Kotha Studio",
+  "version": "1.0.0",
+  "type": "web-app",
+  "description": "Millimetre-accurate 2D + 3D interior planning, collaboration, market sharing, and exports.",
+  "url": "https://kotha-studio-kappa.vercel.app",
+  "homepage": "https://kotha-studio-kappa.vercel.app/",
+  "documentation": "https://kotha-studio-kappa.vercel.app/llms.txt",
+  "capabilities": [
+    "2D floor-plan drafting in millimetres",
+    "3D room preview",
+    "Furniture and opening placement",
+    "Dimensioning and scale checks",
+    "Real-time multi-user collaboration",
+    "Optional laser pointer",
+    "Expiring revocable read-only share links",
+    "Approved market listings",
+    "Public designer profiles",
+    "Print / PDF, SVG, CSV and JSON export"
+  ],
+  "pages": [
+    {
+      "name": "Home",
+      "url": "https://kotha-studio-kappa.vercel.app/",
+      "description": "Product overview and getting started"
+    },
+    {
+      "name": "Market",
+      "url": "https://kotha-studio-kappa.vercel.app/market",
+      "description": "Approved public plans"
+    },
+    {
+      "name": "Designers",
+      "url": "https://kotha-studio-kappa.vercel.app/designers",
+      "description": "Public designer profiles"
+    }
+  ],
+  "privacy": {
+    "privateByDefault": true,
+    "shareMode": "explicit",
+    "publicMarketRequiresApproval": true
+  },
+  "authentication": {
+    "requiredFor": [
+      "studio",
+      "admin",
+      "profile"
+    ],
+    "emailVerification": true
+  },
+  "license": "MIT"
+}

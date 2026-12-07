@@ -167,6 +167,9 @@ export function useBlueprint(projectId: string, projectName: string) {
       } catch {
         /* keep working in memory */
       }
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('kotha:blueprint-changed', { detail: { projectId } }));
+      }
     },
     [projectId],
   );

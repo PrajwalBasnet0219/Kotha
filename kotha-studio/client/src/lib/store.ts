@@ -140,6 +140,8 @@ export type ProjectRecord = {
   supersededBy?: string;
   /** First-time authors and similarity flags need the owner's sign-off. */
   escalated?: boolean;
+  /** Market/admin record mirrored from the shared server; never pushed back. */
+  remoteOnly?: boolean;
 };
 
 export function lifecycleOf(project: Pick<ProjectRecord, 'status' | 'lifecycle'>): LifecycleState {
@@ -169,7 +171,7 @@ export function statusForLifecycle(state: LifecycleState): ProjectState {
   return 'draft';
 }
 
-export type Activity = { id: string; actor: string; action: string; at: string };
+export type Activity = { id: string; actor: string; actorId?: string; action: string; at: string };
 
 export type Db = {
   users: UserRecord[];
@@ -268,6 +270,7 @@ export const ADMIN_INVITE_CODE =
  * local database can receive them without losing any edits to the old entries.
  */
 const CATEGORY_ADDITIONS: Category[] = [
+  { id: 'cat_structural', name: 'Structural' },
   { id: 'cat_bedroom', name: 'Bedroom' },
   { id: 'cat_bath', name: 'Bath' },
   { id: 'cat_kitchen', name: 'Kitchen' },
@@ -301,6 +304,8 @@ const CATALOG_ADDITIONS: Product[] = [
   ['prd_fridge', 'Refrigerator', 'Kitchen', 700, 700, 1850, 'Steel', 88000],
   ['prd_mirror', 'Wall mirror', 'Decor', 800, 60, 1600, 'Oak, glass', 15500],
   ['prd_art', 'Framed print', 'Decor', 600, 40, 800, 'Paper, oak', 6500],
+  ['prd_column_300', 'Structural column, 300', 'Structural', 300, 300, 2800, 'RCC', 0],
+  ['prd_column_450', 'Structural column, 450', 'Structural', 450, 450, 2800, 'RCC', 0],
   ['prd_shelf_decor', 'Object shelf', 'Decor', 900, 220, 40, 'Brass', 7200],
 ].map(([id, name, category, w, d, h, material, price]) => ({
   id: id as string,
@@ -564,16 +569,19 @@ export function mutate(fn: (db: Db) => Db): void {
     /* the session still works in memory */
   }
   emit();
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('kotha:db-changed'));
 }
 
 export function withActivity(db: Db, actor: string, action: string): Db {
+  const actorId = db.users.find((entry) => entry.name === actor)?.id;
   const entry: Activity = {
     id: uid('act'),
     actor,
+    actorId,
     action,
     at: new Date().toISOString(),
   };
-  return { ...db, activity: [entry, ...db.activity].slice(0, 60) };
+  return { ...db, activity: [entry, ...db.activity].slice(0, 500) };
 }
 
 /** A heart is an attention signal, not a purchase or an order. */

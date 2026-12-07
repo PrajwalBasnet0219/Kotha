@@ -1,7 +1,8 @@
 User-agent: *
-Allow: /
-Disallow: /api/
 Disallow: /admin
+Disallow: /api/
 Disallow: /studio
+Disallow: /profile
+Disallow: /settings
 
 Sitemap: https://kotha-studio-kappa.vercel.app/sitemap.xml

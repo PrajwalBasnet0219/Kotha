@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { useDb, formatDate } from '../lib/store';
+import { useEffect } from 'react';
+import { refreshPublicMarket } from '../lib/studioSync';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { AccountMenu } from '../components/layout/AccountMenu';
 import { LikeButton } from '../components/ui/LikeButton';
@@ -11,6 +13,10 @@ import '../styles/profile.css';
 export function Market() {
   const db = useDb();
   const { user } = useAuth();
+
+  useEffect(() => {
+    void refreshPublicMarket();
+  }, []);
   const plans = [...db.projects]
     .filter((project) => project.listing?.status === 'published')
     .sort((a, b) => (b.likes?.length ?? 0) - (a.likes?.length ?? 0));
@@ -75,7 +81,12 @@ export function Market() {
                     plan.owner
                   )} · {formatDate(plan.updatedAt)}
                 </p>
-                <LikeButton projectId={plan.id} likes={plan.likes} userId={null} />
+                <div className="market-card__actions">
+                  <Link className="btn btn--sm" to={`/plan/${plan.id}`}>
+                    View sheet
+                  </Link>
+                  <LikeButton projectId={plan.id} likes={plan.likes} userId={user?.id ?? null} />
+                </div>
               </article>
             ))}
           </div>

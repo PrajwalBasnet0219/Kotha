@@ -1,0 +1,328 @@
+import { getDb, mutate, type Activity, type ProjectRecord, type UserRecord } from './store';
+import { readAccessToken, writeAccessToken } from './tokenStore';
+
+const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined)?.trim() || '/api/v1').replace(/\/$/, '');
+const SESSION_KEY = 'kotha:session';
+const BLUEPRINT_PREFIX = 'kotha:blueprint:';
+
+type ServerProject = ProjectRecord & { projectId?: string; blueprint?: unknown };
+type ServerUser = Partial<UserRecord> & { id: string; name: string; email?: string };
+type SyncPayload = { projects?: ServerProject[]; users?: ServerUser[]; activity?: Activity[] };
+type ApiBody<T> = { data?: T; error?: { message?: string } };
+
+let started = false;
+let pushTimer: number | null = null;
+let pushing = false;
+let queued = false;
+let applyingRemote = false;
+
+function accessToken(): string { return readAccessToken(); }
+
+function readSavedSession(): { userId?: string; exp?: number } | null {
+  try {
+    const raw = window.localStorage.getItem(SESSION_KEY) ?? window.sessionStorage.getItem(SESSION_KEY);
+    return raw ? (JSON.parse(raw) as { userId?: string; exp?: number }) : null;
+  } catch {
+    return null;
+  }
+}
+
+function sessionUserId(): string { return readSavedSession()?.userId ?? ''; }
+
+async function refreshAccessToken(): Promise<string> {
+  try {
+    const response = await fetch(`${API_BASE}/auth/refresh`, { method: 'POST', credentials: 'include' });
+    if (!response.ok) return '';
+    const body = (await response.json().catch(() => null)) as { data?: { accessToken?: string } } | null;
+    const token = body?.data?.accessToken ?? '';
+    writeAccessToken(token || null);
+    return token;
+  } catch {
+    return '';
+  }
+}
+
+async function tokenOrRefresh(): Promise<string> { return accessToken() || refreshAccessToken(); }
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T | null> {
+  try {
+    const response = await fetch(`${API_BASE}${path}`, { credentials: 'include', ...options });
+    if (!response.ok) return null;
+    const body = (await response.json()) as ApiBody<T>;
+    return (body.data ?? null) as T | null;
+  } catch {
+    return null;
+  }
+}
+
+async function authedRequest<T>(path: string, options: RequestInit = {}): Promise<T | null> {
+  const token = await tokenOrRefresh();
+  if (!token) return null;
+  return request<T>(path, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...(options.headers ?? {}) },
+  });
+}
+
+function readSavedBlueprint(projectId: string): unknown | undefined {
+  try {
+    const raw = window.localStorage.getItem(`${BLUEPRINT_PREFIX}${projectId}`);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as { floors?: unknown[] };
+    return Array.isArray(parsed?.floors) && parsed.floors.length ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function incomingProject(project: ProjectRecord): Record<string, unknown> {
+  return {
+    ...project,
+    id: project.id,
+    projectId: project.id,
+    blueprint: readSavedBlueprint(project.id),
+  };
+}
+
+function currentUser(): UserRecord | null {
+  const id = sessionUserId();
+  return getDb().users.find((entry) => entry.id === id) ?? null;
+}
+
+function mergeRemote(projects: ServerProject[] = [], users: ServerUser[] = [], activity: Activity[] = []): void {
+  if (!projects.length && !users.length && !activity.length) return;
+  applyingRemote = true;
+  try {
+    mutate((current) => {
+      const projectMap = new Map(current.projects.map((project) => [project.id, project]));
+      for (const remote of projects) {
+        const id = String(remote.id ?? remote.projectId ?? '').trim();
+        if (!id) continue;
+        const existing = projectMap.get(id);
+        if (remote.blueprint && typeof remote.blueprint === 'object') {
+          try {
+            const key = `${BLUEPRINT_PREFIX}${id}`;
+            if (!window.localStorage.getItem(key)) window.localStorage.setItem(key, JSON.stringify(remote.blueprint));
+          } catch {
+            /* project metadata can still render without cached drawing */
+          }
+        }
+        projectMap.set(id, {
+          ...(existing ?? {}),
+          ...remote,
+          id,
+          ownerId: remote.ownerId || existing?.ownerId || '',
+          owner: remote.owner || existing?.owner || '',
+          name: remote.name || existing?.name || 'Untitled plan',
+          rooms: Number(remote.rooms ?? existing?.rooms ?? 0),
+          area: Number(remote.area ?? existing?.area ?? 0),
+          updatedAt: remote.updatedAt || existing?.updatedAt || new Date().toISOString(),
+          status: remote.status || existing?.status || 'draft',
+          share: remote.share ?? existing?.share,
+          listing: remote.listing ?? existing?.listing,
+          likes: remote.likes ?? existing?.likes ?? [],
+          reviews: remote.reviews?.length ? remote.reviews : existing?.reviews ?? remote.reviews ?? [],
+          remoteOnly: existing?.remoteOnly || Boolean(remote.remoteOnly),
+        });
+      }
+
+      const userMap = new Map(current.users.map((user) => [user.id, user]));
+      // Also reconcile accounts by email; server IDs win for profiles.
+      const emailMap = new Map(current.users.map((user) => [user.email.trim().toLowerCase(), user]));
+      for (const remote of users) {
+        const id = String(remote.id ?? '').trim();
+        if (!id) continue;
+        const remoteEmail = (remote.email ?? '').trim().toLowerCase();
+        const existing = userMap.get(id) ?? (remoteEmail ? emailMap.get(remoteEmail) : undefined);
+        userMap.set(id, {
+          id,
+          name: remote.name || existing?.name || 'Studio member',
+          email: remote.email || existing?.email || '',
+          role: remote.role ?? existing?.role ?? 'client',
+          source: remote.source ?? existing?.source ?? 'password',
+          secret: existing?.secret ?? '',
+          createdAt: remote.createdAt || existing?.createdAt || new Date(0).toISOString(),
+          profile: { ...(existing?.profile ?? {}), ...(remote.profile ?? {}) },
+          deletedAt: existing?.deletedAt,
+        });
+        if (existing && existing.id !== id) userMap.delete(existing.id);
+      }
+
+      const activityMap = new Map(current.activity.map((entry) => [entry.id, entry]));
+      for (const entry of activity) {
+        if (!entry?.id || !entry.action) continue;
+        activityMap.set(entry.id, { ...activityMap.get(entry.id), ...entry });
+      }
+
+      return {
+        ...current,
+        projects: [...projectMap.values()],
+        users: [...userMap.values()],
+        activity: [...activityMap.values()].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime()).slice(0, 500),
+      };
+    });
+  } finally {
+    applyingRemote = false;
+  }
+}
+
+function projectsToSend(): Record<string, unknown>[] {
+  const db = getDb();
+  const user = currentUser();
+  const userId = sessionUserId();
+  const admin = user?.role === 'admin';
+  if (admin) return db.projects.slice(0, 500).map(incomingProject);
+  return db.projects
+    .filter((project) => !project.remoteOnly && (!userId || project.ownerId === userId))
+    .slice(0, 500)
+    .map(incomingProject);
+}
+
+function activityToSend(): Activity[] {
+  const db = getDb();
+  const actorId = sessionUserId();
+  return db.activity.slice(0, 100).map((entry) => ({ ...entry, actorId: entry.actorId || actorId }));
+}
+
+/** Pull public market plans for anyone; include admin-owned profiles when present. */
+export async function refreshPublicMarket(): Promise<void> {
+  const data = await request<{ projects?: ServerProject[]; users?: ServerUser[] }>('/studio/market');
+  if (!data) return;
+  mergeRemote(data.projects ?? [], data.users ?? []);
+}
+
+/** Bidirectional sync for signed-in owners; admins receive every account's work. */
+export async function pushStudioToServer(): Promise<void> {
+  if (pushing) {
+    queued = true;
+    return;
+  }
+  pushing = true;
+  try {
+    const payload = { projects: projectsToSend(), activity: activityToSend() };
+    const data = await authedRequest<SyncPayload>('/studio/sync', { method: 'POST', body: JSON.stringify(payload) });
+    if (!data) return;
+    mergeRemote(data.projects ?? [], data.users ?? [], data.activity ?? []);
+  } finally {
+    pushing = false;
+    if (queued) {
+      queued = false;
+      scheduleStudioPush();
+    }
+  }
+}
+
+export function scheduleStudioPush(delay = 1200): void {
+  if (applyingRemote || typeof window === 'undefined') return;
+  if (pushing) {
+    queued = true;
+    return;
+  }
+  if (pushTimer !== null) window.clearTimeout(pushTimer);
+  pushTimer = window.setTimeout(() => {
+    pushTimer = null;
+    void pushStudioToServer();
+  }, delay);
+}
+
+export async function refreshStudio(): Promise<void> {
+  if (accessToken() || (await tokenOrRefresh())) await pushStudioToServer();
+  else await refreshPublicMarket();
+}
+
+export async function toggleRemoteLike(projectId: string, userId: string): Promise<void> {
+  const data = await authedRequest<{ project?: ServerProject }>(`/studio/plans/${encodeURIComponent(projectId)}/like`, {
+    method: 'POST',
+    body: JSON.stringify({ userId }),
+  }).catch(() => null);
+  // Anonymous/local-only use still has the optimistic on-device like. If no
+  // server account exists, just re-read the public server state.
+  if (data?.project) {
+    mergeRemote([{ id: data.project.id, likes: data.project.likes ?? [] } as ServerProject]);
+  } else scheduleStudioPush(100);
+}
+
+export async function removeRemoteProject(projectId: string): Promise<void> {
+  const token = await tokenOrRefresh();
+  if (!token) return;
+  try {
+    await fetch(`${API_BASE}/studio/plans/${encodeURIComponent(projectId)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    /* local removal still holds; next sync reconciles */
+  }
+}
+
+export async function findPersonByEmail(email: string): Promise<{ id: string; name: string; role?: string } | null> {
+  const data = await authedRequest<{ user?: { id: string; name: string; role?: string } | null }>('/studio/find-person', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+  return data?.user ?? null;
+}
+
+export async function fetchPerson(id: string): Promise<UserRecord | null> {
+  const data = await request<{ user?: ServerUser | null }>(`/studio/people/${encodeURIComponent(id)}`);
+  if (!data?.user) return null;
+  const remote = data.user;
+  return {
+    id: remote.id,
+    name: remote.name,
+    email: remote.email ?? '',
+    role: remote.role ?? 'client',
+    source: remote.source === 'google' ? 'google' : 'password',
+    secret: '',
+    createdAt: remote.createdAt ?? new Date(0).toISOString(),
+    profile: remote.profile ?? {},
+  };
+}
+
+export async function fetchSharedPlan(projectId: string, share?: string | null): Promise<{ ok: true } | { ok: false; error: string }> {
+  const query = share ? `?share=${encodeURIComponent(share)}` : '';
+  const token = await tokenOrRefresh();
+  try {
+    const response = await fetch(`${API_BASE}/studio/plans/${encodeURIComponent(projectId)}${query}`, {
+      credentials: 'include',
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+    const body = (await response.json().catch(() => null)) as ApiBody<{ project?: ServerProject | null; blueprint?: unknown }> | null;
+    if (!response.ok) {
+      return { ok: false, error: body?.error?.message || 'That sheet is not shared, or the link has expired.' };
+    }
+    const remote = body?.data?.project;
+    if (!remote) return { ok: false, error: 'That plan is not on the shared studio server.' };
+    mergeRemote([remote]);
+    if (body?.data?.blueprint && typeof body.data.blueprint === 'object') {
+      try {
+        window.localStorage.setItem(`${BLUEPRINT_PREFIX}${projectId}`, JSON.stringify(body.data.blueprint));
+      } catch {
+        /* server copy still renders in memory if local storage is full */
+      }
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'The shared studio server could not be reached. Check your connection.' };
+  }
+}
+
+export function startStudioSync(): () => void {
+  if (started || typeof window === 'undefined') return () => undefined;
+  started = true;
+  const onChange = () => scheduleStudioPush();
+  const onBlueprint = () => scheduleStudioPush(1500);
+  const onSession = () => void refreshStudio();
+  window.addEventListener('kotha:db-changed', onChange);
+  window.addEventListener('kotha:blueprint-changed', onBlueprint);
+  window.addEventListener('kotha:session-changed', onSession);
+  void refreshStudio();
+  return () => {
+    window.removeEventListener('kotha:db-changed', onChange);
+    window.removeEventListener('kotha:blueprint-changed', onBlueprint);
+    window.removeEventListener('kotha:session-changed', onSession);
+    if (pushTimer !== null) window.clearTimeout(pushTimer);
+    started = false;
+  };
+}
