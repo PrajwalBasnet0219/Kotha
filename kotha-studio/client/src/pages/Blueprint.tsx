@@ -95,9 +95,14 @@ export function Blueprint() {
   const room = useMemo(() => sharedRoom || roomFor(projectKey), [sharedRoom, projectKey]);
   const [collabEnabled, setCollabEnabled] = useState(Boolean(sharedRoom));
   const isClient = user?.role === 'client';
-  const canCoop = user?.role === 'client' || user?.role === 'designer';
+  // A shared 7-day link opens the plan for viewing only.
+  const viewOnly = searchParams.get('view') === '1';
+  const canCoop = !viewOnly && (user?.role === 'client' || user?.role === 'designer');
   const clientTools: Tool[] = ['select', 'pan', 'sketch', 'eraser', 'human', 'furniture', 'note', 'measure'];
-  const visibleTools = TOOLS.filter((entry) => !isClient || clientTools.includes(entry.id));
+  const viewTools: Tool[] = ['select', 'pan', 'measure'];
+  const visibleTools = TOOLS.filter((entry) =>
+    viewOnly ? viewTools.includes(entry.id) : !isClient || clientTools.includes(entry.id),
+  );
   const [shareOpen, setShareOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteNote, setInviteNote] = useState<string | null>(null);
@@ -114,22 +119,38 @@ export function Blueprint() {
     floor,
     activeFloorId,
     setActiveFloorId,
-    updateFloor,
+    updateFloor: updateFloorRaw,
     undo,
     redo,
     canUndo,
     canRedo,
-    setWallHeight,
-    setGhostOpacity,
-    renameProject,
-    addFloor,
-    deleteFloor,
-    renameFloor,
-    moveFloor,
-    clearFloor,
-    resetAll,
+    setWallHeight: setWallHeightRaw,
+    setGhostOpacity: setGhostOpacityRaw,
+    renameProject: renameProjectRaw,
+    addFloor: addFloorRaw,
+    deleteFloor: deleteFloorRaw,
+    renameFloor: renameFloorRaw,
+    moveFloor: moveFloorRaw,
+    clearFloor: clearFloorRaw,
+    resetAll: resetAllRaw,
     applyRemote,
   } = useBlueprint(projectKey, project?.name ?? 'Untitled plan');
+
+  const updateFloor: typeof updateFloorRaw = (...args) => {
+    if (!viewOnly) updateFloorRaw(...args);
+  };
+  const guard =
+    <A extends unknown[], R>(fn: (...args: A) => R) =>
+    (...args: A): R => (viewOnly ? (undefined as R) : fn(...args));
+  const setWallHeight = guard(setWallHeightRaw);
+  const setGhostOpacity = guard(setGhostOpacityRaw);
+  const renameProject = guard(renameProjectRaw);
+  const addFloor = guard(addFloorRaw);
+  const deleteFloor = guard(deleteFloorRaw);
+  const renameFloor = guard(renameFloorRaw);
+  const moveFloor = guard(moveFloorRaw);
+  const clearFloor = guard(clearFloorRaw);
+  const resetAll = guard(resetAllRaw);
 
   const collab = useCollab({
     room: collabEnabled && canCoop ? room : null,
@@ -755,11 +776,12 @@ export function Blueprint() {
               className="bp-title"
               value={doc.name}
               onChange={(event) => renameProject(event.target.value)}
+              readOnly={viewOnly}
               aria-label="Plan name"
             />
             <p className="mono bp-sub">
               {projectFloorName} · {doc.floors.length} floor{doc.floors.length === 1 ? '' : 's'} ·{' '}
-              {est.floorArea.toFixed(2)} m² · saved locally
+              {est.floorArea.toFixed(2)} m² · {viewOnly ? 'view only · shared link' : 'saved locally'}
             </p>
           </div>
         </div>
@@ -775,10 +797,10 @@ export function Blueprint() {
           </div>
 
           <div className="bp-top__extras">
-            <button type="button" className="bp-btn mono" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)">
+            <button type="button" className="bp-btn mono" onClick={undo} disabled={viewOnly || !canUndo} title="Undo (Ctrl+Z)">
               Undo
             </button>
-            <button type="button" className="bp-btn mono" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Y)">
+            <button type="button" className="bp-btn mono" onClick={redo} disabled={viewOnly || !canRedo} title="Redo (Ctrl+Y)">
               Redo
             </button>
 
@@ -813,8 +835,8 @@ export function Blueprint() {
             </button>
             {moreOpen ? (
               <div className="bp-menu__panel bp-menu__panel--right bp-top__more-panel">
-                <button type="button" onClick={undo} disabled={!canUndo}>Undo</button>
-                <button type="button" onClick={redo} disabled={!canRedo}>Redo</button>
+                <button type="button" onClick={undo} disabled={viewOnly || !canUndo}>Undo</button>
+                <button type="button" onClick={redo} disabled={viewOnly || !canRedo}>Redo</button>
                 <button type="button" onClick={() => { setSummaryOpen(true); setMoreOpen(false); }}>Materials</button>
                 <button type="button" onClick={() => { setFitSignal((v) => v + 1); setMoreOpen(false); }}>Fit the sheet</button>
                 <button type="button" onClick={() => { printPlan(doc, floor); setMoreOpen(false); }}>Print / PDF</button>
