@@ -23,6 +23,7 @@ const Blueprint = lazy(() => import('./pages/Blueprint').then((m) => ({ default:
 const Admin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin })));
 const Profile = lazy(() => import('./pages/Profile').then((m) => ({ default: m.Profile })));
 const Designers = lazy(() => import('./pages/Designers').then((m) => ({ default: m.Designers })));
+const SharedPlan = lazy(() => import('./pages/SharedPlan').then((m) => ({ default: m.SharedPlan })));
 const Market = lazy(() => import('./pages/Market').then((m) => ({ default: m.Market })));
 const SharedPlan = lazy(() => import('./pages/SharedPlan').then((m) => ({ default: m.SharedPlan })));
 const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
@@ -123,6 +124,14 @@ export default function App() {
                 element={
                   <RequireAuth>
                     <Profile />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/plan/:projectId"
+                element={
+                  <RequireAuth>
+                    <SharedPlan />
                   </RequireAuth>
                 }
               />
