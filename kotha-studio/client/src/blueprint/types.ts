@@ -5,6 +5,9 @@ export type Wall = {
   a: Pt;
   b: Pt;
   thickness: number;
+  /** Start / end left deliberately free: not joined to walls that meet there. */
+  freeA?: boolean;
+  freeB?: boolean;
 };
 
 export type OpeningKind = 'door' | 'window';

@@ -25,6 +25,8 @@ export const COMMANDS: CommandDef[] = [
   { name: 'offset', aliases: ['o', 'of'], usage: 'offset <mm>', description: 'Copy walls as a parallel run' },
   { name: 'trim', aliases: ['tr'], usage: 'trim [a|b]', description: 'Trim a wall to the nearest crossing' },
   { name: 'extend', aliases: ['ex'], usage: 'extend [a|b]', description: 'Extend a wall to the nearest crossing' },
+  { name: 'unjoin', aliases: ['uj', 'detach'], usage: 'unjoin', description: 'Detach the selected walls from their corners' },
+  { name: 'rejoin', aliases: ['rj', 'attach'], usage: 'rejoin', description: 'Join detached wall ends back to their corners' },
   { name: 'hatch', aliases: ['h'], usage: 'hatch', description: 'Toggle drafting hatch on rooms' },
   { name: 'block', aliases: ['b'], usage: 'block save|insert|list|delete [name]', description: 'Save or place a block' },
   { name: 'delete', aliases: ['del', 'e', 'erase'], usage: 'delete', description: 'Delete the selection' },

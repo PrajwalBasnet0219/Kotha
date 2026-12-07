@@ -968,9 +968,11 @@ export function PlanCanvas({
           const dx = drag.preview.a.x - from.a.x;
           const dy = drag.preview.a.y - from.a.y;
           const moved = (point: Pt) => ({ x: point.x + dx, y: point.y + dy });
-          const touches = (point: Pt) =>
-            (Math.abs(point.x - from.a.x) < 1 && Math.abs(point.y - from.a.y) < 1) ||
-            (Math.abs(point.x - from.b.x) < 1 && Math.abs(point.y - from.b.y) < 1);
+          const hits = (point: Pt, end: Pt) => Math.abs(point.x - end.x) < 1 && Math.abs(point.y - end.y) < 1;
+          // Rooms follow the wall; neighbouring walls follow only through joined ends.
+          const touches = (point: Pt) => hits(point, from.a) || hits(point, from.b);
+          const pulls = (point: Pt, free?: boolean) =>
+            !free && ((hits(point, from.a) && !from.freeA) || (hits(point, from.b) && !from.freeB));
           commitFloor((current) => ({
             ...current,
             walls: current.walls.map((wall) => {
@@ -978,14 +980,18 @@ export function PlanCanvas({
                 return { ...wall, a: moved(wall.a), b: moved(wall.b) };
               }
               // Keep corners joined: every endpoint that met the moved wall moves with it.
-              return { ...wall, a: touches(wall.a) ? moved(wall.a) : wall.a, b: touches(wall.b) ? moved(wall.b) : wall.b };
+              return {
+                ...wall,
+                a: pulls(wall.a, wall.freeA) ? moved(wall.a) : wall.a,
+                b: pulls(wall.b, wall.freeB) ? moved(wall.b) : wall.b,
+              };
             }),
             rooms: current.rooms.map((room) => ({
               ...room,
               points: room.points.map((point) => (touches(point) ? moved(point) : point)),
             })),
           }));
-          onStatus('Wall moved. Joined corners came with it.', 'ok');
+          onStatus('Wall moved. Joined corners came with it; detached ends stayed.', 'ok');
         }
       }
       setDrag(null);
@@ -1584,6 +1590,25 @@ export function PlanCanvas({
                 />
               </g>
             ))}
+            {floor.walls.flatMap((wall) =>
+              ([
+                [wall.a, wall.freeA],
+                [wall.b, wall.freeB],
+              ] as Array<[Pt, boolean | undefined]>)
+                .filter(([, free]) => free)
+                .map(([point], end) => (
+                  <circle
+                    key={`free-${wall.id}-${end}`}
+                    cx={point.x}
+                    cy={point.y}
+                    r={95}
+                    fill="var(--paper)"
+                    stroke="var(--ink)"
+                    strokeWidth={14}
+                    opacity={0.85}
+                  />
+                )),
+            )}
             {nearMiss ? (
               <g>
                 <line

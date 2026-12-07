@@ -502,6 +502,44 @@ function sameDirection(a: Wall, b: Wall): boolean {
 
 const near = (a: Pt, b: Pt) => Math.abs(a.x - b.x) < 2 && Math.abs(a.y - b.y) < 2;
 
+const meetsOther = (floor: Floor, wall: Wall, point: Pt) =>
+  floor.walls.some((other) => other.id !== wall.id && (near(other.a, point) || near(other.b, point)));
+
+/**
+ * Detach the selected walls from their neighbours. Only ends that actually meet
+ * another wall are marked free; they stop moving with, and stop being drawn as
+ * joined to, the walls at that corner.
+ */
+export function unjoinWalls(floor: Floor, ids: SelectionIds): { floor: Floor; ends: number } {
+  let ends = 0;
+  const walls = floor.walls.map((wall) => {
+    if (!ids.walls.has(wall.id)) return wall;
+    const next = { ...wall };
+    if (!wall.freeA && meetsOther(floor, wall, wall.a)) {
+      next.freeA = true;
+      ends++;
+    }
+    if (!wall.freeB && meetsOther(floor, wall, wall.b)) {
+      next.freeB = true;
+      ends++;
+    }
+    return next;
+  });
+  return { floor: { ...floor, walls }, ends };
+}
+
+/** Put detached ends of the selected walls back into their corners. */
+export function rejoinWalls(floor: Floor, ids: SelectionIds): { floor: Floor; ends: number } {
+  let ends = 0;
+  const walls = floor.walls.map((wall) => {
+    if (!ids.walls.has(wall.id) || (!wall.freeA && !wall.freeB)) return wall;
+    ends += (wall.freeA ? 1 : 0) + (wall.freeB ? 1 : 0);
+    const { freeA: _a, freeB: _b, ...rest } = wall;
+    return rest as Wall;
+  });
+  return { floor: { ...floor, walls }, ends };
+}
+
 /** Join collinear selected walls that meet end-to-end into single runs. */
 export function joinWalls(floor: Floor, ids: SelectionIds): { floor: Floor; joins: number } {
   let walls = [...floor.walls];

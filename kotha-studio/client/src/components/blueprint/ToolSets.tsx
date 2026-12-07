@@ -53,6 +53,8 @@ const DRAFTING: Group[] = [
       { id: 'extend', label: 'Extend', icon: 'M4 12h12m-4-4 4 4-4 4', command: 'extend' },
       { id: 'scale', label: 'Scale', icon: 'M5 19 19 5M9 5h10v10', command: 'scale 1.25' },
       { id: 'array', label: 'Array', icon: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', command: 'array 2 2 600 600' },
+      { id: 'unjoin', label: 'Unjoin', icon: 'M4 12h6M14 12h6M10 8l-2 8M14 8l2 8', command: 'unjoin' },
+      { id: 'rejoin', label: 'Rejoin', icon: 'M4 12h16M10 9v6M14 9v6', command: 'rejoin' },
       { id: 'split', label: 'Split wall', icon: 'M4 12h16M12 8v8', command: 'split 0.5' },
       { id: 'join', label: 'Join walls', icon: 'M3 12h18M7 8l-4 4 4 4', command: 'join' },
       { id: 'delete', label: 'Delete', icon: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v5M14 11v5', command: 'delete' },
