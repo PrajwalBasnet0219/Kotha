@@ -84,7 +84,7 @@ export function DesignerProfile() {
         <div className="directory__actions">
           <ThemeToggle />
           <Link className="link-btn mono" to="/designers">
-            ← All designers
+            All designers
           </Link>
           {user ? (
             <Link className="btn btn--solid btn--sm" to="/studio">
@@ -124,7 +124,7 @@ export function DesignerProfile() {
                     className="profile-cover__edit mono"
                     onClick={() => setPicker('banner')}
                   >
-                    ✎ Edit cover
+                    Edit cover
                   </button>
                 ) : null}
               </div>
@@ -159,7 +159,7 @@ export function DesignerProfile() {
                     onClick={() => setPicker('avatar')}
                     aria-label="Edit profile photo"
                   >
-                    ✎
+                    Edit
                   </button>
                 ) : null}
               </div>
@@ -199,7 +199,7 @@ export function DesignerProfile() {
                 )}
                 {website ? (
                   <a className="btn btn--sm" href={website} target="_blank" rel="noopener noreferrer">
-                    Website ↗
+                    Website
                   </a>
                 ) : null}
               </div>

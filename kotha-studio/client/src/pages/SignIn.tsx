@@ -158,7 +158,7 @@ export function SignIn() {
         ) : (
           <p>
             <button type="button" className="ax-link" onClick={closeReset}>
-              ← Back to sign in
+              Back to sign in
             </button>
           </p>
         )

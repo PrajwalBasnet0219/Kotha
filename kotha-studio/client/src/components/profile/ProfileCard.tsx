@@ -126,7 +126,7 @@ export function ProfileCard({ designer }: { designer: UserRecord }) {
         </ul>
       ) : null}
       <Link className="designer-card__link mono" to={`/designers/${designer.id}`}>
-        View profile →
+        View profile
       </Link>
     </article>
   );

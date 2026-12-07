@@ -259,7 +259,7 @@ export function Profile() {
                     onClick={() => setPicker('avatar')}
                   >
                     <Monogram user={{ name }} avatar={avatarPreview} size="lg" />
-                    <span className="image-tile__pen mono" aria-hidden="true">✎</span>
+                    <span className="image-tile__pen mono" aria-hidden="true">Edit</span>
                     <span className="mono">Profile photo</span>
                   </button>
                   {user.role === 'designer' ? (
@@ -273,7 +273,7 @@ export function Profile() {
                       ) : (
                         <span className="mono">Cover sheet · click to set</span>
                       )}
-                      <span className="image-tile__pen mono" aria-hidden="true">✎</span>
+                      <span className="image-tile__pen mono" aria-hidden="true">Edit</span>
                     </button>
                   ) : null}
                 </div>
@@ -357,7 +357,7 @@ export function Profile() {
                   </div>
                   <div className="profile-card-page__actions">
                     <Link className="btn btn--solid btn--sm" to={`/designers/${user.id}`}>
-                      Open public page ↗
+                      Open public page
                     </Link>
                     <button type="button" className="btn btn--sm" onClick={() => setTab('profile')}>
                       Edit details

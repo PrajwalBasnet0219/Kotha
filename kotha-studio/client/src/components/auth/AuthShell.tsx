@@ -65,7 +65,7 @@ export function AuthShell({ eyebrow, title, lede, children, foot }: AuthShellPro
 
       <main className="auth__panel">
         <div className="auth__top">
-          <Link to="/" className="auth__back mono">← Back</Link>
+          <Link to="/" className="auth__back mono">Back</Link>
           <ThemeToggle />
         </div>
 

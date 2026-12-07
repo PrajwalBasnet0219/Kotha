@@ -193,7 +193,7 @@ export function ProfileBoard({ user, own = false, onEdit, onSecurity }: Props) {
                       <span style={{ width: `${progress[project.status] ?? 28}%` }} />
                     </div>
                     <Link className="mono board-plan__open" to={`/blueprint/${project.id}`}>
-                      Open sheet →
+                      Open sheet
                     </Link>
                   </div>
                 </article>
