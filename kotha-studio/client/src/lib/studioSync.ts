@@ -134,7 +134,19 @@ function mergeRemote(
             /* project metadata can still render without cached drawing */
           }
         }
-        projectMap.set(id, {
+        const existingUpdatedMs = existing?.updatedAt ? Date.parse(existing.updatedAt) : -Infinity;
+        const remoteUpdatedMs = remote.updatedAt ? Date.parse(remote.updatedAt) : NaN;
+        // A sync that started before a local edit can return older server
+        // metadata; don't let it revert name / wording / status / updatedAt.
+        const remoteOlder =
+          Boolean(existing) &&
+          Number.isFinite(remoteUpdatedMs) &&
+          remoteUpdatedMs < (Number.isFinite(existingUpdatedMs) ? existingUpdatedMs : -Infinity);
+
+        if (remoteOlder && existing) {
+          // Keep local newer metadata; blueprint restore above is `updatedAt`-checked.
+          projectMap.set(id, existing);
+        } else projectMap.set(id, {
           ...(existing ?? {}),
           ...remote,
           id,
