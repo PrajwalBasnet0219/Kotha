@@ -12,9 +12,10 @@ import {
 } from '../lib/store';
 import { sheetSummary } from '../blueprint/library';import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { AccountMenu } from '../components/layout/AccountMenu';
-import { fetchAdminUsers } from '../lib/adminUsers';
+import { fetchAdminUsers, adminPasswordRequest, adminPasswordVerify } from '../lib/adminUsers';
 import { removeRemoteProject } from '../lib/studioSync';
 import { AdminChart, type ChartDatum } from '../components/admin/AdminChart';
+import { CodeInput } from '../components/auth/CodeInput';
 
 type Tab = 'overview' | 'library' | 'projects' | 'people' | 'market' | 'activity';
 
@@ -46,6 +47,13 @@ export function Admin() {
   const [peopleQuery, setPeopleQuery] = useState('');
   const [libraryQuery, setLibraryQuery] = useState('');
   const [activityQuery, setActivityQuery] = useState('');
+  const [selectedUser, setSelectedUser] = useState<(typeof db.users)[number] | null>(null);
+  const [passwordTarget, setPasswordTarget] = useState<(typeof db.users)[number] | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [passwordCode, setPasswordCode] = useState('');
+  const [passwordStage, setPasswordStage] = useState<'idle' | 'code'>('idle');
+  const [passwordNote, setPasswordNote] = useState('');
+  const [passwordError, setPasswordError] = useState('');
   const [serverUsers, setServerUsers] = useState<Awaited<ReturnType<typeof fetchAdminUsers>>['users']>([]);
   const [usersError, setUsersError] = useState('');
   const [usersLoading, setUsersLoading] = useState(true);
@@ -190,6 +198,33 @@ export function Admin() {
     mutate((current) =>
       withActivity({ ...current, projects: current.projects.filter((entry) => entry.id !== id) }, actor, `removed “${project.name}”`),
     );
+  };
+
+  const sendAdminPassword = async () => {
+    if (!passwordTarget) return;
+    setPasswordError('');
+    setPasswordNote('');
+    const result = await adminPasswordRequest(passwordTarget.id, newPassword);
+    if (!result.ok) {
+      setPasswordError(result.error ?? 'We could not start that change.');
+      return;
+    }
+    setPasswordStage('code');
+    setPasswordNote(`A verification code was sent to ${result.sentTo ?? passwordTarget.email}.`);
+  };
+
+  const verifyAdminPassword = async () => {
+    if (!passwordTarget) return;
+    setPasswordError('');
+    const result = await adminPasswordVerify(passwordTarget.id, passwordCode);
+    if (!result.ok) {
+      setPasswordError(result.error ?? 'That code did not match.');
+      return;
+    }
+    setPasswordNote(`Password changed for ${passwordTarget.email}. All other sessions were signed out.`);
+    setPasswordStage('idle');
+    setPasswordCode('');
+    setNewPassword('');
   };
 
   const setUserRole = (id: string, role: 'client' | 'designer' | 'admin') => {
@@ -712,6 +747,23 @@ export function Admin() {
                       <Link className="link-btn" to={`/people/${person.id}`}>
                         Profile
                       </Link>
+                      <button type="button" className="link-btn" onClick={() => setSelectedUser(person)}>
+                        Details
+                      </button>
+                      <button
+                        type="button"
+                        className="link-btn"
+                        onClick={() => {
+                          setPasswordTarget(person);
+                          setNewPassword('');
+                          setPasswordCode('');
+                          setPasswordStage('idle');
+                          setPasswordNote('');
+                          setPasswordError('');
+                        }}
+                      >
+                        Change password
+                      </button>
                       <button
                         type="button"
                         className="link-btn"
@@ -729,6 +781,106 @@ export function Admin() {
           </div>
         ) : null}
       </div>
+
+      {selectedUser ? (
+        <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="user-detail-title">
+          <button type="button" className="dialog__scrim" aria-label="Close" onClick={() => setSelectedUser(null)} />
+          <div className="dialog__card">
+            <h2 id="user-detail-title" className="dialog__title dialog__title--small">
+              {selectedUser.name}
+            </h2>
+            <p className="dialog__lede">{selectedUser.email}</p>
+            <p className="mono"><strong>Role:</strong> {roleLabel(selectedUser.role)}</p>
+            <p className="mono"><strong>Source:</strong> {selectedUser.source}</p>
+            <p className="mono"><strong>Joined:</strong> {formatDate(selectedUser.createdAt)}</p>
+            <p className="mono"><strong>Verified:</strong> {selectedUser.isVerified ? 'Yes' : 'No'}</p>
+            <p className="mono">
+              <strong>Projects:</strong>{' '}
+              {db.projects.filter((p) => p.ownerId === selectedUser.id || p.owner === selectedUser.name).length}
+            </p>
+            <p className="mono"><strong>Profile ID:</strong> {selectedUser.id}</p>
+
+            {(() => {
+              const plans = db.projects.filter((p) => p.ownerId === selectedUser.id || p.owner === selectedUser.name);
+              if (plans.length === 0) return <p className="form__error">No plans for this account yet.</p>;
+              return (
+                <ul className="activity-list">
+                  {plans.map((p) => (
+                    <li key={p.id}>
+                      <p className="activity-list__action">{p.name}</p>
+                      <p className="mono">{p.status} · {formatDate(p.updatedAt)}</p>
+                    </li>
+                  ))}
+                </ul>
+              );
+            })()}
+
+            <div className="dialog__done">
+              <Link className="btn btn--sm" to={`/people/${selectedUser.id}`} onClick={() => setSelectedUser(null)}>
+                Open profile
+              </Link>
+              <button type="button" className="btn" onClick={() => setSelectedUser(null)}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {passwordTarget ? (
+        <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="admin-pw-title">
+          <button type="button" className="dialog__scrim" aria-label="Close" onClick={() => setPasswordTarget(null)} />
+          <div className="dialog__card">
+            <h2 id="admin-pw-title" className="dialog__title dialog__title--small">
+              Change password
+            </h2>
+            <p className="dialog__lede">
+              Set a new password for {passwordTarget.name}. A verification code will be sent to{' '}
+              {passwordTarget.email} before it takes effect.
+            </p>
+
+            {passwordStage === 'idle' ? (
+              <label className="field">
+                <span className="mono">New password</span>
+                <input
+                  type="password"
+                  value={newPassword}
+                  autoComplete="new-password"
+                  onChange={(event) => setNewPassword(event.target.value)}
+                  placeholder="10+ characters, a number"
+                />
+              </label>
+            ) : (
+              <CodeInput
+                value={passwordCode}
+                onChange={(next) => {
+                  setPasswordCode(next);
+                  setPasswordError('');
+                }}
+                label="Verification code"
+              />
+            )}
+
+            {passwordNote ? <p className="mono">{passwordNote}</p> : null}
+            {passwordError ? <p className="form__error">{passwordError}</p> : null}
+
+            <div className="dialog__done">
+              {passwordStage === 'idle' ? (
+                <button type="button" className="btn btn--solid" onClick={sendAdminPassword} disabled={!newPassword.trim()}>
+                  Send verification code
+                </button>
+              ) : (
+                <button type="button" className="btn btn--solid" onClick={verifyAdminPassword} disabled={passwordCode.length !== 4}>
+                  Confirm code
+                </button>
+              )}
+              <button type="button" className="btn" onClick={() => setPasswordTarget(null)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -83,6 +83,8 @@ export type UserRecord = {
   profile?: UserProfile;
   /** Soft delete: the account is hidden from the studio but the email stays reserved. */
   deletedAt?: string;
+  /** Server verification status when known. */
+  isVerified?: boolean;
 };
 
 /** A tombstone blocks the same email from registering again after account deletion. */

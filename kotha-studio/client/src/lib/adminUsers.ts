@@ -26,6 +26,7 @@ function toRecord(entry: ServerAdminUser): UserRecord {
     source: entry.source === 'google' ? 'google' : 'password',
     secret: '',
     createdAt: entry.createdAt ?? new Date(0).toISOString(),
+    isVerified: entry.isVerified,
     profile: {
       ...(entry.profile ?? {}),
       avatarUrl: entry.profile?.avatarUrl ?? entry.avatarUrl ?? undefined,
@@ -48,6 +49,47 @@ async function refreshAccessToken(): Promise<string> {
 }
 
 export type AdminUsersResult = { users: UserRecord[]; error: string };
+
+async function postWithRetry(
+  path: string,
+  body: unknown,
+): Promise<{ ok: boolean; error?: string; sentTo?: string }> {
+  try {
+    const attempt = async (token: string): Promise<{ ok: boolean; status: number; error?: string; sentTo?: string }> => {
+      const response = await fetch(`${API_BASE}${path}`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(body),
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | { data?: { sentTo?: string }; error?: { message?: string } }
+        | null;
+      if (response.ok) return { ok: true, status: response.status, sentTo: payload?.data?.sentTo };
+      return { ok: false, status: response.status, error: payload?.error?.message ?? `Server error ${response.status}` };
+    };
+
+    const token = readAccessToken() || (await refreshAccessToken());
+    let result = await attempt(token);
+    if (!result.ok && result.status === 401) {
+      const refreshed = await refreshAccessToken();
+      if (refreshed) result = await attempt(refreshed);
+    }
+    return result.ok ? { ok: true, sentTo: result.sentTo } : { ok: false, error: result.error };
+  } catch {
+    return { ok: false, error: 'Could not reach the server.' };
+  }
+}
+
+/** Admin resets a user's password; a verification code is sent to that Gmail. */
+export async function adminPasswordRequest(userId: string, newPassword: string): Promise<{ ok: boolean; error?: string; sentTo?: string }> {
+  return postWithRetry('/admin/users/password', { userId, newPassword });
+}
+
+/** Confirms the 4-digit Gmail code; then the pending password is applied. */
+export async function adminPasswordVerify(userId: string, code: string): Promise<{ ok: boolean; error?: string }> {
+  return postWithRetry('/admin/users/password/verify', { userId, code });
+}
 
 async function requestUsers(token: string): Promise<{ ok: boolean; status: number; list: UserRecord[] }> {
   const response = await fetch(`${API_BASE}/admin/users`, {
