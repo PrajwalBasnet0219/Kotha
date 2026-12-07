@@ -345,7 +345,7 @@ export function Admin() {
                   </li>
                 </ul>
                 <button type="button" className="link-btn mono admin-panel__link" onClick={() => setTab('library')}>
-                  Open the library →
+                  Open the library
                 </button>
               </section>
             </div>
@@ -399,7 +399,7 @@ export function Admin() {
                   </li>
                 </ul>
                 <Link className="link-btn mono admin-panel__link" to="/studio">
-                  Open the plan board →
+                  Open the plan board
                 </Link>
               </section>
             </div>
@@ -547,7 +547,7 @@ export function Admin() {
                     <td>
                       {allUsers.find((entry) => entry.id === project.ownerId)?.role === 'designer' ? (
                         <Link className="link-btn" to={`/designers/${project.ownerId}`}>
-                          {project.owner} ↗
+                          {project.owner}
                         </Link>
                       ) : (
                         project.owner

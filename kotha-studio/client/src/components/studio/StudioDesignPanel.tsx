@@ -257,7 +257,7 @@ export function StudioDesignPanel({ projectId, projectName }: Props) {
         </div>
 
         <Link className="mono detail__design-open" to={`/blueprint/${projectId}`}>
-          Open the full canvas →
+          Open the full canvas
         </Link>
       </div>
     </details>

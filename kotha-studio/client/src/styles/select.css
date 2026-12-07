@@ -1,0 +1,56 @@
+/*
+ * Dropdowns. One drafting-sheet treatment for every select in the product:
+ * flat, hairline border, a thin chevron, the sheet's own colours in both themes.
+ * The extra `html` raises specificity so page styles loaded later cannot undo it.
+ */
+
+:root {
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23141414' stroke-width='1.1'/%3E%3C/svg%3E");
+}
+
+[data-theme='dark'] {
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23f2f0e9' stroke-width='1.1'/%3E%3C/svg%3E");
+}
+
+html select,
+html .field select,
+html .field--inline select,
+html .bp-field select,
+html .auth .field select,
+html .inline-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: var(--chevron);
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 10px 7px;
+  padding-right: 30px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+html .auth .field select {
+  background-position: right 2px center;
+  padding-right: 22px;
+}
+
+html select:hover {
+  border-color: var(--ink-55);
+}
+
+html select:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* The open list takes the sheet's paper and ink instead of the system's. */
+html select option,
+html select optgroup {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: inherit;
+}
+
+html select option:checked {
+  background: var(--paper-3);
+}

@@ -154,7 +154,7 @@ export function AccessShell({ kind, role = 'client', step, eyebrow, title, lede,
 
       <main className="ax-main">
         <div className="ax-main__top">
-          <Link to="/" className="ax-main__back mono">← Back to site</Link>
+          <Link to="/" className="ax-main__back mono">Back to site</Link>
           <div className="ax-main__tools"><ThemeToggle /></div>
         </div>
 

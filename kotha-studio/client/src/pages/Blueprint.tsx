@@ -813,7 +813,7 @@ export function Blueprint() {
       <header className="bp-top">
         <div className="bp-top__left">
           <Link to="/studio" className="bp-back mono" aria-label="Back to the studio">
-            ← Studio
+            Studio
           </Link>
           <div>
             <input
@@ -1014,7 +1014,7 @@ export function Blueprint() {
             className={`bp-rail__tool-btn ${toolWheelOpen ? 'is-active' : ''}`}
             onClick={() => setToolWheelOpen((v) => !v)}
           >
-            <span className="bp-rail__tool-icon" aria-hidden="true">✣</span>
+            <svg className="bp-rail__tool-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" /></svg>
             <span>
               <strong>Tool sets</strong>
               <small className="mono">Drafting · modeling</small>
@@ -1090,7 +1090,6 @@ export function Blueprint() {
                     : `${products.length} pieces · plan footprints`}
                 </small>
               </span>
-              <span className="bp-furn-launch__arrow" aria-hidden="true">→</span>
             </button>
           </div>
         </aside>
@@ -1273,7 +1272,7 @@ export function Blueprint() {
                       onClick={() => orbit(-30)}
                       title="Turn 30° left"
                     >
-                      ↺
+                      Left
                     </button>
                     <button
                       type="button"
@@ -1290,7 +1289,7 @@ export function Blueprint() {
                       onClick={() => orbit(30)}
                       title="Turn 30° right"
                     >
-                      ↻
+                      Right
                     </button>
                     <button
                       type="button"
@@ -2411,27 +2410,27 @@ function ModifyPanel({
     <div className="bp-form bp-modify">
       <p className="mono bp-form__label">Modify selection</p>
       <div className="bp-modify__grid">
-        <button type="button" className="bp-btn" onClick={() => onMove(-500, 0)} title="Move 500 mm left">←</button>
-        <button type="button" className="bp-btn" onClick={() => onMove(0, -500)} title="Move 500 mm up">↑</button>
-        <button type="button" className="bp-btn" onClick={() => onMove(0, 500)} title="Move 500 mm down">↓</button>
-        <button type="button" className="bp-btn" onClick={() => onMove(500, 0)} title="Move 500 mm right">→</button>
-        <button type="button" className="bp-btn" onClick={() => onRotate(-90)}>↺ 90°</button>
-        <button type="button" className="bp-btn" onClick={() => onRotate(90)}>↻ 90°</button>
-        <button type="button" className="bp-btn" onClick={() => onMirror('v')} title="Mirror across a vertical axis">⇋ Mirror</button>
-        <button type="button" className="bp-btn" onClick={() => onMirror('h')} title="Mirror across a horizontal axis">⇅ Mirror</button>
-        <button type="button" className="bp-btn" onClick={onCopy}>⧉ Copy</button>
-        <button type="button" className="bp-btn" onClick={() => onCommand('scale 1.25')} title="Scale the selection up by 25%">⤢ Scale</button>
-        <button type="button" className="bp-btn" onClick={() => onCommand('array 2 2 600 600')} title="Place a 2 × 2 array of copies">▦ Array</button>
-        {hasRoom ? <button type="button" className="bp-btn" onClick={onHatch}>▨ Hatch</button> : null}
+        <button type="button" className="bp-btn" onClick={() => onMove(-500, 0)} title="Move 500 mm left">Left</button>
+        <button type="button" className="bp-btn" onClick={() => onMove(0, -500)} title="Move 500 mm up">Up</button>
+        <button type="button" className="bp-btn" onClick={() => onMove(0, 500)} title="Move 500 mm down">Down</button>
+        <button type="button" className="bp-btn" onClick={() => onMove(500, 0)} title="Move 500 mm right">Right</button>
+        <button type="button" className="bp-btn" onClick={() => onRotate(-90)}>Rotate -90°</button>
+        <button type="button" className="bp-btn" onClick={() => onRotate(90)}>Rotate 90°</button>
+        <button type="button" className="bp-btn" onClick={() => onMirror('v')} title="Mirror across a vertical axis">Mirror V</button>
+        <button type="button" className="bp-btn" onClick={() => onMirror('h')} title="Mirror across a horizontal axis">Mirror H</button>
+        <button type="button" className="bp-btn" onClick={onCopy}>Copy</button>
+        <button type="button" className="bp-btn" onClick={() => onCommand('scale 1.25')} title="Scale the selection up by 25%">Scale</button>
+        <button type="button" className="bp-btn" onClick={() => onCommand('array 2 2 600 600')} title="Place a 2 × 2 array of copies">Array</button>
+        {hasRoom ? <button type="button" className="bp-btn" onClick={onHatch}>Hatch</button> : null}
       </div>
       {hasWall ? (
         <div className="bp-modify__grid">
-          <button type="button" className="bp-btn" onClick={onOffset} title="Duplicate the selected walls 300 mm to the side">⇥ Offset</button>
+          <button type="button" className="bp-btn" onClick={onOffset} title="Duplicate the selected walls 300 mm to the side">Offset</button>
           <button type="button" className="bp-btn" onClick={() => onTrim('trim', 'b')}>Trim end</button>
           <button type="button" className="bp-btn" onClick={() => onTrim('extend', 'b')}>Extend end</button>
           <button type="button" className="bp-btn" onClick={() => onTrim('trim', 'a')}>Trim start</button>
-          <button type="button" className="bp-btn" onClick={() => onCommand('split 0.5')} title="Split the wall at its midpoint">⑂ Split</button>
-          <button type="button" className="bp-btn" onClick={() => onCommand('join')} title="Join collinear wall runs">⇔ Join</button>
+          <button type="button" className="bp-btn" onClick={() => onCommand('split 0.5')} title="Split the wall at its midpoint">Split</button>
+          <button type="button" className="bp-btn" onClick={() => onCommand('join')} title="Join collinear wall runs">Join</button>
         </div>
       ) : null}
       <div className="bp-modify__grid">

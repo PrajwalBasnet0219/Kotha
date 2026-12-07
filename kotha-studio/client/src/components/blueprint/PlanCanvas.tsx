@@ -2092,9 +2092,9 @@ export function PlanCanvas({
           className={`plan-tool mono ${tool === 'pan' ? 'is-active' : ''}`}
           onClick={() => onRequestTool?.('pan')}
           aria-label="Pan the sheet"
-          title="Hand · drag the sheet (H)"
+          title="Pan the sheet (H)"
         >
-          ✋
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" /></svg>
         </button>
         <button type="button" className="plan-tool" onClick={() => setZoom((z) => Math.min(2.5, z * 1.25))} aria-label="Zoom in">
           +
