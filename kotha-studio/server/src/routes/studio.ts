@@ -133,14 +133,21 @@ function cleanListing(input: StudioProjectInput['listing'], current?: { price?: 
   };
 }
 
-async function publishedProjects() {
+async function publishedProjects(): Promise<Record<string, unknown>[]> {
   const docs = await StudioProject.find({
     $or: [{ 'listing.status': 'published' }, { status: 'ready' }],
   })
     .sort({ updatedAt: -1 })
     .lean();
   const listed = docs.filter((doc) => doc.listing?.status === 'published' || doc.listing);
-  return listed.filter((doc) => doc.listing?.status === 'published').map((doc) => serialize(doc as unknown as Record<string, unknown>));
+  return listed
+    .filter((doc) => doc.listing?.status === 'published')
+    .map((doc) => {
+      const serialized = serialize(doc as unknown as Record<string, unknown>, false);
+      // `blueprint` ships for published sheets (viewable anyway); `share`
+      // tokens + review log stay private.
+      return { ...serialized, blueprint: (doc as unknown as { blueprint?: unknown }).blueprint ?? undefined };
+    });
 }
 
 async function syncPayload(

@@ -16,6 +16,7 @@ import { fetchAdminUsers, adminPasswordRequest, adminPasswordVerify } from '../l
 import { removeRemoteProject } from '../lib/studioSync';
 import { AdminChart, type ChartDatum } from '../components/admin/AdminChart';
 import { CodeInput } from '../components/auth/CodeInput';
+import { PublishFlow } from '../components/publish/PublishFlow';
 
 type Tab = 'overview' | 'library' | 'projects' | 'people' | 'market' | 'activity';
 
@@ -48,6 +49,7 @@ export function Admin() {
   const [libraryQuery, setLibraryQuery] = useState('');
   const [activityQuery, setActivityQuery] = useState('');
   const [selectedUser, setSelectedUser] = useState<(typeof db.users)[number] | null>(null);
+  const [reviewing, setReviewing] = useState<(typeof db.projects)[number] | null>(null);
   const [passwordTarget, setPasswordTarget] = useState<(typeof db.users)[number] | null>(null);
   const [newPassword, setNewPassword] = useState('');
   const [passwordCode, setPasswordCode] = useState('');
@@ -615,6 +617,9 @@ export function Admin() {
                     <td className="mono">{project.area ? `${project.area.toFixed(1)} m²` : '—'}</td>
                     <td className="mono">{formatDate(project.updatedAt)}</td>
                     <td className="admin-table__actions">
+                      <button type="button" className="link-btn" onClick={() => setReviewing(project)}>
+                        Review
+                      </button>
                       <button type="button" className="link-btn" onClick={() => removeProject(project.id)}>
                         Remove
                       </button>
@@ -843,6 +848,21 @@ export function Admin() {
                 Close
               </button>
             </div>
+          </div>
+        </div>
+      ) : null}
+
+      {reviewing ? (
+        <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="admin-review-title">
+          <button type="button" className="dialog__scrim" aria-label="Close" onClick={() => setReviewing(null)} />
+          <div className="dialog__card dialog__card--review">
+            <h2 id="admin-review-title" className="dialog__title dialog__title--small">
+              {(db.projects.find((p) => p.id === reviewing.id) ?? reviewing).name}
+            </h2>
+            <PublishFlow project={db.projects.find((p) => p.id === reviewing.id) ?? reviewing} />
+            <button type="button" className="btn" onClick={() => setReviewing(null)}>
+              Close
+            </button>
           </div>
         </div>
       ) : null}

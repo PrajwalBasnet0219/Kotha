@@ -237,7 +237,15 @@ export function reviewProject(
           }
           if (decision === 'publish') {
             const published = stamp(setState(entry, 'published'), actor, 'Published to the library', note);
-            return { ...published, publishedAt: new Date().toISOString() };
+            return {
+              ...published,
+              publishedAt: new Date().toISOString(),
+              listing: {
+                price: entry.listing?.price ?? 0,
+                status: 'published' as const,
+                note: entry.listing?.note ?? '',
+              },
+            };
           }
           if (decision === 'unpublish') {
             return stamp(setState(entry, 'unpublished'), actor, 'Unpublished', note);

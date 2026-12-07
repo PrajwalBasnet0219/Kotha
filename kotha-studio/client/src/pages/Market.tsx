@@ -6,7 +6,7 @@ import { refreshPublicMarket } from '../lib/studioSync';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { AccountMenu } from '../components/layout/AccountMenu';
 import { LikeButton } from '../components/ui/LikeButton';
-import { MiniPlan } from '../components/landing/MiniPlan';
+import { BlueprintThumbnail } from '../components/landing/BlueprintThumbnail';
 import BlueprintText from '../components/blueprint/BlueprintText';
 import '../styles/profile.css';
 
@@ -64,7 +64,7 @@ export function Market() {
             {plans.map((plan) => (
               <article key={plan.id} className="designer-card">
                 <div className="plan-card__thumb">
-                  <MiniPlan />
+                  <BlueprintThumbnail projectId={plan.id} projectName={plan.name} />
                   <span className="plan-card__status plan-card__status--ready">Ready</span>
                 </div>
                 <h2 className="designer-card__name">{plan.name}</h2>
