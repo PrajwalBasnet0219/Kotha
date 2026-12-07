@@ -211,7 +211,7 @@ export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
 
       {state === 'approved' ? (
         <div className="publish-flow__actions">
-          {isAdmin || isOwner ? (
+          {isAdmin ? (
             <button type="button" className="btn btn--solid btn--sm" onClick={() => decide('publish')}>
               Publish to the library
             </button>

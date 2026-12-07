@@ -298,19 +298,42 @@ studioRouter.post(
       // Never let one account overwrite another account's sheet.
       if (existing && String(existing.ownerId) !== actualOwnerId && !isAdmin) continue;
 
+      const requestedListing = incoming.listing;
+      let safeListing = requestedListing;
+      if (requestedListing && requestedListing !== null && !isAdmin) {
+        // Dev tools / crafted sync can't skip admin review: a non-admin can
+        // only submit pending listings or re-send what's already set; only an
+        // admin can move listing status to `published` or `rejected`.
+        const currentListing = (existing?.listing as { status?: string } | null)?.status ?? 'pending';
+        const requestedStatus = requestedListing.status;
+        safeListing = {
+          ...requestedListing,
+          status:
+            requestedStatus === 'published' || requestedStatus === 'rejected'
+              ? currentListing === requestedStatus
+                ? requestedStatus
+                : currentListing
+              : requestedStatus,
+        };
+      }
+
+      const requestedLifecycle = incoming.lifecycle || (existing?.lifecycle as string | undefined) || 'draft';
+      const safeLifecycle =
+        !isAdmin && requestedLifecycle === 'published' ? (existing?.lifecycle as string | undefined) || 'draft' : requestedLifecycle;
+
       const update: Record<string, unknown> = {
         projectId,
         ownerId: actualOwnerId,
         owner: actualOwner,
         name: incoming.name?.trim() || existing?.name || 'Untitled plan',
         status: incoming.status || existing?.status || 'draft',
-        lifecycle: incoming.lifecycle || existing?.lifecycle || 'draft',
+        lifecycle: safeLifecycle,
         rooms: Math.max(0, Number(incoming.rooms ?? existing?.rooms ?? 0)),
         area: Math.max(0, Number(incoming.area ?? existing?.area ?? 0)),
         updatedAt: incoming.updatedAt || existing?.updatedAt || now,
         createdAt: incoming.createdAt || existing?.createdAt || now,
         likes: Array.isArray(incoming.likes) ? incoming.likes.map(String).slice(0, 500) : existing?.likes ?? [],
-        listing: cleanListing(incoming.listing, existing?.listing as { price?: number; status?: string; note?: string } | null | undefined),
+        listing: cleanListing(safeListing, existing?.listing as { price?: number; status?: string; note?: string } | null | undefined),
         reviews: incoming.reviews ?? existing?.reviews ?? [],
         share: incoming.share ?? existing?.share ?? null,
         publishedAt: incoming.publishedAt ?? existing?.publishedAt ?? '',
