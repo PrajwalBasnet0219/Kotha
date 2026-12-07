@@ -17,11 +17,22 @@ export function Designers() {
 
   useEffect(() => {
     let alive = true;
-    void fetchServerDesigners().then((list) => {
-      if (alive) setServerDesigners(list);
-    });
+    const load = () => {
+      void fetchServerDesigners().then((list) => {
+        if (alive) setServerDesigners(list);
+      });
+    };
+    load();
+    // Real-time directory: pick up designer + plan changes made anywhere.
+    const timer = window.setInterval(load, 8000);
+    const onChange = () => load();
+    window.addEventListener('kotha:db-changed', onChange);
+    window.addEventListener('kotha:session-changed', onChange);
     return () => {
       alive = false;
+      window.clearInterval(timer);
+      window.removeEventListener('kotha:db-changed', onChange);
+      window.removeEventListener('kotha:session-changed', onChange);
     };
   }, []);
 

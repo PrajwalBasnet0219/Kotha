@@ -70,6 +70,12 @@ export function Admin() {
     void loadUsers();
   }, [loadUsers]);
 
+  // Real-time people list: pick up account changes made on any account.
+  useEffect(() => {
+    const timer = window.setInterval(() => void loadUsers(), 5000);
+    return () => window.clearInterval(timer);
+  }, [loadUsers]);
+
   const allUsers = useMemo(() => {
     // Keyed by email: the same person can have a different id on this device.
     const merged = new Map<string, (typeof db.users)[number]>();
@@ -682,7 +688,11 @@ export function Admin() {
                 />
               </label>
               <span className="mono admin-toolbar__count">
-                {allUsers.length} active
+                {allUsers.filter((person) => {
+                  if (person.email.trim()) return true;
+                  return !allUsers.some((other) => other !== person && other.name === person.name && other.email.trim());
+                }).length}{' '}
+                active
               </span>
             </div>
             {usersError ? (
@@ -707,6 +717,10 @@ export function Admin() {
               </thead>
               <tbody>
                 {allUsers
+                  .filter((person) => {
+                    if (person.email.trim()) return true;
+                    return !allUsers.some((other) => other !== person && other.name === person.name && other.email.trim());
+                  })
                   .filter((person) => {
                     const q = peopleQuery.trim().toLowerCase();
                     if (!q) return true;

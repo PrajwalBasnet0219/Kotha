@@ -12,6 +12,7 @@ type ApiBody<T> = { data?: T; error?: { message?: string } };
 
 let started = false;
 let pushTimer: number | null = null;
+let syncTimer: number | null = null;
 let pushing = false;
 let queued = false;
 let applyingRemote = false;
@@ -151,6 +152,13 @@ function mergeRemote(projects: ServerProject[] = [], users: ServerUser[] = [], a
           deletedAt: existing?.deletedAt,
         });
         if (existing && existing.id !== id) userMap.delete(existing.id);
+      }
+
+      // Reconcile leftover blank-email stubs created by earlier remote syncs.
+      for (const [key, entry] of [...userMap.entries()]) {
+        if (entry.email?.trim()) continue;
+        const match = [...userMap.values()].find((other) => other !== entry && other.name === entry.name && other.email?.trim());
+        if (match) userMap.delete(key);
       }
 
       const activityMap = new Map(current.activity.map((entry) => [entry.id, entry]));
@@ -328,11 +336,26 @@ export function startStudioSync(): () => void {
   window.addEventListener('kotha:blueprint-changed', onBlueprint);
   window.addEventListener('kotha:session-changed', onSession);
   void refreshStudio();
+
+  // Real-time sync across accounts + sessions: periodic re-sync (server
+  // changes from anyone appear), plus re-sync when the tab regains focus or
+  // the network returns. `pushing`/`applyingRemote` guards prevent loops.
+  const tick = () => void refreshStudio();
+  const REALTIME_SYNC_MS = 5000;
+  syncTimer = window.setInterval(tick, REALTIME_SYNC_MS);
+  window.addEventListener('focus', tick);
+  window.addEventListener('online', tick);
+
   return () => {
     window.removeEventListener('kotha:db-changed', onChange);
     window.removeEventListener('kotha:blueprint-changed', onBlueprint);
     window.removeEventListener('kotha:session-changed', onSession);
+    window.removeEventListener('focus', tick);
+    window.removeEventListener('online', tick);
     if (pushTimer !== null) window.clearTimeout(pushTimer);
+    if (syncTimer !== null) window.clearInterval(syncTimer);
+    pushTimer = null;
+    syncTimer = null;
     started = false;
   };
 }

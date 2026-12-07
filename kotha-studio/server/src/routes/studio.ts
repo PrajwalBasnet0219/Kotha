@@ -171,6 +171,7 @@ async function syncPayload(
   const users = userDocs.map((user) => ({
     id: String(user._id),
     name: user.name,
+    email: user.email,
     role: user.role,
     source: user.source,
     createdAt: (user as unknown as { createdAt?: Date }).createdAt?.toISOString?.() ?? new Date(0).toISOString(),

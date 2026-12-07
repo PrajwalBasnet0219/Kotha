@@ -70,6 +70,8 @@ function writeSession(userId: string | null, remember = true): void {
   } catch {
     /* session still lives in memory */
   }
+  // Let live sync (and anything else) react to sign-in / sign-out.
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('kotha:session-changed'));
 }
 
 
