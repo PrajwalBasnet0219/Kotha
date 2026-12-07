@@ -153,7 +153,10 @@ async function syncPayload(
   const projectDocs = await StudioProject.find(projectsQuery).sort({ updatedAt: -1 }).lean();
   const projects = projectDocs.map((doc) => {
     const mine = String(doc.ownerId ?? '') === userId;
-    return serialize(doc as unknown as Record<string, unknown>, isAdmin || mine);
+    // Blueprint ships for owner + admin + published sheets; shared links fetch
+    // via GET /studio/plans/:id. Published projects are viewable anyway.
+    const canReadBlueprint = isAdmin || mine || doc.listing?.status === 'published';
+    return serialize(doc as unknown as Record<string, unknown>, canReadBlueprint);
   });
 
   const activityDocs = isAdmin
