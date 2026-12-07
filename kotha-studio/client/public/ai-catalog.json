@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json.schemastore.org/ai-catalog.json",
   "name": "Kotha Studio",
   "version": "1.0.0",
   "type": "web-app",

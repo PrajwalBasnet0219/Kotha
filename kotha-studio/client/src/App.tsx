@@ -25,7 +25,6 @@ const Profile = lazy(() => import('./pages/Profile').then((m) => ({ default: m.P
 const Designers = lazy(() => import('./pages/Designers').then((m) => ({ default: m.Designers })));
 const SharedPlan = lazy(() => import('./pages/SharedPlan').then((m) => ({ default: m.SharedPlan })));
 const Market = lazy(() => import('./pages/Market').then((m) => ({ default: m.Market })));
-const SharedPlan = lazy(() => import('./pages/SharedPlan').then((m) => ({ default: m.SharedPlan })));
 const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
 const DesignerProfile = lazy(() =>
   import('./pages/DesignerProfile').then((m) => ({ default: m.DesignerProfile })),

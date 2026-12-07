@@ -42,7 +42,12 @@ async function refreshAccessToken(): Promise<string> {
   }
 }
 
-async function tokenOrRefresh(): Promise<string> { return accessToken() || refreshAccessToken(); }
+async function tokenOrRefresh(): Promise<string> {
+  if (accessToken()) return accessToken();
+  // Public visitors have no refresh cookie; do not probe authentication.
+  if (!sessionUserId()) return '';
+  return refreshAccessToken();
+}
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T | null> {
   try {
@@ -214,6 +219,7 @@ export async function pushStudioToServer(): Promise<void> {
 
 export function scheduleStudioPush(delay = 1200): void {
   if (applyingRemote || typeof window === 'undefined') return;
+  if (!accessToken() && !sessionUserId()) return;
   if (pushing) {
     queued = true;
     return;
@@ -226,6 +232,10 @@ export function scheduleStudioPush(delay = 1200): void {
 }
 
 export async function refreshStudio(): Promise<void> {
+  if (!accessToken() && !sessionUserId()) {
+    await refreshPublicMarket();
+    return;
+  }
   if (accessToken() || (await tokenOrRefresh())) await pushStudioToServer();
   else await refreshPublicMarket();
 }

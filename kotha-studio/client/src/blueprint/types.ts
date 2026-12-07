@@ -110,6 +110,8 @@ export type FurnitureItem = {
   /** Centre of the footprint. */
   x: number;
   y: number;
+  /** Optional elevation above the floor, in millimetres. */
+  z?: number;
   w: number;
   d: number;
   h: number;

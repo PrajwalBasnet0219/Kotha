@@ -30,7 +30,7 @@ function segmentsForWall(floor: Floor, wall: Wall): Array<[Pt, Pt]> {
   return out;
 }
 
-export function planSvg(doc: BlueprintDoc, floor: Floor): string {
+export function planSvg(doc: BlueprintDoc, floor: Floor, scaleRatio = 15.12): string {
   const points: Pt[] = [];
   floor.walls.forEach((wall) => points.push(wall.a, wall.b));
   floor.rooms.forEach((room) => points.push(...room.points));
@@ -44,7 +44,9 @@ export function planSvg(doc: BlueprintDoc, floor: Floor): string {
   const h = maxY - minY;
 
   const parts: string[] = [];
-  parts.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minY} ${w} ${h}" width="${w / 4}" height="${h / 4}">`);
+  const outputWidth = (w / 25.4 / Math.max(1, scaleRatio)) * 96;
+  const outputHeight = (h / 25.4 / Math.max(1, scaleRatio)) * 96;
+  parts.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minY} ${w} ${h}" width="${outputWidth.toFixed(2)}" height="${outputHeight.toFixed(2)}">`);
   parts.push('<rect x="-100000" y="-100000" width="200000" height="200000" fill="#f1f0ec"/>');
 
   for (const room of floor.rooms) {
@@ -163,12 +165,13 @@ export function download(name: string, content: string, type: string) {
   URL.revokeObjectURL(url);
 }
 
-export function printPlan(doc: BlueprintDoc, floor: Floor) {
-  const svg = planSvg(doc, floor);
+export function printPlan(doc: BlueprintDoc, floor: Floor, scaleRatio = 50, paper = 'A4') {
+  const svg = planSvg(doc, floor, scaleRatio);
   const win = window.open('', '_blank', 'width=1100,height=800');
   if (!win) return;
+  const safePaper = ['A4', 'A3', 'A2', 'Letter'].includes(paper) ? paper : 'A4';
   win.document.write(`<!doctype html><html><head><title>${escapeXml(doc.name)} — ${escapeXml(floor.name)}</title>
-    <style>body{margin:0;background:#fff}svg{width:100%;height:auto;display:block}@page{margin:12mm}</style>
+    <style>body{margin:0;background:#fff}svg{display:block}@page{size:${safePaper} landscape;margin:12mm}</style>
     </head><body>${svg}<script>window.onload=()=>{window.print()}<\/script></body></html>`);
   win.document.close();
 }

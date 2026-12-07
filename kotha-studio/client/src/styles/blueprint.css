@@ -2735,3 +2735,9 @@
 .bp-body.is-rail-collapsed:not(.is-side-collapsed) .bp-rail { display: none; }
 .bp-body.is-side-collapsed:not(.is-rail-collapsed) { grid-template-columns: 200px minmax(0, 1fr); }
 .bp-body.is-side-collapsed:not(.is-rail-collapsed) .bp-side { display: none; }
+
+.bp-export-panel { width: min(420px, 88vw); max-height: min(76vh, 680px); overflow-y: auto; }
+.bp-export-settings { display: grid; gap: 9px; }
+.bp-export-preview { border: 1px solid var(--hair); background: var(--paper); padding: 8px; min-height: 140px; display: grid; place-items: center; }
+.bp-export-preview svg { display: block; max-width: 100%; height: auto; max-height: 220px; }
+.bp-export-summary { display: grid; gap: 4px; color: var(--ink-55); font-size: 10px; line-height: 1.4; }

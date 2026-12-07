@@ -169,6 +169,9 @@ export function Blueprint() {
   const [selected, setSelected] = useState<Selection>(null);
   const [highlight, setHighlight] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<'2d' | '3d'>('2d');
+  const [scaleRatio, setScaleRatio] = useState(50);
+  const [exportPaper, setExportPaper] = useState('A4');
+  const [exportName, setExportName] = useState('');
   const [renderMode, setRenderMode] = useState<'wireframe' | 'shaded' | 'technical'>('shaded');
   const [railCollapsed, setRailCollapsed] = useState(() => {
     try { return window.localStorage.getItem('kotha:rail-collapsed') === '1'; } catch { return false; }
@@ -816,6 +819,8 @@ export function Blueprint() {
   };
 
   const projectFloorName = floor.name;
+  const exportDoc = { ...doc, name: exportName.trim() || doc.name };
+  const exportBaseName = (exportName.trim() || `${doc.name}-${floor.name}`).replace(/[\\/:*?"<>|]+/g, '-');
   if (!project && !sharedRoom) {
     return (
       <div className="bp-shell bp-shell--missing">
@@ -932,7 +937,7 @@ export function Blueprint() {
                 <button type="button" onClick={redo} disabled={viewOnly || !canRedo}>Redo</button>
                 <button type="button" onClick={() => { setSummaryOpen(true); setMoreOpen(false); }}>Materials</button>
                 <button type="button" onClick={() => { setFitSignal((v) => v + 1); setMoreOpen(false); }}>Fit the sheet</button>
-                <button type="button" onClick={() => { printPlan(doc, floor); setMoreOpen(false); }}>Print / PDF</button>
+                <button type="button" onClick={() => { printPlan(exportDoc, floor, scaleRatio, exportPaper); setMoreOpen(false); }}>Print / PDF</button>
                 <p className="mono bp-top__more-label">Layers</p>
                 {LAYERS.map(([key, label]) => (
                   <label key={key} className="check">
@@ -986,11 +991,37 @@ export function Blueprint() {
               Export
             </button>
             {exportOpen ? (
-              <div className="bp-menu__panel bp-menu__panel--right">
+              <div className="bp-menu__panel bp-menu__panel--right bp-export-panel">
+                <div className="bp-export-settings">
+                  <label className="bp-field">
+                    <span className="mono">File name</span>
+                    <input value={exportName} placeholder={doc.name} onChange={(event) => setExportName(event.target.value)} />
+                  </label>
+                  <label className="bp-field">
+                    <span className="mono">Scale 1:</span>
+                    <input type="number" min={1} max={1000} step={5} value={scaleRatio} onChange={(event) => setScaleRatio(Math.max(1, Number(event.target.value) || 50))} />
+                  </label>
+                  <label className="bp-field">
+                    <span className="mono">Paper</span>
+                    <select value={exportPaper} onChange={(event) => setExportPaper(event.target.value)}>
+                      <option value="A4">A4</option>
+                      <option value="A3">A3</option>
+                      <option value="A2">A2</option>
+                      <option value="Letter">Letter</option>
+                    </select>
+                  </label>
+                </div>
+                <div className="bp-export-preview" aria-label="Export preview" dangerouslySetInnerHTML={{ __html: planSvg(exportDoc, floor, scaleRatio) }} />
+                <div className="bp-export-summary mono">
+                  <span>Format: print / PDF · SVG · CSV · JSON</span>
+                  <span>Viewport: {floor.name} · {exportPaper} landscape</span>
+                  <span>Output: {exportBaseName}</span>
+                  {rows.slice(0, 4).map(([label, value]) => <span key={label}>{label}: {value}</span>)}
+                </div>
                 <button
                   type="button"
                   onClick={() => {
-                    printPlan(doc, floor);
+                    printPlan(exportDoc, floor, scaleRatio, exportPaper);
                     setExportOpen(false);
                   }}
                 >
@@ -999,7 +1030,7 @@ export function Blueprint() {
                 <button
                   type="button"
                   onClick={() => {
-                    download(`${doc.name}-${floor.name}.svg`, planSvg(doc, floor), 'image/svg+xml');
+                    download(`${exportBaseName}.svg`, planSvg(exportDoc, floor, scaleRatio), 'image/svg+xml');
                     setExportOpen(false);
                   }}
                 >
@@ -1008,7 +1039,7 @@ export function Blueprint() {
                 <button
                   type="button"
                   onClick={() => {
-                    download(`${doc.name}-materials.csv`, materialCsv(doc, floor), 'text/csv');
+                    download(`${exportBaseName}-materials.csv`, materialCsv(exportDoc, floor), 'text/csv');
                     setExportOpen(false);
                   }}
                 >
@@ -1017,7 +1048,7 @@ export function Blueprint() {
                 <button
                   type="button"
                   onClick={() => {
-                    download(`${doc.name}.json`, JSON.stringify(doc, null, 2), 'application/json');
+                    download(`${exportBaseName}.json`, JSON.stringify(exportDoc, null, 2), 'application/json');
                     setExportOpen(false);
                   }}
                 >
@@ -1449,7 +1480,27 @@ export function Blueprint() {
                   ...current,
                   walls: current.walls.map((wall) => (wall.id === selectedWall.id ? { ...wall, thickness: value } : wall)),
                 }));
-              }} onAll={applyWallThickness} onTrim={(start, end) => trimWall(selectedWall, start, end)} onToggleEnd={(end) => {
+              }} onAll={applyWallThickness} onTrim={(start, end) => trimWall(selectedWall, start, end)} onLength={(value) => {
+                const wall = selectedWall;
+                const currentLength = wallLength(wall);
+                if (currentLength < 1) return;
+                const length = Math.max(100, Math.min(30000, value));
+                const scaleFactor = length / currentLength;
+                updateFloor((current) => ({
+                  ...current,
+                  walls: current.walls.map((entry) =>
+                    entry.id === wall.id
+                      ? {
+                          ...entry,
+                          b: {
+                            x: entry.a.x + (entry.b.x - entry.a.x) * scaleFactor,
+                            y: entry.a.y + (entry.b.y - entry.a.y) * scaleFactor,
+                          },
+                        }
+                      : entry,
+                  ),
+                }));
+              }} onToggleEnd={(end) => {
                 updateFloor((current) => ({
                   ...current,
                   walls: current.walls.map((wall) =>
@@ -2042,6 +2093,7 @@ function WallInspector({
   onTrim,
   onToggleEnd,
   onDelete,
+  onLength,
 }: {
   wall: Wall;
   onThickness: (value: number) => void;
@@ -2049,19 +2101,35 @@ function WallInspector({
   onTrim: (insetStart: number, insetEnd: number) => void;
   onToggleEnd: (end: 'a' | 'b') => void;
   onDelete: () => void;
+  onLength: (value: number) => void;
 }) {
   const [thickness, setThickness] = useState(wall.thickness);
+  const [length, setLength] = useState(Math.round(wallLength(wall)));
   const [insetStart, setInsetStart] = useState(0);
   const [insetEnd, setInsetEnd] = useState(0);
   useEffect(() => {
     setThickness(wall.thickness);
+    setLength(Math.round(wallLength(wall)));
     setInsetStart(0);
     setInsetEnd(0);
-  }, [wall.id, wall.thickness]);
+  }, [wall.id, wall.thickness, wall.a.x, wall.a.y, wall.b.x, wall.b.y]);
   return (
     <div className="bp-form">
       <p className="bp-form__value">{mm(wallLength(wall))}</p>
       <p className="mono bp-form__sub">Wall length · centre to centre</p>
+      <label className="bp-field">
+        <span className="mono">Length · mm</span>
+        <input
+          type="number"
+          step={50}
+          min={100}
+          max={30000}
+          value={length}
+          onChange={(event) => setLength(Number(event.target.value))}
+          onBlur={() => onLength(length)}
+          onKeyDown={(event) => { if (event.key === 'Enter') onLength(length); }}
+        />
+      </label>
       <label className="bp-field">
         <span className="mono">Thickness · mm</span>
         <input
@@ -2277,6 +2345,36 @@ function OpeningInspector({
   );
 }
 
+function LengthInput({
+  label,
+  valueMm,
+  onChangeMm,
+  unit,
+  minMm = 0,
+}: {
+  label: string;
+  valueMm: number;
+  onChangeMm: (valueMm: number) => void;
+  unit: 'mm' | 'cm' | 'm';
+  minMm?: number;
+}) {
+  const factor = unit === 'm' ? 1000 : unit === 'cm' ? 10 : 1;
+  const displayed = Math.round((valueMm / factor) * 1000) / 1000;
+  const step = unit === 'm' ? 0.05 : unit === 'cm' ? 0.5 : 50;
+  return (
+    <label className="bp-field">
+      <span className="mono">{label} · {unit}</span>
+      <input
+        type="number"
+        step={step}
+        min={minMm / factor}
+        value={displayed}
+        onChange={(event) => onChangeMm((Number(event.target.value) || 0) * factor)}
+      />
+    </label>
+  );
+}
+
 function FurnitureInspector({
   item,
   onPatch,
@@ -2288,8 +2386,17 @@ function FurnitureInspector({
   onRotate: (delta: number) => void;
   onDelete: () => void;
 }) {
+  const [unit, setUnit] = useState<'mm' | 'cm' | 'm'>('mm');
   return (
     <div className="bp-form">
+      <label className="bp-field">
+        <span className="mono">Unit</span>
+        <select value={unit} onChange={(event) => setUnit(event.target.value as 'mm' | 'cm' | 'm')}>
+          <option value="mm">Millimetres</option>
+          <option value="cm">Centimetres</option>
+          <option value="m">Metres</option>
+        </select>
+      </label>
       <p className="bp-form__value">{item.name}</p>
       <p className="mono bp-form__sub">
         {item.w} × {item.d} × {item.h} mm · {item.category}
@@ -2303,46 +2410,14 @@ function FurnitureInspector({
         </button>
       </div>
       <div className="bp-form__row">
-        <label className="bp-field">
-          <span className="mono">X · mm</span>
-          <input type="number" step={50} value={Math.round(item.x)} onChange={(event) => onPatch({ x: Number(event.target.value) })} />
-        </label>
-        <label className="bp-field">
-          <span className="mono">Y · mm</span>
-          <input type="number" step={50} value={Math.round(item.y)} onChange={(event) => onPatch({ y: Number(event.target.value) })} />
-        </label>
+        <LengthInput label="X" valueMm={item.x} unit={unit} onChangeMm={(x) => onPatch({ x })} />
+        <LengthInput label="Y" valueMm={item.y} unit={unit} onChangeMm={(y) => onPatch({ y })} />
+        <LengthInput label="Z" valueMm={item.z ?? 0} unit={unit} minMm={0} onChangeMm={(z) => onPatch({ z: Math.max(0, z) })} />
       </div>
       <div className="bp-form__row">
-        <label className="bp-field">
-          <span className="mono">W · mm</span>
-          <input
-            type="number"
-            step={50}
-            min={100}
-            value={Math.round(item.w)}
-            onChange={(event) => onPatch({ w: Math.max(100, Number(event.target.value) || item.w) })}
-          />
-        </label>
-        <label className="bp-field">
-          <span className="mono">D · mm</span>
-          <input
-            type="number"
-            step={50}
-            min={100}
-            value={Math.round(item.d)}
-            onChange={(event) => onPatch({ d: Math.max(100, Number(event.target.value) || item.d) })}
-          />
-        </label>
-        <label className="bp-field">
-          <span className="mono">H · mm</span>
-          <input
-            type="number"
-            step={50}
-            min={100}
-            value={Math.round(item.h)}
-            onChange={(event) => onPatch({ h: Math.max(100, Number(event.target.value) || item.h) })}
-          />
-        </label>
+        <LengthInput label="W" valueMm={item.w} unit={unit} minMm={100} onChangeMm={(w) => onPatch({ w: Math.max(100, w) })} />
+        <LengthInput label="D" valueMm={item.d} unit={unit} minMm={100} onChangeMm={(d) => onPatch({ d: Math.max(100, d) })} />
+        <LengthInput label="H" valueMm={item.h} unit={unit} minMm={100} onChangeMm={(h) => onPatch({ h: Math.max(100, h) })} />
       </div>
       <label className="bp-field">
         <span className="mono">Rotation · {item.rotation}°</span>

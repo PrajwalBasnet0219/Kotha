@@ -6,15 +6,15 @@ export function Studio() {
     <section id="studio" className="feature feature--studio">
       <div className="feature__inner feature__inner--studio">
         <div className="feature__stage studio">
-          <div className="studio__board">
+          <div className="studio__board" aria-hidden="true">
             <div className="studio__bar">
-              <span className="mono">Plan · living</span>
+              <span className="mono">Shared sheet</span>
               <div className="studio__here">
                 <i />
                 <i />
-                <span className="mono">2 in the room</span>
+                <span className="mono">Live room</span>
               </div>
-              <span className="mono">v12 · 14:32</span>
+              <span className="mono">2D + 3D</span>
             </div>
 
             <div className="studio__paper">
@@ -23,24 +23,24 @@ export function Studio() {
                 <svg viewBox="0 0 12 16" aria-hidden="true">
                   <path d="M1 1l9 8-4 .6L3.6 14 1 1Z" fill="currentColor" />
                 </svg>
-                <em>Prajwal</em>
+                <em>You</em>
               </span>
               <span className="cursor cursor--b">
                 <svg viewBox="0 0 12 16" aria-hidden="true">
                   <path d="M1 1l9 8-4 .6L3.6 14 1 1Z" fill="currentColor" />
                 </svg>
-                <em>Anisha</em>
+                <em>Team</em>
               </span>
               <div className="studio__comment">
                 <span className="studio__pin" />
-                <p>Move the door 400 up? It clears the wall.</p>
-                <span className="mono">Anisha · just now</span>
+                <p>Draw together. Point with the optional laser.</p>
+                <span className="mono">Shared notes · shared cursors</span>
               </div>
             </div>
 
             <div className="studio__foot">
-              <span className="mono">socket · opening:move</span>
-              <span className="mono">version 12 of 14</span>
+              <span className="mono">Read-only share</span>
+              <span className="mono">Review log</span>
             </div>
           </div>
         </div>
@@ -54,7 +54,7 @@ export function Studio() {
           <CraftText as="h2" text="Two people, one drawing." className="feature__title blueprint-type" />
 
           <p className="feature__lede">
-            Notes, versions and shared cursors live on the plan.
+            Shared cursors, notes, an optional laser pointer and read-only review links live on the plan.
           </p>
 
           <ul className="spec-list">
@@ -63,12 +63,12 @@ export function Studio() {
               <span>Cursors with names, live</span>
             </li>
             <li>
-              <span className="mono">Comments</span>
-              <span>Pinned to a point or a piece</span>
+              <span className="mono">Notes</span>
+              <span>Annotations on the drawing</span>
             </li>
             <li>
-              <span className="mono">Versions</span>
-              <span>Twenty kept per plan</span>
+              <span className="mono">Reviews</span>
+              <span>Actions recorded in the review log</span>
             </li>
             <li>
               <span className="mono">Access</span>
@@ -77,7 +77,7 @@ export function Studio() {
           </ul>
 
           <p className="feature__note">
-            Every version is kept on the sheet.
+            Choose who can see a sheet; read-only links expire and can be revoked.
           </p>
         </div>
       </div>

@@ -475,7 +475,8 @@ function FurnitureMesh({
   onPointerDown: (event: ThreeEvent<PointerEvent>, item: FurnitureItem) => void;
 }) {
   const x = (preview?.x ?? item.x) / 1000;
-  const z = (preview?.y ?? item.y) / 1000;
+  const planZ = (preview?.y ?? item.y) / 1000;
+  const elevation = (item.z ?? 0) / 1000;
   const w = item.w / 1000;
   const d = item.d / 1000;
   const h = item.h / 1000;
@@ -596,7 +597,7 @@ function FurnitureMesh({
 
   return (
     <group
-      position={[x, 0, z]}
+      position={[x, elevation, planZ]}
       rotation={[0, (-item.rotation * Math.PI) / 180, 0]}
       onPointerDown={(event) => onPointerDown(event, item)}
     >
