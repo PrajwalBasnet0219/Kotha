@@ -134,6 +134,21 @@ export function useBlueprint(projectId: string, projectName: string) {
   const future = useRef<BlueprintDoc[]>([]);
   const [, force] = useState(0);
 
+  /** Reload this sheet from local (server-synced) cache; resets history + floor. */
+  const reload = useCallback(() => {
+    const loaded = load(projectId, projectName);
+    setDoc(loaded);
+    setActiveFloorId(loaded.floors[0].id);
+    past.current = [];
+    future.current = [];
+    force((n) => n + 1);
+  }, [projectId, projectName]);
+
+  // Switching sheets must swap content: reload for the new project id.
+  useEffect(() => {
+    reload();
+  }, [reload, projectId]);
+
   // Keep the editor pointed at a floor that still exists.
   useEffect(() => {
     if (!doc.floors.some((floor) => floor.id === activeFloorId)) {
@@ -159,6 +174,17 @@ export function useBlueprint(projectId: string, projectName: string) {
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   }, [projectId]);
+
+  // Reload when shared sync brings in a newer server copy (same tab).
+  useEffect(() => {
+    const onRemote = (event: Event) => {
+      const id = (event as CustomEvent<{ projectId?: string }>).detail?.projectId;
+      if (id && id !== projectId) return;
+      reload();
+    };
+    window.addEventListener('kotha:remote-blueprint-changed', onRemote);
+    return () => window.removeEventListener('kotha:remote-blueprint-changed', onRemote);
+  }, [projectId, reload]);
 
   const persist = useCallback(
     (next: BlueprintDoc) => {
@@ -352,6 +378,7 @@ export function useBlueprint(projectId: string, projectName: string) {
     moveFloor,
     clearFloor,
     resetAll,
+    reload,
     applyRemote,
   };
 }

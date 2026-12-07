@@ -90,11 +90,6 @@ function incomingProject(project: ProjectRecord): Record<string, unknown> {
   };
 }
 
-function currentUser(): UserRecord | null {
-  const id = sessionUserId();
-  return getDb().users.find((entry) => entry.id === id) ?? null;
-}
-
 function mergeRemote(projects: ServerProject[] = [], users: ServerUser[] = [], activity: Activity[] = []): void {
   if (!projects.length && !users.length && !activity.length) return;
   applyingRemote = true;
@@ -108,7 +103,23 @@ function mergeRemote(projects: ServerProject[] = [], users: ServerUser[] = [], a
         if (remote.blueprint && typeof remote.blueprint === 'object') {
           try {
             const key = `${BLUEPRINT_PREFIX}${id}`;
-            if (!window.localStorage.getItem(key)) window.localStorage.setItem(key, JSON.stringify(remote.blueprint));
+            const existingRaw = window.localStorage.getItem(key);
+            let localTime = -Infinity;
+            if (existingRaw) {
+              try {
+                const localDoc = JSON.parse(existingRaw) as { updatedAt?: string };
+                const parsed = localDoc.updatedAt ? Date.parse(localDoc.updatedAt) : NaN;
+                if (Number.isFinite(parsed)) localTime = parsed;
+              } catch {
+                /* unreadable cache can be replaced */
+              }
+            }
+            const remoteDoc = remote.blueprint as { updatedAt?: string };
+            const remoteTime = remoteDoc.updatedAt ? Date.parse(remoteDoc.updatedAt) : NaN;
+            if (!existingRaw || (Number.isFinite(remoteTime) && remoteTime > localTime)) {
+              window.localStorage.setItem(key, JSON.stringify(remote.blueprint));
+              window.dispatchEvent(new CustomEvent('kotha:remote-blueprint-changed', { detail: { projectId: id } }));
+            }
           } catch {
             /* project metadata can still render without cached drawing */
           }
@@ -181,10 +192,9 @@ function mergeRemote(projects: ServerProject[] = [], users: ServerUser[] = [], a
 
 function projectsToSend(): Record<string, unknown>[] {
   const db = getDb();
-  const user = currentUser();
   const userId = sessionUserId();
-  const admin = user?.role === 'admin';
-  if (admin) return db.projects.slice(0, 500).map(incomingProject);
+  // Admins read everyone's work from the server; they only re-upload their
+  // own sheets, never re-push other accounts' cached copies.
   return db.projects
     .filter((project) => !project.remoteOnly && (!userId || project.ownerId === userId))
     .slice(0, 500)

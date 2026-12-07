@@ -301,7 +301,17 @@ studioRouter.post(
         copiedFrom: incoming.copiedFrom ?? existing?.copiedFrom ?? null,
       };
       // Keep an existing drawing when this sync only changes metadata.
-      if (incoming.blueprint !== undefined && incoming.blueprint !== null) update.blueprint = incoming.blueprint;
+      if (incoming.blueprint !== undefined && incoming.blueprint !== null) {
+        // Conflict resolution: never let a stale cached copy overwrite a
+        // newer blueprint that another account already saved. Newest wins.
+        const incomingDoc = incoming.blueprint as { updatedAt?: string };
+        const existingDoc = (existing as { blueprint?: { updatedAt?: string } } | null)?.blueprint ?? null;
+        const incomingTime = incomingDoc.updatedAt ? Date.parse(incomingDoc.updatedAt) : NaN;
+        const existingTime = existingDoc?.updatedAt ? Date.parse(existingDoc.updatedAt) : -Infinity;
+        if (!existingDoc || !Number.isFinite(incomingTime) || incomingTime >= existingTime) {
+          update.blueprint = incoming.blueprint;
+        }
+      }
 
       await StudioProject.updateOne({ projectId }, { $set: update }, { upsert: true });
     }
