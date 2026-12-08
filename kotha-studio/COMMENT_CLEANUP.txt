@@ -38,7 +38,7 @@ Problems found + actions
    `.dialog__card` background, sharp Yes/No + button, progressive blur + fade;
    Blueprint `.bp-shell * { text-transform:none !important; }`.
 9. `render.yaml`, `.env`, `.env.example`, Claude/Anthropic attribution,
-   `KOTHA-GRITFEAT-2026`, `ADMIN_INVITE_CODE`, `VITE_ADMIN_INVITE`,
+   `old hardcoded invite value`, `ADMIN_INVITE_CODE`, `VITE_ADMIN_INVITE`,
    `ADMIN_CODE`, legacy `POST /auth/register`, self-serve admin → removed
    from tracked source. `sir.text` outside repo remains uncommitted. Unrelated
    untracked local `.env*` may exist but must not be added. Requirement:
