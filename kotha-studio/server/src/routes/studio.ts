@@ -471,8 +471,11 @@ studioRouter.post(
         (!Number.isFinite(incomingMs) || (Number.isFinite(existingMs) && incomingMs < existingMs));
 
       const requestedLifecycle = incoming.lifecycle || (existing?.lifecycle as string | undefined) || 'draft';
-      const safeLifecycle =
-        !isAdmin && requestedLifecycle === 'published' ? (existing?.lifecycle as string | undefined) || 'draft' : requestedLifecycle;
+      const existingLifecycle = (existing?.lifecycle as string | undefined) || 'draft';
+      let safeLifecycle = requestedLifecycle;
+      if (!isAdmin && (requestedLifecycle === 'published' || requestedLifecycle === 'approved')) {
+        safeLifecycle = existingLifecycle;
+      }
 
       // The review log is merged by id, never replaced: a stale local copy
       // cannot drop an approval, a rejection, or an owner sign-off.
