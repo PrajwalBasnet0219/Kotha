@@ -1,5 +1,6 @@
 import { uid } from '../lib/store';
 import { curveParameterAtOffset, isCurvedWall, wallAngle, wallControlPoint, wallLength } from './geometry';
+import { curvedTrimOrExtendWall } from './curvedTrimExtend';
 import type { Floor, Note, Opening, Pt, Room, Wall } from './types';
 
 export type SelectionIds = {
@@ -238,8 +239,7 @@ export function trimOrExtendWall(
 ): { floor: Floor; length: number } | null {
   const wall = floor.walls.find((w) => w.id === wallId);
   if (!wall) return null;
-  // Curved trim ends are supported in WallInspector; curve/curve crossing search is not.
-  if (isCurvedWall(wall)) return null;
+  if (isCurvedWall(wall)) return curvedTrimOrExtendWall(floor, wall, end, mode);
 
   let best: { point: Pt; score: number } | null = null;
   for (const other of floor.walls) {

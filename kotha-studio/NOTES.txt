@@ -246,7 +246,7 @@ Removed wording (feature or claim gone, not just rephrased):
   `NOT JOINED`, joined propagation; Unjoin / Rejoin / Join walls removed.
 - `Wall` `curve?: Pt`, quadratic Bézier; `wallControlPoint`, `isCurvedWall`,
   `curveParameterAtOffset`, `curvedSlice`, `wallAngleAt`; `wallLength`,
-  `pointOnWall`, `projectOnWall`, `wallSegmentsFor`, `splitWall` curved;
+  `pointOnWall`, `projectOnWall`, `wallSegmentsFor`, `splitWall`, `trimOrExtendWall`, `curvedTrimExtend`;
   `rendering` `Bend` handle + `Straight` / `Curved`; rendering `PlanCanvas`,
   `Scene3D`, `BlueprintThumbnail`, `planSvg`; `curve` sync; movement + copy +
   transforms carry curve; selected wall / room moves leave shared + neighbour
