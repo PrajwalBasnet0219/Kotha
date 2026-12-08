@@ -82,12 +82,15 @@ describe('Vercel-compatible shared collaboration', () => {
       .set(auth(outsiderToken))
       .send({ scene: { name: 'hijack' }, version: 1 });
     expect(noScene.status).toBe(403);
+    const noRead = await request(appOnAnotherInstance).get(`${BASE}/collab/rooms/${room}`).set(auth(outsiderToken));
+    expect(noRead.status).toBe(403);
 
+    // Invite through Studio (which grants project + room membership + 29-day expiry).
     const invited = await request(app)
-      .post(`${BASE}/collab/rooms/${room}/invite`)
+      .post(`${BASE}/studio/plans/shared-room-plan/invites`)
       .set(auth(ownerToken))
-      .send({ to: String(other._id) });
-    expect(invited.body.data.ok).toBe(true);
+      .send({ email: other.email });
+    expect(invited.body.data.invited).toBe(true);
 
     await request(appOnAnotherInstance)
       .post(`${BASE}/collab/rooms/${room}/join`)
@@ -128,5 +131,55 @@ describe('Vercel-compatible shared collaboration', () => {
       .set(auth(token))
       .send({ project: 'private-room-plan' });
     expect(response.body.data.ok).toBe(false);
+  });
+
+  it('expires invitations after 29 days and supports owner + self removal; expired users need re-invite', async () => {
+    const owner = await createUser('expire-owner@example.com', 'Expire Owner');
+    const target = await createUser('expire-target@example.com', 'Expire Target');
+    await StudioProject.create({ projectId: 'expire-plan', ownerId: String(owner._id), owner: owner.name, name: 'Expiring' });
+    const ownerToken = await login(owner.email);
+    const targetToken = await login(target.email);
+    const targetId = String(target._id);
+    const room = 'expire-room';
+
+    await request(app).post(`${BASE}/collab/rooms/${room}/join`).set(auth(ownerToken)).send({ project: 'expire-plan' });
+    const invited = await request(app)
+      .post(`${BASE}/studio/plans/expire-plan/invites`)
+      .set(auth(ownerToken))
+      .send({ email: target.email });
+    expect(invited.body.data.invited).toBe(true);
+    const expiresAt = invited.body.data.person.expiresAt as string;
+    const days = (Date.parse(expiresAt) - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(28.9);
+    expect(days).toBeLessThan(29.1);
+
+    await request(app).post(`${BASE}/collab/rooms/${room}/join`).set(auth(targetToken)).send({ project: 'expire-plan' });
+    const project = await StudioProject.findOne({ projectId: 'expire-plan' });
+    const expirations = { ...((project?.collaboratorExpiresAt ?? {}) as Record<string, string>) };
+    expirations[targetId] = new Date(Date.now() - 1000).toISOString();
+    project!.collaboratorExpiresAt = expirations;
+    await project!.save();
+
+    const expiredWrite = await request(app)
+      .post(`${BASE}/collab/rooms/${room}/scene`)
+      .set(auth(targetToken))
+      .send({ scene: { name: 'too late' }, version: 2 });
+    expect(expiredWrite.status === 403 || expiredWrite.body.data?.ok === false).toBe(true);
+    const expiredRead = await request(app).get(`${BASE}/collab/rooms/${room}`).set(auth(targetToken));
+    expect(expiredRead.status).toBe(403);
+
+    // An expired invitation can simply be sent again; it refreshes 29 days.
+    await request(app).post(`${BASE}/studio/plans/expire-plan/invites`).set(auth(ownerToken)).send({ email: target.email });
+    const restored = await request(app).post(`${BASE}/collab/rooms/${room}/join`).set(auth(targetToken)).send({ project: 'expire-plan' });
+    expect(restored.body.data.ok).toBe(true);
+
+    // Owner can remove anyone; an invited person can remove themselves.
+    await request(app).delete(`${BASE}/studio/plans/expire-plan/invites/${targetId}`).set(auth(ownerToken));
+    let saved = await StudioProject.findOne({ projectId: 'expire-plan' }).lean();
+    expect(saved?.collaborators ?? []).not.toContain(targetId);
+    await request(app).post(`${BASE}/studio/plans/expire-plan/invites`).set(auth(ownerToken)).send({ email: target.email });
+    await request(app).delete(`${BASE}/studio/plans/expire-plan/invites/${targetId}`).set(auth(targetToken));
+    saved = await StudioProject.findOne({ projectId: 'expire-plan' }).lean();
+    expect(saved?.collaborators ?? []).not.toContain(targetId);
   });
 });

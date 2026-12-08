@@ -19,13 +19,13 @@ import { PublishFlow } from '../components/publish/PublishFlow';
 import { DistortionWave } from '../components/libraries/DistortionWave';
 import { MiniPlan } from '../components/landing/MiniPlan';
 import { StudioDesignPanel } from '../components/studio/StudioDesignPanel';
-import { removeRemoteProject } from '../lib/studioSync';
+import { removePlanInvitee, removeRemoteProject } from '../lib/studioSync';
 
 export function Studio() {
   const { user } = useAuth();
   const db = useDb();
 
-  const [tab, setTab] = useState<'plans' | 'history'>('plans');
+  const [tab, setTab] = useState<'plans' | 'collaboration' | 'history'>('plans');
   const [selected, setSelected] = useState<string | null>(null);
   const [wavePlan, setWavePlan] = useState<string | null>(null);
   const [listingPrice, setListingPrice] = useState('');
@@ -42,6 +42,13 @@ export function Studio() {
   }, [db.projects, user]);
 
   const selectedProject = projects.find((project) => project.id === selected) ?? null;
+
+  const collaborationProjects = useMemo(() => {
+    if (!user) return [];
+    return db.projects
+      .filter((project) => project.ownerId !== user.id && project.invited === true)
+      .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  }, [db.projects, user]);
 
   const history = useMemo(() => {
     if (!user) return [];
@@ -104,7 +111,7 @@ export function Studio() {
         </Link>
 
         <nav className="shell__nav" aria-label="Workspace">
-          {(['plans', 'history'] as const).map((item, index) => (
+          {(['plans', 'collaboration', 'history'] as const).map((item, index) => (
             <button
               key={item}
               type="button"
@@ -112,7 +119,7 @@ export function Studio() {
               onClick={() => setTab(item)}
             >
               <span className="mono">{String(index + 1).padStart(2, '0')}</span>
-              {item === 'plans' ? 'Plans' : 'History'}
+              {item === 'plans' ? 'Plans' : item === 'collaboration' ? 'Collaboration' : 'History'}
             </button>
           ))}
         </nav>
@@ -128,7 +135,7 @@ export function Studio() {
           <div>
             <p className="mono shell__kicker">Workspace · {roleLabel(user.role)}</p>
             <h1 className="shell__title">
-              {tab === 'plans' ? 'Plans.' : 'History.'}
+              {tab === 'plans' ? 'Plans.' : tab === 'collaboration' ? 'Collaboration.' : 'History.'}
             </h1>
           </div>
           <div className="shell__user">
@@ -305,6 +312,55 @@ export function Studio() {
                 </div>
               )}
             </aside>
+          </div>
+        ) : null}
+
+        {tab === 'collaboration' ? (
+          <div className="collaboration-grid" aria-label="Shared collaboration plans">
+            {collaborationProjects.length === 0 ? (
+              <div className="empty">
+                <p className="empty__title">No shared collaborations.</p>
+                <p className="mono">Plans where someone invites you appear here.</p>
+              </div>
+            ) : (
+              <div className="plan-grid">
+                {collaborationProjects.map((project) => (
+                  <article key={project.id} className="plan-card collaboration-card">
+                    <div className="plan-card__body">
+                      <div className="plan-card__row">
+                        <h3>{project.name}</h3>
+                        <span className={`plan-card__status plan-card__status--${project.status}`}>
+                          {lifecycleLabel(lifecycleOf(project))}
+                        </span>
+                      </div>
+                      <p className="mono">Owner · {project.owner}</p>
+                      <p className="mono">
+                        {project.rooms} room{project.rooms === 1 ? '' : 's'} ·{' '}
+                        {project.area ? `${project.area.toFixed(1)} m²` : 'uncalibrated'} · edited {formatDate(project.updatedAt)}
+                      </p>
+                      <p className="mono plan-card__date">
+                        {project.invitedExpiresAt ? `Invitation expires ${formatDate(project.invitedExpiresAt)}` : 'Invitation active'}
+                      </p>
+                      <div className="detail__actions">
+                        <Link className="btn btn--solid btn--sm" to={`/blueprint/${project.id}`}>
+                          Open blueprint
+                        </Link>
+                        <button
+                          type="button"
+                          className="btn btn--sm"
+                          onClick={() => {
+                            if (!user) return;
+                            void removePlanInvitee(project.id, user.id);
+                          }}
+                        >
+                          Remove from collaboration
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
           </div>
         ) : null}
 

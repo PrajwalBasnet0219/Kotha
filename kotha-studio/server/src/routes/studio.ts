@@ -10,6 +10,7 @@ import { logger } from '../config/logger';
 import { sendPlanInviteEmail } from '../services/mail';
 import { validate } from '../middleware/validate';
 import { emitSyncChanged } from '../realtime/syncEvents';
+import { activeCollaboratorIds, COLLABORATOR_INVITE_TTL_MS, collaboratorExpiresAt } from '../services/collaborators';
 import { asyncHandler, ok } from '../utils/http';
 import { forbidden, notFound, unauthorized } from '../utils/errors';
 
@@ -270,14 +271,25 @@ async function syncPayload(
   const projectsQuery = isAdmin
     ? {}
     : { $or: [{ ownerId: userId }, { collaborators: userId }, { 'listing.status': 'published' }] };
-  const projectDocs = await StudioProject.find(projectsQuery).sort({ updatedAt: -1 }).lean();
+  const rawProjectDocs = await StudioProject.find(projectsQuery).sort({ updatedAt: -1 }).lean();
+  const projectDocs = rawProjectDocs.filter((doc) => {
+    if (isAdmin) return true;
+    const mine = String(doc.ownerId ?? '') === userId;
+    return (
+      mine ||
+      (userId && activeCollaboratorIds(doc as unknown as { collaborators?: string[]; collaboratorExpiresAt?: Record<string, string> }).includes(userId)) ||
+      doc.listing?.status === 'published'
+    );
+  });
   const projects = projectDocs.map((doc) => {
     const mine = String(doc.ownerId ?? '') === userId;
     // Blueprint ships for owner + admin + published sheets; shared links fetch
     // via GET /studio/plans/:id. Published projects are viewable anyway.
-    const invited = Boolean(userId && ((doc.collaborators ?? []) as string[]).includes(userId));
+    const invited = Boolean(userId && activeCollaboratorIds(doc as unknown as { collaborators?: string[]; collaboratorExpiresAt?: Record<string, string> }).includes(userId));
     const canReadBlueprint = isAdmin || mine || invited || doc.listing?.status === 'published';
     const shaped = serialize(doc as unknown as Record<string, unknown>, canReadBlueprint);
+    shaped.invited = invited;
+    shaped.invitedExpiresAt = invited ? collaboratorExpiresAt(doc as unknown as { collaboratorExpiresAt?: Record<string, string> }, userId) : undefined;
     // Invited collaborators see the plan as someone else's: edits go through the live room.
     if (!mine && !isAdmin) shaped.remoteOnly = true;
     return shaped;
@@ -600,8 +612,15 @@ studioRouter.post(
     if (!target) return ok(res, { invited: false, reason: 'no-account' });
     const targetId = String(target._id);
     if (targetId === String(doc.ownerId)) return ok(res, { invited: false, reason: 'owner' });
-    const already = (doc.collaborators ?? []).includes(targetId);
-    if (!already) doc.collaborators = [...(doc.collaborators ?? []), targetId];
+
+    // Re-inviting an expired (or active) collaborator refreshes their 29-day
+    // expiry. Expired ids are pruned; active invitations are not permanent.
+    const activeIds = activeCollaboratorIds(doc as unknown as { collaborators?: string[]; collaboratorExpiresAt?: Record<string, string> });
+    const already = activeIds.includes(targetId);
+    const expiresAt = new Date(Date.now() + COLLABORATOR_INVITE_TTL_MS).toISOString();
+    const expirations = { ...((doc.collaboratorExpiresAt ?? {}) as Record<string, string>) };
+    doc.collaborators = [...activeIds.filter((id) => id !== targetId), targetId];
+    doc.collaboratorExpiresAt = { ...expirations, [targetId]: expiresAt };
     await doc.save();
     let emailed = false;
     try {
@@ -610,6 +629,7 @@ studioRouter.post(
         inviterName: req.user.name,
         planName: doc.name,
         link: `${env.CLIENT_URL.replace(/\/$/, '')}/plan/${encodeURIComponent(doc.projectId)}`,
+        expiresAt,
       });
     } catch (err) {
       emailed = false;
@@ -620,7 +640,8 @@ studioRouter.post(
       invited: true,
       emailed,
       already,
-      person: { id: targetId, name: target.name, email: target.email },
+      expiresAt,
+      person: { id: targetId, name: target.name, email: target.email, expiresAt },
     });
   }),
 );
@@ -636,15 +657,21 @@ studioRouter.get(
     if (String(doc.ownerId) !== String(req.user._id) && !isAdminUser(req.user)) {
       throw forbidden('Only the plan owner can see invitations.');
     }
-    const ids = (doc.collaborators ?? []).filter((id) => /^[a-f0-9]{24}$/i.test(id));
+    const ids = activeCollaboratorIds(doc as unknown as { collaborators?: string[]; collaboratorExpiresAt?: Record<string, string> })
+      .filter((id) => /^[a-f0-9]{24}$/i.test(id));
     const users = ids.length ? await User.find({ _id: { $in: ids } }).lean() : [];
     return ok(res, {
-      people: users.map((u) => ({ id: String(u._id), name: u.name, email: u.email })),
+      people: users.map((u) => ({
+        id: String(u._id),
+        name: u.name,
+        email: u.email,
+        expiresAt: collaboratorExpiresAt(doc as unknown as { collaboratorExpiresAt?: Record<string, string> }, String(u._id)),
+      })),
     });
   }),
 );
 
-/** Owner/admin: remove an invited account. */
+/** Owner/admin or the invited account itself: remove an invitation. */
 studioRouter.delete(
   '/plans/:projectId/invites/:userId',
   authenticate,
@@ -652,10 +679,15 @@ studioRouter.delete(
     if (!req.user) throw unauthorized();
     const doc = await StudioProject.findOne({ projectId: req.params.projectId });
     if (!doc) return ok(res, { removed: false });
-    if (String(doc.ownerId) !== String(req.user._id) && !isAdminUser(req.user)) {
-      throw forbidden('Only the plan owner can change invitations.');
+    const removingSelf = req.params.userId === String(req.user._id);
+    const isOwnerOrAdmin = String(doc.ownerId) === String(req.user._id) || isAdminUser(req.user);
+    if (!isOwnerOrAdmin && !removingSelf) {
+      throw forbidden('Only the plan owner can change invitations; invited people can remove themselves.');
     }
     doc.collaborators = (doc.collaborators ?? []).filter((id) => id !== req.params.userId);
+    const expirations = { ...((doc.collaboratorExpiresAt ?? {}) as Record<string, string>) };
+    delete expirations[req.params.userId];
+    doc.collaboratorExpiresAt = expirations;
     await doc.save();
     emitSyncChanged('projects', { projectId: doc.projectId, actorId: String(req.user._id) });
     return ok(res, { removed: true });
@@ -699,7 +731,7 @@ studioRouter.get(
       queryToken && share?.token === queryToken && !share.revoked && share.expiresAt && new Date(share.expiresAt).getTime() > Date.now(),
     );
     const onMarket = doc.listing?.status === 'published';
-    const invited = Boolean(userId && ((doc.collaborators ?? []) as string[]).includes(userId));
+    const invited = Boolean(userId && activeCollaboratorIds(doc as unknown as { collaborators?: string[]; collaboratorExpiresAt?: Record<string, string> }).includes(userId));
     if (!mine && !isAdmin && !invited && !shareValid && !onMarket) throw forbidden('This sheet is not shared.');
 
     const project = serialize(doc as unknown as Record<string, unknown>, mine || isAdmin || invited);

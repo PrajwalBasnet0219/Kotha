@@ -12,12 +12,7 @@ type Props = {
 
 const HOLD_MS = 5000;
 
-/** Close-account confirmation on the site sheet theme.
- *
- *  Click "Close account" → this popup. No `window.confirm`. "No" cancels.
- *  "Yes" is a **hold-for-5-seconds** control with a filling animation; only a
- *  full hold runs `onConfirm`. Releasing early cancels. Creative, on-theme,
- *  reduced-motion safe. */
+/** Hold-for-5-seconds account removal; early release cancels. */
 export function CloseAccountDialog({ open, email, busy = false, onCancel, onConfirm }: Props) {
   const [hold, setHold] = useState(0); // 0..1
   const [shown, setShown] = useState(false);

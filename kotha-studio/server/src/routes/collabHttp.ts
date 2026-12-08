@@ -8,6 +8,7 @@ import { isOwner } from '../middleware/role';
 import { asyncHandler, ok } from '../utils/http';
 import { forbidden, notFound } from '../utils/errors';
 import { emitSyncChanged } from '../realtime/syncEvents';
+import { activeCollaboratorIds } from '../services/collaborators';
 
 export const collabHttpRouter = Router();
 collabHttpRouter.use(authenticate);
@@ -30,6 +31,7 @@ type ProjectShape = {
   ownerId: string;
   listing?: { status?: string } | null;
   collaborators?: string[];
+  collaboratorExpiresAt?: Record<string, string | Date> | null;
   share?: { token?: string; expiresAt?: string; revoked?: boolean } | null;
 };
 
@@ -86,7 +88,7 @@ async function findJoinableProject(user: CollabUser, projectId: string, shareTok
 
   const mine = String(project.ownerId) === user.userId;
   if (mine || isAdmin(user)) return project;
-  if ((project.collaborators ?? []).map(String).includes(user.userId)) return project;
+  if (activeCollaboratorIds(project).includes(user.userId)) return project;
   if (project.listing?.status === 'published') return project;
 
   const share = project.share ?? null;
@@ -107,7 +109,7 @@ async function canEditPlan(user: CollabUser, projectId: string): Promise<boolean
   return (
     String(project.ownerId) === user.userId ||
     isAdmin(user) ||
-    (project.collaborators ?? []).map(String).includes(user.userId)
+    activeCollaboratorIds(project).includes(user.userId)
   );
 }
 
@@ -117,10 +119,18 @@ async function requireRoom(roomId: string) {
   return room;
 }
 
-function requireMember(room: InstanceType<typeof CollabRoom>, user: CollabUser): void {
+async function requireMember(room: InstanceType<typeof CollabRoom>, user: CollabUser, shareToken = ''): Promise<void> {
   const members = (room.members ?? []).map(String);
-  if (members.includes(user.userId)) return;
-  throw forbidden('You were not invited to this room.');
+  if (!members.includes(user.userId)) throw forbidden('You were not invited to this room.');
+
+  // Re-validate current project access on every read/write; an invitation can
+  // expire, be removed, or change while a room object is still in memory.
+  const project = await findJoinableProject(user, room.projectId, shareToken);
+  if (project) return;
+
+  room.members = members.filter((id) => id !== user.userId);
+  await room.save();
+  throw forbidden('Your invitation has expired or was removed. Ask the owner to invite you again.');
 }
 
 /** Join or create a room. Body `project` is the StudioProject id. */
@@ -172,7 +182,7 @@ collabHttpRouter.get(
   asyncHandler(async (req, res) => {
     const user = currentUser(req);
     const room = await requireRoom(roomIdOf(req));
-    requireMember(room, user);
+    await requireMember(room, user);
     const peers = livePeers(room.peers as SharedPeer[] | undefined);
     for (const peer of peers) {
       if (peer.id === user.userId) peer.lastSeen = Date.now();
@@ -190,7 +200,7 @@ collabHttpRouter.post(
     const user = currentUser(req);
     const roomId = roomIdOf(req);
     const room = await requireRoom(roomId);
-    requireMember(room, user);
+    await requireMember(room, user);
     if (req.body?.scene === undefined) return ok(res, { ok: false, error: 'A scene is required.' });
 
     let serialized = '';
@@ -229,7 +239,7 @@ collabHttpRouter.post(
   asyncHandler(async (req, res) => {
     const user = currentUser(req);
     const room = await requireRoom(roomIdOf(req));
-    requireMember(room, user);
+    await requireMember(room, user);
     const x = Number(req.body?.x);
     const y = Number(req.body?.y);
     if (!Number.isFinite(x) || !Number.isFinite(y)) return ok(res, { ok: false });

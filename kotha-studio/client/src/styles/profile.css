@@ -1745,7 +1745,8 @@
   height: 100%;
   overflow: hidden;
   pointer-events: none;
-  transition: opacity .35s ease;
+  transition: opacity .35s ease, filter .35s ease;
+  filter: blur(calc(var(--hold) * 4px));
 }
 .close-dialog__neon-glyphs canvas {
   position: absolute;
@@ -1758,5 +1759,5 @@
 .close-dialog__hint { margin-top: 12px; font-size: 10.5px; letter-spacing: .04em; color: var(--ink-38); }
 @media (prefers-reduced-motion: reduce) {
   .close-dialog__scrim, .close-dialog__card { transition: none; }
-  .close-dialog__yes { transition: none; }
+  .close-dialog__yes, .close-dialog__neon-glyphs { transition: none; }
 }

@@ -199,3 +199,43 @@ Removed wording (feature or claim gone, not just rephrased):
   removes copy `kotha-studio/.env.example`, uses `kotha-studio/server/.env` +
   server env names, `Live co-op rooms: share a link` → invite collaborators
   by email.
+
+2026-12-08 — Neon Glyphs blur
+- `.close-dialog__neon-glyphs` `filter: blur(calc(var(--hold) * 4px))` +
+  `transition: opacity .35s ease, filter .35s ease`; Neon Glyphs background
+  blurs progressively while Yes is held; `.close-dialog__card` non-background
+  and `.close-dialog__actions` Yes/No + `.close-dialog__yes-text` stay sharp
+  (`z-index`); early release smoothly returns opacity + blur to normal;
+  reduced-motion removes transitions. Filter applies to Neon Glyphs only, not
+  button.
+
+2026-12-08 — collaboration section + 29-day invitations + account testing guard
+- Admin `Close account` + `DELETE /auth/me` guard `SOFT_LOCK_ACCOUNTS_ENABLED =
+  false`; disabled message `Account removal / soft-lock disabled for testing.`
+  Account soft-lock/removal disabled for testing; server checks unchanged;
+  `CloseAccountDialog` remains testable. No pre-existing `soft-lock` feature
+  was found; only `Close account` was guarded. Temporary test account
+  `testkotha@mailinator.com` removed if found in matching local Mongo test DBs;
+  no matching account was present; no external/production account was deleted.
+- `Studio` `projects` personal only; new `Collaboration` tab for
+  `project.ownerId !== user.id && project.invited`. `Plans`, `Collaboration`,
+  `History`; `Collaboration.`. Cards show plan name, owner, rooms/area,
+  status, `edited`, `Invitation expires`, `Open blueprint`,
+  `Remove from collaboration`. `removePlanInvitee(project.id,user.id)`.
+- `StudioProject.collaboratorExpiresAt` `userId -> expiresAt`.
+  `COLLABORATOR_INVITE_TTL_MS = 29 * 24 * 60 * 60 * 1000`. `activeCollaboratorIds`
+  filters expired; missing expiry inactive. Re-inviting expired/active
+  collaborator refreshes 29 days; expired entries pruned; expired cannot view /
+  edit / keep room; `requireMember` re-validates current project access;
+  `GET /studio/sync`, `GET /studio/plans/:id`, `POST /invites`, `GET /invites`
+  expose only active invitations. `invited`, `invitedExpiresAt` serialized.
+  `POST /plans/:projectId/invites` returns `expiresAt`, `person.expiresAt`.
+  `PlanInvitee.expiresAt`. `GET` list `expiresAt`. Email `sendPlanInviteEmail`
+  adds `expiresAt`, `expiryNote`, `expiresOn`, `This invitation expires on...;
+  after that, you must be invited again.`
+- Removal `DELETE /plans/:projectId/invites/:userId`: owner/admin anyone;
+  invited `removingSelf`; deletes `collaborators`, `collaboratorExpiresAt`;
+  emits sync. Owner share list `Remove` → `Remove from this plan`; list shows
+  `Expires`; can still remove. Original `Remove` wording moved here.
+- Neon Glyphs `.close-dialog__neon-glyphs` progressive `filter` blur
+  `calc(var(--hold) * 4px)` + opacity + `.35s`; release resets; button sharp.

@@ -1,0 +1,76 @@
+KOTHA STUDIO COMMENT CLEANUP
+============================
+
+Scope
+-----
+All project `.ts`, `.tsx`, `.js`, `.jsx`, `.css`, `.html`, `.md` files, excluding
+`node_modules`, generated `dist`, build output, `.git`, coverage, lock files,
+and vendored React Bits source. Full-line + block comment scan found ~1,400
+comment lines. No project `TODO` / `FIXME` / `XXX`, commented-out application
+code, or empty-comment remnants remain. Long unwrapped comment lines: none.
+Over-four-line project blocks relevant to this cleanup: none after edits.
+
+Problems found + actions
+------------------------
+1. Inaccurate `Random, signed` share-link comment → `Server-issued, expiring,
+   revocable read-only link`. The token is random and server-issued, not
+   described as a cryptographic signature.
+2. Inaccurate server password comment `Argon2id/bcrypt` → `Legacy local
+   digests are upgraded on login; server passwords use bcrypt`. Legacy local
+   `localHash` + PBKDF2 migration remains accurate.
+3. Noise `/* ignore */` in `theme.ts` catch → removed; empty `catch {}` kept.
+4. Noise `/* nothing to clear */` in `store.ts` catch → removed; empty
+   `catch {}` kept.
+5. Overlong `CloseAccountDialog` component doc → short hold/reset comment.
+6. Obsolete `render.yaml` / Render references in active docs + code → none.
+   Historical replacements may remain in `NOTES.txt`. `render.yaml` is deleted.
+   Deployment is Vercel + MongoDB. (The word `render` as a verb / React
+   `render*` functions is not a hosting reference.)
+7. Obsolete Vercel Socket.IO in-memory claims in active docs + code → replaced
+   by shared MongoDB + membership-checked HTTP polling. The unmounted
+   `api/socket-io.ts` is marked **optional legacy**, requiring shared pub/sub
+   if explicitly mounted. Socket.IO single-instance comments are scoped to
+   Socket.IO, not Vercel. Native Vercel WebSocket support does not itself
+   provide cross-instance rooms.
+8. Incorrect wording `Create 7-day link`, `Copy link`, `Copy`, in-button Neon
+   Glyphs placement, forced Blueprint uppercase → active copies removed /
+   corrected; historical replacements in `NOTES.txt`. Current Neon Glyphs is
+   `.dialog__card` background, sharp Yes/No + button, progressive blur + fade;
+   Blueprint `.bp-shell * { text-transform:none !important; }`.
+9. `render.yaml`, `.env`, `.env.example`, Claude/Anthropic attribution,
+   `KOTHA-GRITFEAT-2026`, `ADMIN_INVITE_CODE`, `VITE_ADMIN_INVITE`,
+   `ADMIN_CODE`, legacy `POST /auth/register`, self-serve admin → removed
+   from tracked source. `sir.text` outside repo remains uncommitted. Unrelated
+   untracked local `.env*` may exist but must not be added. Requirement:
+   no `.env`, `.env.example`, secrets, `render.yaml`, other branches,
+   `@claude`, Claude/Anthropic attribution.
+10. Comments retained intentionally:
+    - `NeonGlyphs.LICENSE`, React Bits copyright + Commons Clause + `David
+      Haz`, `reactbits.dev`, MIT + Commons Clause; cannot delete legal terms.
+    - `NeonGlyphs` upstream source comments; vendored third-party component.
+      We changed outer element `div`→`span` + class/canvas output for in-app
+      use; did not mass-remove upstream comments. Attribution corrected.
+    - `eslint-disable`, `eslint-disable-next-line`, `@ts-*`, `@vitest`,
+      `@testing-library`, `@type`, `@vitejs`, `/// <reference>`, `'use
+      client'`, `#!`, shebang, `@__PURE__`, license pragmas, API JSDoc.
+    - Short comments explaining security invariants, conflict resolution,
+      authorization, expiry, compatibility, reduced motion, Vercel/Mongo,
+      or non-obvious drawing logic.
+    - `NOTES.txt` + `COMMENT_CLEANUP.txt` are wording/review records, not
+      executable comments; `NOTES.txt` intentionally preserves replaced
+      wording per repo instructions.
+
+Remaining verbose-comment inventory
+-----------------------------------
+No remaining *unwanted* verbose comments. Required verbose material is limited
+to third-party license + upstream `NeonGlyphs`, generated API reference comments,
+and `NOTES.txt` / `COMMENT_CLEANUP.txt`. Any remaining comments should be short,
+accurate, or necessary for security/API/tooling.
+
+Cleanup style
+-------------
+- Removed empty-noise comments; preserved empty `catch` blocks.
+- Shortened inaccurate + ceremonial comments.
+- Did not strip all comments indiscriminately, which would harm maintainability.
+- Did not alter unrelated comments in untouched vendor/generated libraries.
+- `git diff --check`, typecheck, tests, build are run after cleanup.

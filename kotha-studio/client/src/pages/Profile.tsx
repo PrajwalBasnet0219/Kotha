@@ -13,6 +13,9 @@ import '../styles/profile.css';
 
 type Tab = 'dashboard' | 'profile' | 'card' | 'security';
 
+/** Testing ground: account soft-lock / removal controls stay disabled. */
+const SOFT_LOCK_ACCOUNTS_ENABLED = false;
+
 export function Profile() {
   const { user, updateProfile, changePassword, deleteAccount } = useAuth();
 
@@ -480,11 +483,14 @@ export function Profile() {
                     <button
                     type="button"
                     className="btn btn--danger"
-                    disabled={deleteText.trim().toLowerCase() !== user.email.toLowerCase()}
+                    disabled={!SOFT_LOCK_ACCOUNTS_ENABLED || deleteText.trim().toLowerCase() !== user.email.toLowerCase()}
                     onClick={() => setConfirmClose(true)}
                   >
                     Close account
                   </button>
+                  {!SOFT_LOCK_ACCOUNTS_ENABLED ? (
+                    <p className="mono profile-hint">Account removal / soft-lock disabled for testing.</p>
+                  ) : null}
                 </>
               )}
             </section>
@@ -497,6 +503,7 @@ export function Profile() {
         busy={deleting}
         onCancel={() => { if (!deleting) setConfirmClose(false); }}
         onConfirm={async () => {
+          if (!SOFT_LOCK_ACCOUNTS_ENABLED) return; // temporary testing guard
           setDeleting(true);
           const result = await deleteAccount();
           setDeleting(false);

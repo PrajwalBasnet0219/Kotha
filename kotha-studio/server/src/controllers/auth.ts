@@ -16,7 +16,7 @@ import {
 } from '../services/tokens';
 import { validate, validated } from '../middleware/validate';
 import { asyncHandler, created, ok } from '../utils/http';
-import { unauthorized } from '../utils/errors';
+import { forbidden, unauthorized } from '../utils/errors';
 import { User } from '../models';
 import type { Request, Response } from 'express';
 import { emitSyncChanged } from '../realtime/syncEvents';
@@ -122,10 +122,14 @@ export const refresh = asyncHandler(async (req, res) => {
   return ok(res, sessionResponse(session));
 });
 
+/** Testing ground: account soft-lock / removal is disabled. */
+const SOFT_LOCK_ACCOUNTS_ENABLED = false;
+
 export const deleteMe = asyncHandler(async (req, res) => {
-  const id = req.user?._id;
-  if (!id) throw unauthorized('TOKEN_INVALID', 'Authentication required');
-  const email = req.user?.email ?? '';
+  if (!req.user) throw unauthorized('TOKEN_INVALID', 'Authentication required');
+  if (!SOFT_LOCK_ACCOUNTS_ENABLED) throw forbidden('Account removal / soft-lock disabled for testing.');
+  const id = req.user._id;
+  const email = req.user.email;
   await authService.deleteAccount(String(id));
   await authService.deletePendingSignup(email);
   res.clearCookie(REFRESH_COOKIE, clearRefreshCookieOptions());

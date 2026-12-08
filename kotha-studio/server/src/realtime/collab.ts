@@ -7,6 +7,7 @@ import { StudioProject } from '../models/StudioProject';
 import { verifyAccessToken } from '../services/tokens';
 import { isOwner } from '../middleware/role';
 import { onSyncChanged } from './syncEvents';
+import { activeCollaboratorIds } from '../services/collaborators';
 
 /**
  * Co-op rooms for the blueprint editor.
@@ -95,6 +96,9 @@ async function canOpenProject(
   if (!project) return null;
   const isAdmin = role === 'admin' || isOwner(email);
   if (String(project.ownerId) === userId || isAdmin) return project as StudioProjectDocLike;
+  if (activeCollaboratorIds(project as unknown as { collaborators?: string[]; collaboratorExpiresAt?: Record<string, string> }).includes(userId)) {
+    return project as StudioProjectDocLike;
+  }
 
   // Shared/published sheets can join; scene writes still require `members`.
   if ((project.listing as { status?: string } | null | undefined)?.status === 'published') return project as StudioProjectDocLike;

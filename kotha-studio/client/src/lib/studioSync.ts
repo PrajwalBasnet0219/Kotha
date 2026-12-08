@@ -502,7 +502,7 @@ export async function revokeServerShare(projectId: string): Promise<boolean> {
   return Boolean(result?.revoked);
 }
 
-export type PlanInvitee = { id: string; name: string; email: string };
+export type PlanInvitee = { id: string; name: string; email: string; expiresAt?: string };
 
 export type InviteResult =
   | { ok: true; person: PlanInvitee; emailed: boolean; already: boolean }

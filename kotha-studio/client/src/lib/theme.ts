@@ -48,9 +48,7 @@ export function initTheme(): void {
   let saved: string | null = null;
   try {
     saved = window.localStorage.getItem(KEY);
-  } catch {
-    /* ignore */
-  }
+  } catch {}
   if (saved === 'light' || saved === 'dark') {
     paint(saved);
     return;

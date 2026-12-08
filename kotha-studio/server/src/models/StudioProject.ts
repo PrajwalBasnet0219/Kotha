@@ -35,6 +35,8 @@ const studioProjectSchema = new Schema(
     share: { type: Schema.Types.Mixed, default: null },
     /** Account ids the owner invited by email to edit this plan. */
     collaborators: { type: [String], default: [], index: true },
+    /** userId -> invitation expiry (29 days); expired invitations must be re-sent. */
+    collaboratorExpiresAt: { type: Schema.Types.Mixed, default: {}, required: true },
     publishedAt: { type: String, default: '' },
     copiedFrom: { type: Schema.Types.Mixed, default: null },
     /** Full Kotha BlueprintDoc, stored verbatim; absent means keep existing. */

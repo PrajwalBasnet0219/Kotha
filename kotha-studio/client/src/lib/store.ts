@@ -136,12 +136,15 @@ export type ProjectRecord = {
   /** A copy of another published plan keeps a credit to the original author. */
   copiedFrom?: { projectId: string; owner: string };
   publishedAt?: string;
-  /** Random, signed, expiring, revocable read-only link. */
+  /** Server-issued, expiring, revocable read-only link. */
   share?: ProjectShare;
   /** Set when a newer version replaces this published plan. */
   supersededBy?: string;
   /** First-time authors and similarity flags need the owner's sign-off. */
   escalated?: boolean;
+  /** Active invitation on someone else's plan (never inferred from client ids). */
+  invited?: boolean;
+  invitedExpiresAt?: string;
   /** Market/admin record mirrored from the shared server; never pushed back. */
   remoteOnly?: boolean;
 };
@@ -198,7 +201,7 @@ export function uid(prefix: string): string {
 
 /**
  * Local-only digest used for accounts created before PBKDF2 was added.
- * The API replaces all of this with Argon2id/bcrypt on the server.
+ * Legacy local digests are upgraded on login; server passwords use bcrypt.
  */
 export function localHash(value: string): string {
   let hash = 0x811c9dc5;
@@ -612,9 +615,7 @@ export function resetDb(): void {
   cache = seed();
   try {
     window.localStorage.removeItem(KEY);
-  } catch {
-    /* ignore */
-  }
+  } catch {}
   emit();
 }
 
@@ -694,7 +695,5 @@ export function signOutAll(): void {
     window.localStorage.removeItem('kotha:session');
     window.sessionStorage.removeItem('kotha:session');
     window.localStorage.removeItem('kotha:auth-attempts');
-  } catch {
-    /* nothing to clear */
-  }
+  } catch {}
 }

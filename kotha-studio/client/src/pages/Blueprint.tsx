@@ -1935,6 +1935,9 @@ export function Blueprint() {
                         <li key={person.id}>
                           <span>{person.name}</span>
                           <span className="mono">{person.email}</span>
+                          {person.expiresAt ? (
+                            <span className="mono">Expires {new Date(person.expiresAt).toLocaleDateString()}</span>
+                          ) : null}
                           <button
                             type="button"
                             className="bp-btn"
@@ -1945,7 +1948,7 @@ export function Blueprint() {
                               });
                             }}
                           >
-                            Remove
+                            Remove from this plan
                           </button>
                         </li>
                       ))}

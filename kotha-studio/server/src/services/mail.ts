@@ -159,10 +159,13 @@ export async function sendPlanInviteEmail(options: {
   inviterName: string;
   planName: string;
   link: string;
+  expiresAt: string;
 }): Promise<boolean> {
   const subject = `${options.inviterName} invited you to edit ${options.planName}`;
-  const text = `${options.inviterName} invited you to work on "${options.planName}" in the Kotha Studio blueprint editor.\n\nOpen it (sign in with this email address): ${options.link}\n\nIf you were not expecting this, you can ignore this email.`;
-  const html = `<p>${esc(options.inviterName)} invited you to work on <strong>${esc(options.planName)}</strong> in the Kotha Studio blueprint editor.</p><p><a href="${esc(options.link)}">Open the blueprint editor</a></p><p>Sign in with this email address to get in. If you were not expecting this, you can ignore this email.</p>`;
+  const expiresOn = new Date(options.expiresAt).toISOString().slice(0, 10);
+  const expiryNote = `This invitation expires on ${expiresOn}; after that, you must be invited again.`;
+  const text = `${options.inviterName} invited you to work on "${options.planName}" in the Kotha Studio blueprint editor.\n\nOpen it (sign in with this email address): ${options.link}\n\n${expiryNote}\n\nIf you were not expecting this, you can ignore this email.`;
+  const html = `<p>${esc(options.inviterName)} invited you to work on <strong>${esc(options.planName)}</strong> in the Kotha Studio blueprint editor.</p><p><a href="${esc(options.link)}">Open the blueprint editor</a></p><p>Sign in with this email address to get in. If you were not expecting this, you can ignore this email.</p><p>${esc(expiryNote)}</p>`;
   return deliver({ to: options.to, subject, text, html }, 'invite');
 }
 
