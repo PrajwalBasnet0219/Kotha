@@ -29,16 +29,33 @@ export function createApp(): express.Express {
   const app = express();
 
   app.disable('x-powered-by');
-  app.set('trust proxy', 1);
+  app.set('trust proxy', env.TRUST_PROXY);
 
   app.use(requestId);
-  // The client loads Google Fonts and inline SVG data URLs, so the strict
-  // default CSP would break the published sheet. Keep the other helmet guards.
+  // Keep the 3D/font assets working without loosening scripts. Inline styles
+  // are required by React style props; inline scripts are never allowed.
+  const wsOrigins = corsOrigins
+    .map((origin) => origin.replace(/^http/, 'ws'))
+    .filter((origin, index, list) => list.indexOf(origin) === index);
   app.use(
     helmet({
-      contentSecurityPolicy: false,
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          baseUri: ["'self'"],
+          objectSrc: ["'none'"],
+          frameAncestors: ["'self'"],
+          formAction: ["'self'"],
+          imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
+          scriptSrc: ["'self'"],
+          connectSrc: ["'self'", ...corsOrigins, ...wsOrigins],
+          workerSrc: ["'self'", 'blob:'],
+        },
+      },
       crossOriginEmbedderPolicy: false,
-      crossOriginResourcePolicy: { policy: 'cross-origin' },
+      crossOriginResourcePolicy: { policy: 'same-origin' },
     }),
   );
   app.use(cors(corsOptions));

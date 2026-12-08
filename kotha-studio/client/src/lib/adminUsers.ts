@@ -81,12 +81,12 @@ async function postWithRetry(
   }
 }
 
-/** Admin resets a user's password; a verification code is sent to that Gmail. */
+/** Admin resets a user's password; the code goes to the admin inbox. */
 export async function adminPasswordRequest(userId: string, newPassword: string): Promise<{ ok: boolean; error?: string; sentTo?: string }> {
   return postWithRetry('/admin/users/password', { userId, newPassword });
 }
 
-/** Confirms the 4-digit Gmail code; then the pending password is applied. */
+/** Confirms the 6-digit email code; then the pending password is applied. */
 export async function adminPasswordVerify(userId: string, code: string): Promise<{ ok: boolean; error?: string }> {
   return postWithRetry('/admin/users/password/verify', { userId, code });
 }

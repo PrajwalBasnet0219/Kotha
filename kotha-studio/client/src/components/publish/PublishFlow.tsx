@@ -276,7 +276,13 @@ export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
               >
                 {copied ? 'Copied' : 'Copy'}
               </button>
-              <button type="button" className="btn btn--sm" onClick={() => revokeShare(project)}>
+              <button
+                type="button"
+                className="btn btn--sm"
+                onClick={() => {
+                  void revokeShare(project);
+                }}
+              >
                 Revoke
               </button>
             </div>
@@ -289,8 +295,9 @@ export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
             type="button"
             className="btn btn--sm"
             onClick={() => {
-              makeShare(project, 7);
-              setMessage('A signed link was created. It expires in 7 days.');
+              void makeShare(project, 7).then(() => {
+                setMessage('A signed link was created. It expires in 7 days.');
+              });
             }}
           >
             Create 7-day link

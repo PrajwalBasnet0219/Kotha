@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authRouter } from './auth';
 import { adminRouter } from './admin';
 import { studioRouter } from './studio';
+import { collabHttpRouter } from './collabHttp';
 import { ok, asyncHandler } from '../utils/http';
 import { mailEnabled, resendEnabled } from '../config/env';
 import { User } from '../models';
@@ -39,3 +40,4 @@ apiRouter.get(
 apiRouter.use('/auth', authRouter);
 apiRouter.use('/admin', adminRouter);
 apiRouter.use('/studio', studioRouter);
+apiRouter.use('/collab', collabHttpRouter);

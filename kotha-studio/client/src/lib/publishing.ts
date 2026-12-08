@@ -1,4 +1,5 @@
 import { mutate, withActivity, uid, statusForLifecycle, type LifecycleState, type ProjectRecord } from './store';
+import { createServerShare, revokeServerShare } from './studioSync';
 import type { BlueprintDoc } from '../blueprint/types';
 
 const keyFor = (projectId: string) => `kotha:blueprint:${projectId}`;
@@ -277,29 +278,33 @@ export function ownerSignOff(project: ProjectRecord, actor: string, note?: strin
   );
 }
 
-export function makeShare(project: ProjectRecord, days = 7): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(18));
-  const token = [...bytes].map((value) => value.toString(16).padStart(2, '0')).join('');
+/**
+ * Create a read-only link. The server issues the token so a client can never
+ * mint a never-expiring public link; offline it falls back to a local token
+ * that the next server sync will replace.
+ */
+export async function makeShare(project: ProjectRecord, days = 7): Promise<string> {
+  const remote = await createServerShare(project.id, days);
   const now = Date.now();
+  const share = remote ?? {
+    token: [...crypto.getRandomValues(new Uint8Array(18))]
+      .map((value) => value.toString(16).padStart(2, '0'))
+      .join(''),
+    createdAt: new Date(now).toISOString(),
+    expiresAt: new Date(now + days * 86_400_000).toISOString(),
+    revoked: false,
+  };
   mutate((current) => ({
     ...current,
     projects: current.projects.map((entry) =>
-      entry.id === project.id
-        ? {
-            ...entry,
-            share: {
-              token,
-              createdAt: new Date(now).toISOString(),
-              expiresAt: new Date(now + days * 86_400_000).toISOString(),
-            },
-          }
-        : entry,
+      entry.id === project.id ? { ...entry, share } : entry,
     ),
   }));
-  return token;
+  return share.token;
 }
 
-export function revokeShare(project: ProjectRecord) {
+export async function revokeShare(project: ProjectRecord): Promise<void> {
+  await revokeServerShare(project.id);
   mutate((current) => ({
     ...current,
     projects: current.projects.map((entry) =>

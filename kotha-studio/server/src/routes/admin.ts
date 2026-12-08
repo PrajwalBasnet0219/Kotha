@@ -7,6 +7,7 @@ import { adminLimiter } from '../middleware/rateLimit';
 import { adminOnly } from '../middleware/role';
 import { asyncHandler, ok } from '../utils/http';
 import { validate } from '../middleware/validate';
+import { unauthorized } from '../utils/errors';
 
 export const adminRouter = Router();
 
@@ -50,21 +51,22 @@ adminRouter.get(
   }),
 );
 
-/** Admin sets a new password; nothing is applied until Gmail verification. */
+/** Admin sets a new password; the code goes to the admin's own inbox. */
 adminRouter.post(
   '/users/password',
   validate({ body: z.object({ userId: z.string().min(1), newPassword: z.string().min(1) }) }),
   asyncHandler(async (req, res) => {
     const body = req.validated?.body as { userId: string; newPassword: string };
-    const { sentTo } = await authService.adminPasswordChange(body);
+    if (!req.user) throw unauthorized();
+    const { sentTo } = await authService.adminPasswordChange(body, req.user.email);
     return ok(res, { sentTo });
   }),
 );
 
-/** Step two: apply the pending password once the 4-digit Gmail code matches. */
+/** Step two: apply the pending password once the 6-digit email code matches. */
 adminRouter.post(
   '/users/password/verify',
-  validate({ body: z.object({ userId: z.string().min(1), code: z.string().regex(/^\d{4}$/) }) }),
+  validate({ body: z.object({ userId: z.string().min(1), code: z.string().regex(/^\d{6}$/) }) }),
   asyncHandler(async (req, res) => {
     const body = req.validated?.body as { userId: string; code: string };
     const { email } = await authService.adminPasswordVerify(body);

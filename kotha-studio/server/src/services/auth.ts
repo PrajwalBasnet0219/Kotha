@@ -1,10 +1,11 @@
+import { randomInt } from 'node:crypto';
 import { MAX_REFRESH_TOKENS, type Role, password } from '@kotha/shared';
 import { env } from '../config/env';
 import { logger } from '../config/logger';
 import { User, type UserDoc } from '../models/User';
 import { SignupRequest } from '../models/SignupRequest';
 import { sendOtpEmail } from './mail';
-import { conflict, badRequest, forbidden, gone, notFound, serviceUnavailable, tooMany, unauthorized } from '../utils/errors';
+import { conflict, badRequest, gone, notFound, serviceUnavailable, tooMany, unauthorized } from '../utils/errors';
 import { hashPassword, verifyDummyPassword, verifyPassword } from './password';
 import {
   sha256,
@@ -33,14 +34,6 @@ export interface SessionPayload {
   expiresIn: number;
   refreshToken: string;
   refreshExpiresAt: Date;
-}
-
-export interface RegisterInput {
-  name: string;
-  email: string;
-  password: string;
-  role?: Role;
-  adminCode?: string;
 }
 
 export interface LoginInput {
@@ -131,55 +124,6 @@ async function issueSession(user: UserDocument): Promise<SessionPayload> {
   };
 }
 
-export async function register(input: RegisterInput): Promise<SessionPayload> {
-  const email = normalizeEmail(input.email);
-  const role: Role = input.role ?? 'client';
-
-  if (role === 'admin') {
-    if (!input.adminCode || input.adminCode.trim() !== env.ADMIN_INVITE_CODE) {
-      throw forbidden('That admin provisioning code is not valid.', 'ADMIN_CODE_INVALID');
-    }
-  }
-
-  const existing = await User.findOne({ email }).select('_id').lean();
-  if (existing) {
-    throw conflict('EMAIL_TAKEN', 'An account already exists for that email.');
-  }
-
-  let user: UserDocument;
-  try {
-    user = await User.create({
-      name: input.name.trim(),
-      email,
-      passwordHash: await hashPassword(input.password),
-      role,
-      isVerified: false,
-      isActive: true,
-      roleAudit:
-        role === 'client'
-          ? []
-          : [
-              {
-                role,
-                note:
-                  role === 'admin'
-                    ? 'admin provisioned at registration with the invite code'
-                    : 'designer account created at registration',
-                at: new Date(),
-              },
-            ],
-    });
-  } catch (err) {
-    if ((err as { code?: number }).code === 11000) {
-      throw conflict('EMAIL_TAKEN', 'An account already exists for that email.');
-    }
-    throw err;
-  }
-
-  logger.info({ userId: String(user._id), role }, 'user registered');
-  return issueSession(user);
-}
-
 export async function login(input: LoginInput): Promise<SessionPayload> {
   const email = normalizeEmail(input.email);
   const user = await User.findOne({ email }).select('+passwordHash');
@@ -208,15 +152,44 @@ export async function login(input: LoginInput): Promise<SessionPayload> {
   return issueSession(user);
 }
 
-const OTP_TTL_MS = 5 * 60 * 1000;
+export async function changeOwnPassword(
+  userId: string,
+  current: string,
+  next: string,
+): Promise<void> {
+  const user = await User.findById(userId).select('+passwordHash');
+  if (!user || !user.isActive) throw unauthorized('ACCOUNT_INACTIVE', 'This account is not available');
+  if (user.source === 'google' || !user.passwordHash) {
+    throw badRequest('This account signs in with Google, so it has no studio password.');
+  }
+  if (!(await verifyPassword(current, user.passwordHash))) {
+    throw unauthorized('INVALID_CREDENTIALS', 'That is not your current password.');
+  }
+  const parsed = password.safeParse(next);
+  if (!parsed.success) {
+    throw badRequest(parsed.error.issues[0]?.message ?? 'Password is not acceptable.');
+  }
+  user.passwordHash = await hashPassword(next);
+  await user.save();
+  logger.info({ userId }, 'password changed');
+}
 
-const fourDigitCode = (): string => String(Math.floor(1000 + Math.random() * 9000));
+const OTP_TTL_MS = 5 * 60 * 1000;
+const OTP_RESEND_MS = 45 * 1000;
+const OTP_MAX_ATTEMPTS = 5;
+
+/** Six digits from the OS CSPRNG, never Math.random(). */
+const sixDigitCode = (): string => String(randomInt(100_000, 1_000_000));
+
+/** One reply shape for codes, whether or not the address exists. */
+const sentLikeReply = () => ({ expiresInSeconds: OTP_TTL_MS / 1000 });
+
 
 /**
  * Step one of sign-up. Nothing is created in the user collection yet: the
  * request waits in `SignupRequest` until the emailed code comes back.
  *
- * The account is never created here — a valid 4-digit code is always required
+ * The account is never created here — a valid 6-digit code is always required
  * before `verifySignup` issues a session. This closes the flow where clicking
  * "Send verification code" could log a user in without proving ownership of
  * the email address.
@@ -236,7 +209,7 @@ export async function requestSignup(
     throw tooMany('A code was just sent. Wait a minute before asking for another one.', 45);
   }
 
-  const code = fourDigitCode();
+  const code = sixDigitCode();
   await SignupRequest.findOneAndUpdate(
     { email },
     {
@@ -267,7 +240,7 @@ export async function requestSignup(
 }
 
 /**
- * Step two of sign-up. The account is created only after the 4-digit code in
+ * Step two of sign-up. The account is created only after the 6-digit code in
  * the email matches. A verified code also proves ownership, so the user starts
  * with `isVerified: true`.
  */
@@ -332,31 +305,40 @@ export async function requestPasswordReset(input: { email: string }): Promise<{ 
   const user = await User.findOne({ email });
 
   // Always answer the same way so this cannot be used to discover accounts.
-  if (!user || user.source === 'google') return { expiresInSeconds: OTP_TTL_MS / 1000 };
+  if (!user || user.source === 'google') return sentLikeReply();
+  // Per-account resend cooldown, independent of the caller's IP.
+  if (user.otpSentAt && Date.now() - user.otpSentAt.getTime() < OTP_RESEND_MS) return sentLikeReply();
 
-  const code = fourDigitCode();
+  const code = sixDigitCode();
   user.otp = sha256(code);
   user.otpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
+  user.otpAttempts = 0;
+  user.otpSentAt = new Date();
   await user.save();
 
   try {
     await sendOtpEmail({ to: email, code, expiresInMinutes: 5, purpose: 'reset' });
   } catch (err) {
+    // A failed delivery must not consume the per-account resend cooldown.
+    user.otp = '';
+    user.otpExpiresAt = null;
+    user.otpAttempts = 0;
+    user.otpSentAt = null;
+    await user.save();
     // Never reveal whether the address exists. The owner can read the log.
     logger.error({ email, err }, 'could not send password reset code');
-    return { expiresInSeconds: OTP_TTL_MS / 1000 };
+    return sentLikeReply();
   }
   logger.info({ email, expiresInSeconds: OTP_TTL_MS / 1000 }, 'password reset code issued');
-  return { expiresInSeconds: OTP_TTL_MS / 1000 };
+  return sentLikeReply();
 }
 
 /** Checks the reset code, writes the new password and revokes old sessions. */
 export async function verifyPasswordReset(input: PasswordResetVerifyInput): Promise<{ email: string }> {
   const email = normalizeEmail(input.email);
   const user = await User.findOne({ email }).select('+otp +otpExpiresAt');
-  if (!user) throw unauthorized('CODE_INVALID', 'That reset code did not match. Request a new one.');
-  if (user.source === 'google') {
-    throw badRequest('This account signs in with Google, so it has no studio password.');
+  if (!user || user.source === 'google') {
+    throw unauthorized('CODE_INVALID', 'That reset code did not match. Request a new one.');
   }
 
   const matches =
@@ -364,12 +346,24 @@ export async function verifyPasswordReset(input: PasswordResetVerifyInput): Prom
     user.otpExpiresAt !== null &&
     (user.otpExpiresAt?.getTime() ?? 0) > Date.now();
   if (!matches) {
+    // Per-account attempt cap, not just per-IP. Five misses kill the code.
+    user.otpAttempts = (user.otpAttempts ?? 0) + 1;
+    if (user.otpAttempts >= OTP_MAX_ATTEMPTS) {
+      user.otp = '';
+      user.otpExpiresAt = null;
+      user.otpAttempts = 0;
+      await user.save();
+      throw tooMany('Too many wrong reset codes. Request a new one.', 60);
+    }
+    await user.save();
     throw unauthorized('CODE_INVALID', 'That reset code did not match. Request a new one.');
   }
 
   user.passwordHash = await hashPassword(input.password);
   user.otp = '';
   user.otpExpiresAt = null;
+  user.otpAttempts = 0;
+  user.otpSentAt = null;
   // A password reset signs every other device out.
   user.refreshTokens.splice(0, user.refreshTokens.length);
   await user.save();
@@ -383,32 +377,57 @@ export async function verifyPasswordReset(input: PasswordResetVerifyInput): Prom
 export async function requestOtp(input: { email: string }): Promise<{ expiresInSeconds: number }> {
   const email = normalizeEmail(input.email);
   const user = await User.findOne({ email });
-  if (!user) throw notFound('No account found for that address.');
+  // Same reply for unknown addresses: no account directory oracle.
+  if (!user || !user.isActive) return sentLikeReply();
+  if (user.otpSentAt && Date.now() - user.otpSentAt.getTime() < OTP_RESEND_MS) return sentLikeReply();
 
-  const code = String(Math.floor(1000 + Math.random() * 9000));
+  const code = sixDigitCode();
   user.otp = sha256(code);
   user.otpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
+  user.otpAttempts = 0;
+  user.otpSentAt = new Date();
   await user.save();
 
-  await sendOtpEmail({ to: email, code, expiresInMinutes: 5 });
+  try {
+    await sendOtpEmail({ to: email, code, expiresInMinutes: 5 });
+  } catch (err) {
+    logger.error({ email, err }, 'could not send sign-in code');
+    user.otp = '';
+    user.otpExpiresAt = null;
+    user.otpAttempts = 0;
+    user.otpSentAt = null;
+    await user.save();
+    return sentLikeReply();
+  }
   logger.info({ email, expiresInSeconds: OTP_TTL_MS / 1000 }, 'otp issued');
-  return { expiresInSeconds: OTP_TTL_MS / 1000 };
+  return sentLikeReply();
 }
 
 /** Verifies the typed code and finishes the sign-in with that account. */
 export async function verifyOtp(input: { email: string; code: string }): Promise<SessionPayload> {
   const email = normalizeEmail(input.email);
   const user = await User.findOne({ email }).select('+otp +otpExpiresAt');
-  if (!user) throw unauthorized('OTP_INVALID', 'No account found for that address.');
+  if (!user) throw unauthorized('OTP_INVALID', 'The code did not match. Request a new one.');
 
   const codeHash = sha256(input.code);
   const matches = user.otp === codeHash && user.otpExpiresAt !== null && (user.otpExpiresAt?.getTime() ?? 0) > Date.now();
   if (!matches) {
+    user.otpAttempts = (user.otpAttempts ?? 0) + 1;
+    if (user.otpAttempts >= OTP_MAX_ATTEMPTS) {
+      user.otp = '';
+      user.otpExpiresAt = null;
+      user.otpAttempts = 0;
+      await user.save();
+      throw tooMany('Too many wrong codes. Request a new one.', 60);
+    }
+    await user.save();
     throw unauthorized('OTP_INVALID', 'The code did not match. Request a new one.');
   }
 
   user.otp = '';
   user.otpExpiresAt = null;
+  user.otpAttempts = 0;
+  user.otpSentAt = null;
   await user.save();
 
   logger.info({ email }, 'otp verified, session issued');
@@ -419,11 +438,15 @@ export async function verifyOtp(input: { email: string; code: string }): Promise
  * Admin password change, step one.
  *
  * The new password is hashed and held as `pendingPasswordHash`; the current
- * `passwordHash` is NOT touched. A 4-digit code is sent to the account's
- * Gmail. Nothing is accepted until `adminPasswordVerify` succeeds.
+ * `passwordHash` is NOT touched. The 6-digit code goes to the *admin's* inbox,
+ * because the admin is the one who will type it back. Nothing is accepted
+ * until `adminPasswordVerify` succeeds.
  */
-export async function adminPasswordChange(input: AdminPasswordInput): Promise<{ sentTo: string }> {
-  const user = await User.findById(input.userId);
+export async function adminPasswordChange(
+  input: AdminPasswordInput,
+  actorEmail: string,
+): Promise<{ sentTo: string }> {
+  const user = await User.findById(input.userId).select('+adminOtpSentAt');
   if (!user) throw notFound('No account found for that address.');
   if (user.source === 'google') {
     throw badRequest('This account signs in with Google, so it has no studio password.');
@@ -434,15 +457,37 @@ export async function adminPasswordChange(input: AdminPasswordInput): Promise<{ 
     throw badRequest(parsed.error.issues[0]?.message ?? 'Password is not acceptable.');
   }
 
-  const code = fourDigitCode();
+  const adminEmail = normalizeEmail(actorEmail);
+  if (!adminEmail) throw badRequest('The administrator email is missing.');
+
+  // Per-account cooldown in addition to IP + admin rate limits.
+  const sentAgo = user.adminOtpSentAt ? Date.now() - user.adminOtpSentAt.getTime() : OTP_RESEND_MS;
+  if (sentAgo < OTP_RESEND_MS) {
+    throw tooMany('A verification code was just sent. Wait before asking for another one.', Math.ceil((OTP_RESEND_MS - sentAgo) / 1000));
+  }
+
+  const code = sixDigitCode();
   user.pendingPasswordHash = await hashPassword(input.newPassword);
   user.adminOtp = sha256(code);
   user.adminOtpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
+  user.adminOtpAttempts = 0;
+  user.adminOtpSentAt = new Date();
   await user.save();
 
-  await sendOtpEmail({ to: user.email, code, expiresInMinutes: 5, purpose: 'admin' });
-  logger.info({ userId: String(user._id), email: user.email }, 'admin password change issued otp');
-  return { sentTo: user.email };
+  try {
+    await sendOtpEmail({ to: adminEmail, code, expiresInMinutes: 5, purpose: 'admin' });
+  } catch (err) {
+    // A failed delivery must not leave an unseen pending change + cooldown.
+    user.pendingPasswordHash = '';
+    user.adminOtp = '';
+    user.adminOtpExpiresAt = null;
+    user.adminOtpAttempts = 0;
+    user.adminOtpSentAt = null;
+    await user.save();
+    throw err;
+  }
+  logger.info({ userId: String(user._id), adminEmail }, 'admin password change issued otp');
+  return { sentTo: adminEmail };
 }
 
 export interface AdminPasswordVerifyInput {
@@ -452,10 +497,12 @@ export interface AdminPasswordVerifyInput {
 
 /**
  * Admin password change, step two. The pending password is applied only when
- * the 4-digit Gmail code matches. Old sessions are revoked.
+ * the 6-digit email code matches. Old sessions are revoked.
  */
 export async function adminPasswordVerify(input: AdminPasswordVerifyInput): Promise<{ email: string }> {
-  const user = await User.findById(input.userId).select('+pendingPasswordHash +adminOtp +adminOtpExpiresAt');
+  const user = await User.findById(input.userId).select(
+    '+pendingPasswordHash +adminOtp +adminOtpExpiresAt +adminOtpAttempts',
+  );
   if (!user) throw notFound('No account found for that address.');
 
   const matches =
@@ -463,6 +510,17 @@ export async function adminPasswordVerify(input: AdminPasswordVerifyInput): Prom
     user.adminOtpExpiresAt !== null &&
     (user.adminOtpExpiresAt?.getTime() ?? 0) > Date.now();
   if (!matches) {
+    user.adminOtpAttempts = (user.adminOtpAttempts ?? 0) + 1;
+    if (user.adminOtpAttempts >= OTP_MAX_ATTEMPTS) {
+      user.adminOtp = '';
+      user.adminOtpExpiresAt = null;
+      user.adminOtpAttempts = 0;
+      user.adminOtpSentAt = null;
+      user.pendingPasswordHash = '';
+      await user.save();
+      throw tooMany('Too many wrong codes. Start the change again.', 60);
+    }
+    await user.save();
     throw unauthorized('CODE_INVALID', 'That code did not match. Request a new change.');
   }
   if (!user.pendingPasswordHash) {
@@ -473,6 +531,8 @@ export async function adminPasswordVerify(input: AdminPasswordVerifyInput): Prom
   user.pendingPasswordHash = '';
   user.adminOtp = '';
   user.adminOtpExpiresAt = null;
+  user.adminOtpAttempts = 0;
+  user.adminOtpSentAt = null;
   // A password change signs every other device out.
   user.refreshTokens.splice(0, user.refreshTokens.length);
   await user.save();
@@ -492,7 +552,10 @@ export async function refresh(presentedToken: string): Promise<SessionPayload> {
 
   const index = user.refreshTokens.findIndex((entry) => entry.hash === presentedHash);
   if (index === -1) {
-    // Either already rotated, revoked, or forged. All equivalent from here.
+    // A refresh token that is not on file is either reused after rotation,
+    // revoked, or forged. Treat it as a compromise and drop every session.
+    user.refreshTokens.splice(0, user.refreshTokens.length);
+    await user.save();
     throw unauthorized('REFRESH_INVALID', 'Session is no longer valid. Sign in again.');
   }
 

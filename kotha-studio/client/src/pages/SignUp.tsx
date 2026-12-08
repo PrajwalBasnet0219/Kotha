@@ -97,15 +97,15 @@ export function SignUp() {
       return;
     }
 
-    // Verification on: only NOW reveal the four code boxes + send-code actions.
+    // Verification on: only NOW reveal the six code boxes + send-code actions.
     setStep('code');
     setCooldown(RESEND_SECONDS);
-    setNotice(`A 4-digit code is on its way to ${address}.`);
+    setNotice(`A 6-digit code is on its way to ${address}.`);
   };
 
   const verifyAndCreate = async (event?: React.FormEvent) => {
     event?.preventDefault();
-    if (code.length !== 4 || verifying) return;
+    if (code.length !== 6 || verifying) return;
     setCodeError('');
     setVerifying(true);
     const result = await verifySignupCode(sentTo, code);
@@ -146,7 +146,7 @@ export function SignUp() {
           ? 'Pick the role that fits. It decides what your workspace shows first.'
           : step === 'details'
             ? `Creating a ${role} account.`
-            : 'Enter the 4-digit code we sent you.'
+            : 'Enter the 6-digit code we sent you.'
       }
       foot={
         <>
@@ -305,7 +305,7 @@ export function SignUp() {
           <button
             type="submit"
             className="ax-btn"
-            disabled={verifying || code.length !== 4}
+            disabled={verifying || code.length !== 6}
           >
             {verifying ? 'Verifying the code…' : 'Verify & create account'}
           </button>

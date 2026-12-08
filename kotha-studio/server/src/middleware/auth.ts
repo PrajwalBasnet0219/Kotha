@@ -1,7 +1,7 @@
 import type { RequestHandler } from 'express';
 import { User } from '../models/User';
 import { verifyAccessToken } from '../services/tokens';
-import { forbidden, unauthorized } from '../utils/errors';
+import { unauthorized } from '../utils/errors';
 import { asyncHandler } from '../utils/http';
 import type { AuthUser } from '../types/express';
 
@@ -60,11 +60,3 @@ export const optionalAuth: RequestHandler = asyncHandler(async (req, _res, next)
   }
   next();
 });
-
-export const requireVerified: RequestHandler = (req, _res, next) => {
-  if (!req.user) return next(unauthorized());
-  if (!req.user.isVerified) {
-    return next(forbidden('Verify your email address before doing this.', 'EMAIL_NOT_VERIFIED'));
-  }
-  next();
-};

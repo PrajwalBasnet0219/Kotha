@@ -5,7 +5,7 @@ const QUESTIONS = [
   },
   {
     q: 'Who sees my plan?',
-    a: 'Only you, until you share it. Expiring read-only links are the single way in, and you can revoke them at any time. Approved market sheets are public; new accounts need the 4-digit email code.',
+    a: 'Only you, until you share it. Expiring read-only links are the single way in, and you can revoke them at any time. Approved market sheets are public; new accounts need the 6-digit email code.',
   },
   {
     q: 'What can I take away?',

@@ -19,3 +19,102 @@ Settings
   (redundant mode removed; the editor always fits the window)
 - "The ink-wash transition respects reduced motion."
   (developer-facing note under Theme; the behaviour still holds)
+
+2026-12-08 — sir.txt hardening: removed / changed wording
+Replaced: every user-facing "4-digit code" → "6-digit code" (sign-up,
+password reset, admin password change, inbox emails, shared error messages,
+render.yaml + DEPLOY notes, FAQ); specifically:
+- "Four-digit verification field" → six-digit (CodeInput comment)
+- `otp__meta` "4-digit code" → "6-digit code"
+- aria "Enter the 4-digit code" → "Enter the 6-digit code"
+- "Type the 4 digits from the email · expires in 5 minutes" → "Type the 6
+  digits from the email · expires in 5 minutes"
+- "A 4-digit code is on its way to {address}." → "A 6-digit code is on its
+  way to {address}."
+- "Enter the 4-digit code we sent you." → "Enter the 6-digit code we sent
+  you."
+- "Enter the 4-digit code from the email." → "Enter the 6-digit code from
+  the email."
+- "If {address} is on file, a 4-digit code is on its way." → 6-digit code
+- "We will email a 4-digit code, then you can choose a new password." →
+  6-digit code
+- FAQ "Approved market sheets are public; new accounts need the 4-digit
+  email code." → "need the 6-digit email code."
+- shared `otpVerifySchema` / `signupVerifySchema` / `passwordResetVerifySchema`
+  message "Enter the 4-digit code" → "Enter the 6-digit code"
+- shared comment "Password reset uses the same 4-digit Gmail code" → 6-digit
+- Admin `passwordCode.length !== 4` → `!== 6`; label text; verification-code
+  copy "A verification code was sent to {inbox}." (was Gmail); "a
+  verification code is sent to that Gmail" → sent to the admin inbox;
+  "Confirms the 4-digit Gmail code" → "Confirms the 6-digit email code";
+  comment "4-digit Gmail code" → 6-digit email code.
+- Admin note `Password changed for {email}.` appends "All other sessions
+  were signed out."
+render template (render.yaml; Vercel uses vercel.json): "Gmail SMTP for the
+4-digit verification codes" → 6-digit; "Gmail 4-digit sign-up verification" →
+6-digit. Deploy doc:
+"4-digit" → "6-digit"; `ADMIN_INVITE_CODE` entry removed. B3 on
+Vercel: no serverless in-memory Socket.IO. Shared MongoDB + authenticated HTTP
+polling for live rooms; atomic MongoDB rate limits; Vercel-only deploy docs.
+B13: reduced 5s/8s polling; `GET /studio/sync` ETag + `If-None-Match` /
+304; `/designers` + studio refresh triggered by `kotha:server-changed` +
+local events with slower periodic recovery. (Vercel itself documents native
+WebSockets on Fluid compute; shared external state is still required.)
+
+Removed wording (feature or claim gone, not just rephrased):
+- Client `ADMIN_INVITE_CODE`, `VITE_ADMIN_INVITE`, the old hardcoded
+  invite value export + fallback. Provisioning-code comment ("Admin accounts are issued by
+  Gritfeat, not self-serve. A person who has been given the provisioning
+  code can create an admin account at signup. Override the code per
+  environment with VITE_ADMIN_INVITE.") removed; replacement comment:
+  "Administrator accounts are created server-side only; the old public
+  invite constant has been removed."
+- Server `ADMIN_INVITE_CODE`. Self-serve admin registration removed:
+  `POST /auth/register`, `register`, legacy register body schema
+  `registerBodySchema`, `RegisterBody`, `adminCode`, `role: 'admin'` on
+  registration, error text "That admin provisioning code is not valid." /
+  `ADMIN_CODE_INVALID` / "admin provisioned at registration with the invite
+  code". Shared `registerSchema`, retained internally as the name/email/password
+  base, contains no admin or invite fields; public `signupRequestSchema` only
+  allows `client` or `designer`.
+- `ADMIN_INVITE_CODE` in render.yaml + DEPLOY + server env schema.
+- Admin password change: "send the code to the target user's Gmail" wording
+  replaced by code sent to the admin inbox; comment "the admin never sees
+  the code" removed; comment "A verification code is sent to that Gmail"
+  replaced. `sendOtpEmail(to: user.email)` → `to: adminEmail`.
+- Duplicate `/plan/:projectId` route removed; `/settings` now inside
+  `RequireAuth`.
+- `contentSecurityPolicy: false`; comment "The client loads Google Fonts
+  and inline SVG data URLs, so the strict default CSP would break the
+  published sheet. Keep the other helmet guards." removed; CSP enabled.
+  `Cross-Origin-Resource-Policy` restricted from `cross-origin` to
+  `same-origin`; `scriptSrc` remains `'self'`.
+- `app.set('trust proxy', 1);` → env-driven `TRUST_PROXY`.
+- `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` `.default('dev-*')` removed;
+  dev/test throwaway retained; production requires 32+ distinct secrets.
+- Error `413` text "Request body is larger than 32kb" → "Request body is
+  larger than the 4 MB limit."
+- `makeShare(project, days): string` client token generator replaced by
+  server-issued `POST /studio/plans/:id/share`; `makeShare` now
+  `Promise<string>`; `revokeShare` `Promise<void>`; `POST
+  /studio/plans/:id/share/revoke`; `share` in `POST /studio/sync` no longer
+  client-controlled; incoming `reviews` schema + merge; `review.actor`
+  server-derived; `activity.actor` server-derived; `likes` `userId`
+  body removed; `find-person` `authenticate`.
+- `kotha:access-token` localStorage access token removed; in-memory
+  `accessToken`; `POST /auth/logout` on sign-out; `serverSignOut`.
+- `serverSignIn` still caches digests on device for local-first; secret for
+  newly created/server-owned accounts set to `''`; legacy 32-bit
+  `localHash` digests upgraded on successful login; change-password uses
+  server `POST /auth/me/password`.
+- Comments `4-digit` `Math.random` `fourDigitCode`; `sixDigitCode` with
+  `crypto.randomInt`. `fourDigitCode` removed; `Math.random` removed from
+  OTP generation; `Math.random` in `store.ts` retained for non-security ids.
+- `collab:identify` no longer trusted; socket handshake JWT. Client
+  `collab:join` includes `project`; `useCollab` `projectId`.
+- Socket.IO comment "Anyone who connects can join any room" removed;
+  access-control docs.
+- `publishedProjects()` double-filter removed.
+- Admin `GET /studio/sync` returns `StudioActivity` for every account; only
+  non-admin accounts are scoped to their own `actorId`. `actor` / `actorId`
+  are session-derived, not client-forged; Admin page shows all activity.

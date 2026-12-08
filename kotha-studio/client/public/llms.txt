@@ -22,5 +22,5 @@
 ## Notes
 
 - Private studio (`/studio`, `/blueprint`, `/profile`, `/settings`), shared admin (`/admin`), and API routes require appropriate access and are not indexed.
-- Account creation requires a 4-digit email verification code.
+- Account creation requires a 6-digit email verification code.
 - Contact and support details are published on the site when configured; no unpublished contact address is asserted here.

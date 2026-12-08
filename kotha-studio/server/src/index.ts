@@ -33,7 +33,7 @@ async function main(): Promise<void> {
       void (async () => {
         try {
           await disconnectDb();
-          if (closeErr) {
+          if (closeErr && (closeErr as NodeJS.ErrnoException).code !== 'ERR_SERVER_NOT_RUNNING') {
             logger.error({ err: closeErr }, 'http server close failed');
             process.exit(1);
           }
@@ -49,6 +49,17 @@ async function main(): Promise<void> {
 
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
+
+  // A stray rejected promise or throw must not leave a half-broken process
+  // serving traffic. Log it, then run the same graceful shutdown path.
+  process.on('unhandledRejection', (reason) => {
+    logger.error({ err: reason }, 'unhandled promise rejection');
+    shutdown('SIGTERM');
+  });
+  process.on('uncaughtException', (err) => {
+    logger.fatal({ err }, 'uncaught exception');
+    shutdown('SIGTERM');
+  });
 }
 
 main().catch((err: unknown) => {

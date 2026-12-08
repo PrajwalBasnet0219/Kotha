@@ -180,6 +180,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (found && found.source !== 'google' && (await verifyPassword(password, found.secret))) {
         clearFailures(address);
+        // Accounts created before PBKDF2 used a 32-bit FNV digest. Upgrade the
+        // stored digest on the next successful sign-in.
+        if (found.secret && !found.secret.startsWith('pbkdf2$')) {
+          const upgradedSecret = await hashPassword(password);
+          found.secret = upgradedSecret;
+          mutate((current) => ({
+            ...current,
+            users: current.users.map((item) =>
+              item.id === found.id ? { ...item, secret: upgradedSecret } : item,
+            ),
+          }));
+        }
         // The studio owner address is always an admin, even if the local record
         // was created before it was promoted. Admin sign-in reads this role.
         const signedIn: UserRecord =
@@ -258,14 +270,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    * is the point where the local account (and its starter plan) is written.
    */
   const completeSignup = useCallback(
-    async (entry: UserRecord, password: string, remember = true): Promise<Result> => {
+    async (entry: UserRecord, _password: string, remember = true): Promise<Result> => {
       const address = entry.email.trim().toLowerCase();
       if (!address) return { ok: false, error: 'The verified email address is missing.' };
       // No reserved/owner address: anyone can create an account. The studio
       // owner address simply lands as an admin (see below); nothing is
       // tombstoned or reserved on close.
 
-      const secret = await hashPassword(password);
       const existing = db.users.find((item) => item.email === address);
       if (existing) {
         // Re-creating a previously-closed address revives it; no tombstone.
@@ -274,7 +285,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           ...entry,
           role: isOwnerEmail(address) || entry.role === 'admin' ? 'admin' : existing.role,
           source: 'password',
-          secret,
+          // The server owns password hashes; nothing secret is kept on device.
+          secret: '',
           deletedAt: undefined,
         } as UserRecord;
         mutate((current) => ({
@@ -297,7 +309,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               ? 'designer'
               : 'client',
         source: 'password',
-        secret,
+        secret: '',
         createdAt: entry.createdAt || new Date().toISOString(),
       };
       const project = starterProject(local);
@@ -330,7 +342,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (found.source === 'google') {
         return { ok: false, error: 'This account has no studio password.' };
       }
-      const secret = await hashPassword(nextPassword);
+      const secret = '';
       const updated: UserRecord = { ...found, secret };
       mutate((current) =>
         withActivity(
@@ -389,28 +401,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (user.source === 'google') {
         return { ok: false, error: 'This account has no studio password.' };
       }
-      if (!(await verifyPassword(currentPassword, user.secret))) {
-        return { ok: false, error: 'That is not your current password.' };
-      }
       const issue = passwordIssue(nextPassword);
       if (issue) return { ok: false, error: `Password: ${issue}` };
       if (nextPassword === currentPassword) {
         return { ok: false, error: 'Choose a password you have not used here before.' };
       }
-      const secret = await hashPassword(nextPassword);
+      // The server verifies the current password and stores the new hash.
+      const { changeServerPassword } = await import('../lib/otp');
+      const changed = await changeServerPassword(currentPassword, nextPassword);
+      if (!changed.ok) return { ok: false, error: changed.error };
       mutate((current) =>
         withActivity(
           {
             ...current,
             users: current.users.map((entry) =>
-              entry.id === user.id ? { ...entry, secret } : entry,
+              entry.id === user.id ? { ...entry, secret: '' } : entry,
             ),
           },
           user.name,
           'changed their password',
         ),
       );
-      return { ok: true, user };
+      return { ok: true, user: { ...user, secret: '' } };
     },
     [user],
   );
@@ -441,6 +453,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(() => {
     setUserId(null);
     writeSession(null);
+    void import('../lib/otp').then(({ serverSignOut }) => serverSignOut());
     void import('../lib/tokenStore').then(({ writeAccessToken }) => writeAccessToken(null));
   }, []);
 

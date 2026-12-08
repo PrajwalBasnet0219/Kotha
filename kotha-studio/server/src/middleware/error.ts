@@ -46,7 +46,7 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   } else if ((err as { type?: string })?.type === 'entity.too.large') {
     status = 413;
     code = 'PAYLOAD_TOO_LARGE';
-    message = 'Request body is larger than 32kb';
+    message = 'Request body is larger than the 4 MB limit';
   } else if (err instanceof SyntaxError && 'body' in err) {
     status = 400;
     code = 'MALFORMED_JSON';

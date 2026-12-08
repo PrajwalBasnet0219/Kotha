@@ -1,5 +1,5 @@
 import type { Role, UserRecord } from './store';
-import { writeAccessToken } from './tokenStore';
+import { readAccessToken, writeAccessToken } from './tokenStore';
 
 /**
  * Sign-up / reset verification codes.
@@ -117,7 +117,7 @@ export async function serverSignIn(
   return { ok: true, user, accessToken };
 }
 
-/** Step 1: ask the API to email a 4-digit code. No account exists yet. */export async function requestSignupCode(input: {
+/** Step 1: ask the API to email a 6-digit code. No account exists yet. */export async function requestSignupCode(input: {
   name: string;
   email: string;
   password: string;
@@ -161,6 +161,62 @@ export async function verifySignupCode(
   const accessToken = data?.accessToken ?? '';
   writeAccessToken(accessToken || null);
   return { ok: true, user, accessToken };
+}
+
+/** Change the account password on the server (the source of truth). */
+export async function changeServerPassword(
+  current: string,
+  next: string,
+): Promise<{ ok: true } | { ok: false; error: string; code?: string }> {
+  const call = async (token: string) =>
+    fetch(`${API_BASE}/auth/me/password`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ current, next }),
+    });
+
+  let token = readAccessToken();
+  if (!token) {
+    const refreshed = await fetch(`${API_BASE}/auth/refresh`, { method: 'POST', credentials: 'include' });
+    if (refreshed.ok) {
+      const body = (await refreshed.json().catch(() => null)) as { data?: { accessToken?: string } } | null;
+      token = body?.data?.accessToken ?? '';
+      writeAccessToken(token || null);
+    }
+  }
+  if (!token) return { ok: false, error: 'Sign in again to change your password.' };
+
+  try {
+    let response = await call(token);
+    if (response.status === 401) {
+      const refreshed = await fetch(`${API_BASE}/auth/refresh`, { method: 'POST', credentials: 'include' });
+      if (refreshed.ok) {
+        const body = (await refreshed.json().catch(() => null)) as { data?: { accessToken?: string } } | null;
+        const fresh = body?.data?.accessToken ?? '';
+        if (fresh) {
+          writeAccessToken(fresh);
+          response = await call(fresh);
+        }
+      }
+    }
+    if (!response.ok) {
+      const body = (await response.json().catch(() => null)) as unknown;
+      return { ok: false, ...messageOf(body, 'The password could not be changed.') };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'Could not reach the server to change the password.' };
+  }
+}
+
+/** Revoke the httpOnly refresh session on the server, not just the local copy. */
+export async function serverSignOut(): Promise<void> {
+  try {
+    await fetch(`${API_BASE}/auth/logout`, { method: 'POST', credentials: 'include' });
+  } catch {
+    /* signing out locally still works when the network is down */
+  }
 }
 
 /** Permanently delete the server account too. Best-effort; local delete still happens. */

@@ -23,12 +23,16 @@ const schema = z.object({
   MONGODB_USERNAME: z.string().optional().default(''),
   MONGODB_PASSWORD: z.string().optional().default(''),
 
-  JWT_ACCESS_SECRET: z.string().min(16).default('dev-access-secret-change-me-please'),
-  JWT_REFRESH_SECRET: z.string().min(16).default('dev-refresh-secret-change-me-please'),
+  // Development and test get a throwaway default. Production must provide its
+  // own long secret; otherwise a token signed with a public default is forgeable.
+  JWT_ACCESS_SECRET: z.string().optional(),
+  JWT_REFRESH_SECRET: z.string().optional(),
   ACCESS_TOKEN_TTL: z.string().default('15m'),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(30).default(7),
 
-  ADMIN_INVITE_CODE: z.string().min(8).default('KOTHA-GRITFEAT-2026'),
+  // Number of reverse-proxy hops in front of Express. Env-driven because a
+  // hardcoded `1` is wrong behind Cloudflare/Vercel's extra hop.
+  TRUST_PROXY: z.string().default('1'),
 
   SMTP_HOST: z.string().optional().default(''),
   SMTP_PORT: z.coerce.number().int().default(587),
@@ -43,7 +47,7 @@ const schema = z.object({
   // Resend; 'smtp' = only Gmail SMTP. Default 'auto'.
   MAIL_PROVIDER: z.enum(['auto', 'resend', 'smtp']).default('auto'),
 
-  // 'true' (default) requires a Gmail 4-digit code for sign-up. Set 'false' to
+  // 'true' (default) requires a Gmail 6-digit code for sign-up. Set 'false' to
   // create accounts without verification (temporary). NOT a hardcoded secret.
   EMAIL_VERIFICATION_REQUIRED: z
     .string()
@@ -61,21 +65,59 @@ const schema = z.object({
 
 const parsed = schema.safeParse(process.env);
 
-if (!parsed.success) {
+function failConfig(issues: string[]): never {
   // eslint-disable-next-line no-console
   console.error('Invalid environment configuration:');
-  for (const issue of parsed.error.issues) {
+  for (const issue of issues) {
     // eslint-disable-next-line no-console
-    console.error(`  ${issue.path.join('.')}: ${issue.message}`);
+    console.error(`  ${issue}`);
   }
   process.exit(1);
 }
 
-// The live site always sends the 4-digit code; the flag only relaxes dev/test.
+if (!parsed.success) {
+  failConfig(parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`));
+}
+
+const prod = parsed.data.NODE_ENV === 'production';
+const DEV_ACCESS_SECRET = 'dev-access-secret-change-me-please';
+const DEV_REFRESH_SECRET = 'dev-refresh-secret-change-me-please';
+
+const accessSecret = (parsed.data.JWT_ACCESS_SECRET ?? '').trim() || (prod ? '' : DEV_ACCESS_SECRET);
+const refreshSecret = (parsed.data.JWT_REFRESH_SECRET ?? '').trim() || (prod ? '' : DEV_REFRESH_SECRET);
+
+if (prod) {
+  const problems: string[] = [];
+  if (accessSecret.length < 32) problems.push('JWT_ACCESS_SECRET: set a random secret of at least 32 characters in production');
+  if (refreshSecret.length < 32) problems.push('JWT_REFRESH_SECRET: set a random secret of at least 32 characters in production');
+  if (accessSecret === refreshSecret) problems.push('JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be different values');
+  const knownPublicSecrets = new Set([
+    DEV_ACCESS_SECRET,
+    DEV_REFRESH_SECRET,
+    'dev-access-secret-change-me-please',
+    'dev-refresh-secret-change-me-please',
+  ]);
+  if (knownPublicSecrets.has(accessSecret)) problems.push('JWT_ACCESS_SECRET: publicly known development secrets are forbidden in production');
+  if (knownPublicSecrets.has(refreshSecret)) problems.push('JWT_REFRESH_SECRET: publicly known development secrets are forbidden in production');
+  if (problems.length) failConfig(problems);
+}
+
+/** `true`/`false` or a hop count. Express accepts both. */
+function resolveTrustProxy(value: string): boolean | number | string {
+  const clean = value.trim().toLowerCase();
+  if (clean === 'true') return true;
+  if (clean === 'false' || clean === '') return false;
+  const hops = Number(clean);
+  return Number.isInteger(hops) && hops >= 0 ? hops : value.trim();
+}
+
+// The live site always sends a 6-digit code; the flag only relaxes dev/test.
 export const env = {
   ...parsed.data,
-  EMAIL_VERIFICATION_REQUIRED:
-    parsed.data.NODE_ENV === 'production' ? true : parsed.data.EMAIL_VERIFICATION_REQUIRED,
+  JWT_ACCESS_SECRET: accessSecret,
+  JWT_REFRESH_SECRET: refreshSecret,
+  TRUST_PROXY: resolveTrustProxy(parsed.data.TRUST_PROXY),
+  EMAIL_VERIFICATION_REQUIRED: prod ? true : parsed.data.EMAIL_VERIFICATION_REQUIRED,
   MONGO_URI: resolveMongoUri(parsed.data),
 };
 export const isProd = env.NODE_ENV === 'production';

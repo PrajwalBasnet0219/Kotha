@@ -1,18 +1,20 @@
-const KEY = 'kotha:access-token';
+/**
+ * The short-lived access token lives in memory only. The httpOnly refresh
+ * cookie is the durable session, so an XSS can no longer read the access token
+ * out of localStorage. A reload silently renews through `/auth/refresh`.
+ */
+let accessToken = '';
 
 export function readAccessToken(): string {
-  try {
-    return window.localStorage.getItem(KEY) ?? '';
-  } catch {
-    return '';
-  }
+  return accessToken;
 }
 
 export function writeAccessToken(token: string | null): void {
+  accessToken = token ?? '';
+  // Remove the value left behind by older builds.
   try {
-    if (token) window.localStorage.setItem(KEY, token);
-    else window.localStorage.removeItem(KEY);
+    window.localStorage.removeItem('kotha:access-token');
   } catch {
-    /* ignore */
+    /* storage may be unavailable */
   }
 }

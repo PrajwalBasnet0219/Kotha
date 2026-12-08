@@ -910,7 +910,7 @@ export function Admin() {
                   Send verification code
                 </button>
               ) : (
-                <button type="button" className="btn btn--solid" onClick={verifyAdminPassword} disabled={passwordCode.length !== 4}>
+                <button type="button" className="btn btn--solid" onClick={verifyAdminPassword} disabled={passwordCode.length !== 6}>
                   Confirm code
                 </button>
               )}

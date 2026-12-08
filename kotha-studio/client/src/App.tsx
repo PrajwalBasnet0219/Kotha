@@ -128,16 +128,18 @@ export default function App() {
               />
               <Route
                 path="/plan/:projectId"
-                element={
-                  <RequireAuth>
-                    <SharedPlan />
-                  </RequireAuth>
-                }
+                element={<SharedPlan />}
               />
               <Route path="/designers" element={<Designers />} />
               <Route path="/market" element={<Market />} />
-              <Route path="/plan/:projectId" element={<SharedPlan />} />
-              <Route path="/settings" element={<Settings />} />
+              <Route
+                path="/settings"
+                element={
+                  <RequireAuth>
+                    <Settings />
+                  </RequireAuth>
+                }
+              />
               <Route path="/designers/:designerId" element={<DesignerProfile />} />
               <Route path="/people/:designerId" element={<DesignerProfile />} />
               <Route path="*" element={<NotFound />} />

@@ -1,7 +1,5 @@
 import {
   loginSchema,
-  registerSchema,
-  ROLES,
   otpRequestSchema,
   otpVerifySchema,
   signupRequestSchema,
@@ -21,15 +19,10 @@ import { asyncHandler, created, ok } from '../utils/http';
 import { unauthorized } from '../utils/errors';
 import { User } from '../models';
 import type { Request, Response } from 'express';
-
-export const registerBodySchema = registerSchema.extend({
-  role: z.enum(ROLES).default('client'),
-  adminCode: z.string().trim().max(120).optional(),
-});
+import { emitSyncChanged } from '../realtime/syncEvents';
 
 export const loginBodySchema = loginSchema;
 
-export type RegisterBody = z.infer<typeof registerBodySchema>;
 export type LoginBody = z.infer<typeof loginBodySchema>;
 export type OtpRequestBody = z.infer<typeof otpRequestSchema>;
 export type OtpVerifyBody = z.infer<typeof otpVerifySchema>;
@@ -59,13 +52,6 @@ const presentedRefreshToken = (req: Request): string | undefined => {
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 };
 
-export const register = asyncHandler(async (req, res) => {
-  const body = validated<RegisterBody>(req, 'body');
-  const session = await authService.register(body);
-  startSession(res, session);
-  return created(res, sessionResponse(session));
-});
-
 export const login = asyncHandler(async (req, res) => {
   const body = validated<LoginBody>(req, 'body');
   const session = await authService.login(body);
@@ -86,7 +72,7 @@ export const otpVerify = asyncHandler(async (req, res) => {
   return ok(res, sessionResponse(session));
 });
 
-/** Sign-up step 1: validate the details and email a 4-digit code. */
+/** Sign-up step 1: validate the details and email a 6-digit code. */
 export const signupRequest = asyncHandler(async (req, res) => {
   const body = validated<SignupRequestBody>(req, 'body');
   const result = await authService.requestSignup({
@@ -121,7 +107,8 @@ export const passwordResetVerify = asyncHandler(async (req, res) => {
 
 export const adminPassword = asyncHandler(async (req, res) => {
   const body = validated<AdminPasswordBody>(req, 'body');
-  const { sentTo } = await authService.adminPasswordChange(body);
+  if (!req.user) throw unauthorized();
+  const { sentTo } = await authService.adminPasswordChange(body, req.user.email);
   return ok(res, { sentTo });
 });
 
@@ -157,8 +144,14 @@ export const me = asyncHandler(async (req, res) => {
   return ok(res, { user });
 });
 
-export const updateMyProfile = asyncHandler(async (req, res) => {
+export const changeMyPassword = asyncHandler(async (req, res) => {
   if (!req.user) throw unauthorized();
+  const body = validated<{ current: string; next: string }>(req, 'body');
+  await authService.changeOwnPassword(String(req.user._id), body.current, body.next);
+  return ok(res, { changed: true });
+});
+
+export const updateMyProfile = asyncHandler(async (req, res) => {  if (!req.user) throw unauthorized();
   const name = typeof req.body?.name === 'string' ? req.body.name.trim().slice(0, 60) : undefined;
   const profile = req.body?.profile && typeof req.body.profile === 'object' ? req.body.profile : undefined;
   const update: Record<string, unknown> = {};
@@ -170,5 +163,6 @@ export const updateMyProfile = asyncHandler(async (req, res) => {
   }
   const user = await User.findByIdAndUpdate(String(req.user._id), update, { new: true });
   if (!user) throw unauthorized();
+  emitSyncChanged('profile', { actorId: String(req.user._id) });
   return ok(res, { user: { ...authService.toPublicUser(user), profile: (user as unknown as { profile?: unknown }).profile ?? {} } });
 });

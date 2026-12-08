@@ -169,6 +169,7 @@ export function Blueprint() {
 
   const collab = useCollab({
     room: collabEnabled && canCoop ? room : null,
+    projectId: projectKey,
     user: user ? { id: user.id, name: user.name } : null,
     doc,
     enabled: collabEnabled && canCoop,

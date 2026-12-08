@@ -16,6 +16,8 @@ let syncTimer: number | null = null;
 let pushing = false;
 let queued = false;
 let applyingRemote = false;
+let syncEtag = '';
+let syncEtagUser = '';
 
 function accessToken(): string { return readAccessToken(); }
 
@@ -30,7 +32,7 @@ function readSavedSession(): { userId?: string; exp?: number } | null {
 
 function sessionUserId(): string { return readSavedSession()?.userId ?? ''; }
 
-async function refreshAccessToken(): Promise<string> {
+export async function refreshAccessToken(): Promise<string> {
   try {
     const response = await fetch(`${API_BASE}/auth/refresh`, { method: 'POST', credentials: 'include' });
     if (!response.ok) return '';
@@ -134,6 +136,7 @@ function mergeRemote(
             /* project metadata can still render without cached drawing */
           }
         }
+        const mine = Boolean(remote.ownerId && remote.ownerId === sessionUserId());
         const existingUpdatedMs = existing?.updatedAt ? Date.parse(existing.updatedAt) : -Infinity;
         const remoteUpdatedMs = remote.updatedAt ? Date.parse(remote.updatedAt) : NaN;
         // A sync that started before a local edit can return older server
@@ -161,7 +164,10 @@ function mergeRemote(
           listing: remote.listing ?? existing?.listing,
           likes: remote.likes ?? existing?.likes ?? [],
           reviews: remote.reviews?.length ? remote.reviews : existing?.reviews ?? remote.reviews ?? [],
-          remoteOnly: existing?.remoteOnly || Boolean(remote.remoteOnly),
+          // Owning the sheet always makes it writable again; a copy received
+          // through the market/share link must not stay read-only once the
+          // signed-in account is its owner.
+          remoteOnly: mine ? false : existing?.remoteOnly ?? Boolean(remote.remoteOnly),
         });
       }
 
@@ -249,10 +255,10 @@ function projectsToSend(): Record<string, unknown>[] {
   // Admins can view + edit everyone's work; push everything back through
   // server conflict checks. Non-admins only push their own sheets. Remote
   // stale caches can't clobber because server + merge check `updatedAt`.
-  if (admin) return db.projects.slice(0, 500).map(incomingProject);
+  if (admin) return db.projects.slice(0, 200).map(incomingProject);
   return db.projects
     .filter((project) => !project.remoteOnly && (!userId || project.ownerId === userId))
-    .slice(0, 500)
+    .slice(0, 200)
     .map(incomingProject);
 }
 
@@ -267,6 +273,39 @@ export async function refreshPublicMarket(): Promise<void> {
   const data = await request<{ projects?: ServerProject[]; users?: ServerUser[] }>('/studio/market');
   if (!data) return;
   mergeRemote(data.projects ?? [], data.users ?? []);
+}
+
+/** Pull a complete authorized snapshot without pushing stale local edits back. */
+export async function pullStudioFromServer(): Promise<void> {
+  const userId = sessionUserId();
+  if (syncEtagUser !== userId) {
+    syncEtag = '';
+    syncEtagUser = userId;
+  }
+
+  const token = await tokenOrRefresh();
+  if (token) {
+    try {
+      const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+      if (syncEtag) headers['If-None-Match'] = syncEtag;
+      const response = await fetch(`${API_BASE}/studio/sync`, { credentials: 'include', headers });
+      if (response.status === 304) {
+        window.dispatchEvent(new CustomEvent('kotha:server-changed'));
+        return;
+      }
+      if (response.ok) {
+        syncEtag = response.headers.get('etag') ?? syncEtag;
+        const body = (await response.json().catch(() => null)) as ApiBody<SyncPayload> | null;
+        const data = body?.data;
+        if (data) {
+          mergeRemote(data.projects ?? [], data.users ?? [], data.activity ?? [], { authoritative: true });
+        }
+      }
+    } catch {
+      /* periodic + event refresh can retry; local data remains available */
+    }
+  } else await refreshPublicMarket();
+  window.dispatchEvent(new CustomEvent('kotha:server-changed'));
 }
 
 /** Bidirectional sync for signed-in owners; admins receive every account's work. */
@@ -313,10 +352,10 @@ export async function refreshStudio(): Promise<void> {
   else await refreshPublicMarket();
 }
 
-export async function toggleRemoteLike(projectId: string, userId: string): Promise<void> {
+export async function toggleRemoteLike(projectId: string, _userId: string): Promise<void> {
   const data = await authedRequest<{ project?: ServerProject }>(`/studio/plans/${encodeURIComponent(projectId)}/like`, {
     method: 'POST',
-    body: JSON.stringify({ userId }),
+    body: '{}',
   }).catch(() => null);
   // Anonymous/local-only use still has the optimistic on-device like. If no
   // server account exists, just re-read the public server state.
@@ -348,7 +387,7 @@ export async function findPersonByEmail(email: string): Promise<{ id: string; na
 }
 
 export async function fetchPerson(id: string): Promise<UserRecord | null> {
-  const data = await request<{ user?: ServerUser | null }>(`/studio/people/${encodeURIComponent(id)}`);
+  const data = await authedRequest<{ user?: ServerUser | null }>(`/studio/people/${encodeURIComponent(id)}`);
   if (!data?.user) return null;
   const remote = data.user;
   return {
@@ -396,17 +435,22 @@ export function startStudioSync(): () => void {
   started = true;
   const onChange = () => scheduleStudioPush();
   const onBlueprint = () => scheduleStudioPush(1500);
-  const onSession = () => void refreshStudio();
+  const onServerChanged = () => void pullStudioFromServer();
+  const onSession = () => {
+    syncEtag = '';
+    syncEtagUser = sessionUserId();
+    void refreshStudio();
+  };
   window.addEventListener('kotha:db-changed', onChange);
   window.addEventListener('kotha:blueprint-changed', onBlueprint);
   window.addEventListener('kotha:session-changed', onSession);
   void refreshStudio();
 
-  // Real-time sync across accounts + sessions: periodic re-sync (server
-  // changes from anyone appear), plus re-sync when the tab regains focus or
-  // the network returns. `pushing`/`applyingRemote` guards prevent loops.
-  const tick = () => void refreshStudio();
-  const REALTIME_SYNC_MS = 5000;
+  // Local changes push immediately. Conditional GET + ETag makes unchanged
+  // periodic checks cheap; slower polling/focus/network checks are recovery
+  // paths for offline periods. `pushing`/`applyingRemote` stop loops.
+  const tick = onServerChanged;
+  const REALTIME_SYNC_MS = 30_000;
   syncTimer = window.setInterval(tick, REALTIME_SYNC_MS);
   window.addEventListener('focus', tick);
   window.addEventListener('online', tick);
@@ -423,4 +467,24 @@ export function startStudioSync(): () => void {
     syncTimer = null;
     started = false;
   };
+}
+
+export type ServerShare = { token: string; createdAt: string; expiresAt: string; revoked?: boolean };
+
+/** Ask the server to mint a share token. Returns null when offline. */
+export async function createServerShare(projectId: string, days = 7): Promise<ServerShare | null> {
+  const result = await authedRequest<{ share: ServerShare | null }>(
+    `/studio/plans/${encodeURIComponent(projectId)}/share`,
+    { method: 'POST', body: JSON.stringify({ days }) },
+  );
+  return result?.share ?? null;
+}
+
+/** Ask the server to revoke a share token. */
+export async function revokeServerShare(projectId: string): Promise<boolean> {
+  const result = await authedRequest<{ revoked: boolean }>(
+    `/studio/plans/${encodeURIComponent(projectId)}/share/revoke`,
+    { method: 'POST', body: '{}' },
+  );
+  return Boolean(result?.revoked);
 }

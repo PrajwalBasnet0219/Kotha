@@ -23,15 +23,17 @@ export function Designers() {
       });
     };
     load();
-    // Real-time directory: pick up designer + plan changes made anywhere.
-    const timer = window.setInterval(load, 8000);
+    // Event-driven updates; periodic polling is only a recovery fallback.
+    const timer = window.setInterval(load, 30_000);
     const onChange = () => load();
     window.addEventListener('kotha:db-changed', onChange);
+    window.addEventListener('kotha:server-changed', onChange);
     window.addEventListener('kotha:session-changed', onChange);
     return () => {
       alive = false;
       window.clearInterval(timer);
       window.removeEventListener('kotha:db-changed', onChange);
+      window.removeEventListener('kotha:server-changed', onChange);
       window.removeEventListener('kotha:session-changed', onChange);
     };
   }, []);

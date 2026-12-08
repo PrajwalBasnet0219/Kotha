@@ -34,11 +34,16 @@ const userSchema = new Schema(
     resetToken: { type: tokenSchema, default: null },
     otp: { type: String, default: '' },
     otpExpiresAt: { type: Date, default: null },
-    // Admin-initiated password change waiting for Gmail verification.
+    // Per-account throttling: wrong-code attempts and the last send time.
+    otpAttempts: { type: Number, default: 0 },
+    otpSentAt: { type: Date, default: null },
+    // Admin-initiated password change waiting for email verification.
     // Kept separate from `otp` so a reset code can never verify this.
     pendingPasswordHash: { type: String, default: '', select: false },
     adminOtp: { type: String, default: '', select: false },
     adminOtpExpiresAt: { type: Date, default: null, select: false },
+    adminOtpAttempts: { type: Number, default: 0, select: false },
+    adminOtpSentAt: { type: Date, default: null, select: false },
     isActive: { type: Boolean, default: true },
     // Public designer profile fields, synced from the client; local-only image data is excluded.
     profile: { type: Schema.Types.Mixed, default: {} },
@@ -61,9 +66,13 @@ userSchema.set('toJSON', {
     delete (ret as Record<string, unknown>).resetToken;
     delete (ret as Record<string, unknown>).otp;
     delete (ret as Record<string, unknown>).otpExpiresAt;
+    delete (ret as Record<string, unknown>).otpAttempts;
+    delete (ret as Record<string, unknown>).otpSentAt;
     delete (ret as Record<string, unknown>).pendingPasswordHash;
     delete (ret as Record<string, unknown>).adminOtp;
     delete (ret as Record<string, unknown>).adminOtpExpiresAt;
+    delete (ret as Record<string, unknown>).adminOtpAttempts;
+    delete (ret as Record<string, unknown>).adminOtpSentAt;
     return ret;
   },
 });

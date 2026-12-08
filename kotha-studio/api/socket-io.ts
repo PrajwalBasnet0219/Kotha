@@ -1,5 +1,6 @@
-// Vercel WebSocket entry for live co-op rooms. Scenes are held in this
-// instance's memory, so the host's next save restores a room.
+// Optional legacy Vercel WebSocket entry for live co-op rooms. The main app
+// uses shared MongoDB + HTTP polling (api/index.ts + collabHttp); explicitly
+// mounting this shim also requires shared pub/sub across function instances.
 import { createServer } from 'node:http';
 import { attachCollab } from '../server/src/realtime/collab';
 

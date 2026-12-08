@@ -94,14 +94,14 @@ export function SignIn() {
     setResetStage('code');
     setResetCooldown(45);
     setResetCode('');
-    setResetNotice(`If ${address} is on file, a 4-digit code is on its way.`);
+    setResetNotice(`If ${address} is on file, a 6-digit code is on its way.`);
   };
 
   const submitReset = async (event: React.FormEvent) => {
     event.preventDefault();
     setResetError('');
-    if (resetCode.length !== 4) {
-      setResetError('Enter the 4-digit code from the email.');
+    if (resetCode.length !== 6) {
+      setResetError('Enter the 6-digit code from the email.');
       return;
     }
     const issue = passwordIssue(resetPasswordValue);
@@ -143,7 +143,7 @@ export function SignIn() {
       lede={
         idle
           ? 'Clients and designers sign in here.'
-          : 'We will email a 4-digit code, then you can choose a new password.'
+          : 'We will email a 6-digit code, then you can choose a new password.'
       }
       foot={
         idle ? (
@@ -306,7 +306,7 @@ export function SignIn() {
 
               {resetError ? <p className="ax-error" role="alert">{resetError}</p> : null}
 
-              <button type="submit" className="ax-btn" disabled={resetBusy || resetCode.length !== 4}>
+              <button type="submit" className="ax-btn" disabled={resetBusy || resetCode.length !== 6}>
                 {resetBusy ? 'Checking the code…' : 'Reset password'}
               </button>
 

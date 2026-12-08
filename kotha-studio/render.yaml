@@ -29,12 +29,12 @@ services:
       # Client origin for CORS + cookies. Set to the Render URL after first deploy.
       - key: CLIENT_URL
         value: https://kotha-studio.onrender.com
-      # Signing keys. Generate long random strings; enter in dashboard.
+      # Signing keys. Generate independent long random strings; enter in dashboard.
       - key: JWT_ACCESS_SECRET
         sync: false
       - key: JWT_REFRESH_SECRET
         sync: false
-      # Gmail SMTP for the 4-digit verification codes. Enter in dashboard.
+      # Gmail SMTP for the 6-digit verification codes. Enter in dashboard.
       - key: SMTP_HOST
         value: smtp.gmail.com
       - key: SMTP_PORT
@@ -45,14 +45,11 @@ services:
         sync: false
       - key: MAIL_FROM
         sync: false
-      # Gmail 4-digit sign-up verification. 'true' requires a code.
+      # Gmail 6-digit sign-up verification. 'true' requires a code.
       - key: EMAIL_VERIFICATION_REQUIRED
         value: 'true'
       # Optional HTTPS senders for hosts that block outbound SMTP ports
       # (Render free blocks 25/465/587). When set, codes go over HTTPS.
       # Resend: free key at resend.com; verify sender. Checked first.
       - key: RESEND_API_KEY
-        sync: false
-      # Admin bootstrap. Admin accounts are provisioned by Gritfeat.
-      - key: ADMIN_INVITE_CODE
         sync: false

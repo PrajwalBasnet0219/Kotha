@@ -260,12 +260,9 @@ export function passwordIssue(value: string): string | null {
 }
 
 /**
- * Admin accounts are issued by Gritfeat, not self-serve. A person who has been
- * given the provisioning code can create an admin account at signup. Override
- * the code per environment with VITE_ADMIN_INVITE.
+ * Nothing in the client can provision an admin. Administrator accounts are
+ * created server-side only; the old public invite constant has been removed.
  */
-export const ADMIN_INVITE_CODE =
-  (import.meta.env.VITE_ADMIN_INVITE as string | undefined) ?? 'KOTHA-GRITFEAT-2026';
 
 /**
  * Catalogue pieces added after the first release. Kept separate so an existing
@@ -606,7 +603,7 @@ export function setListing(projectId: string, listing: NonNullable<ProjectRecord
   mutate((current) => ({
     ...current,
     projects: current.projects.map((project) =>
-      project.id === projectId ? { ...project, listing } : project,
+      project.id === projectId ? { ...project, listing, updatedAt: new Date().toISOString() } : project,
     ),
   }));
 }

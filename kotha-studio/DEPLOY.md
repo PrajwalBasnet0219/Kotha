@@ -1,52 +1,71 @@
-# Publishing Kotha Studio (Vercel + MongoDB Atlas)
+# Publishing Kotha Studio on Vercel
 
-The site is hosted on Vercel: the client is a static build, the API runs as a
-Vercel Function, and live co-op runs on a WebSocket Function. MongoDB Atlas
-stores the accounts. Secrets live in the Vercel project, never in the repo.
+The client is a static Vercel build. The API runs on Vercel Functions. MongoDB
+Atlas stores accounts, shared collaboration rooms, and rate-limit counters;
+no separate realtime host is required. Secrets live in the Vercel project,
+never in the repo.
 
-## 1. Database — MongoDB Atlas (free)
+## 1. Database — MongoDB Atlas
 
 1. Create a free M0 cluster.
 2. **Database Access** → add a user; note the password.
-3. **Network Access** → allow `0.0.0.0/0` (Vercel Functions have no fixed IPs).
+3. **Network Access** → allow `0.0.0.0/0` (Vercel Functions have no fixed IPs),
+   or add Vercel's outbound addresses where your plan provides them.
 4. **Connect → Drivers** → copy the connection string. Replace `<password>`.
    Keep the database name `kotha`. Paste this as `MONGO_URI`.
 
 ## 2. Vercel project
 
 1. Push code to `main` (`git@github.com:PrajwalBasnet0219/Kotha.git`).
-2. Vercel → **Add New → Project**, import the repo:
+2. **Add New → Project**, import the repo:
    - Root Directory: `kotha-studio`
-   - Framework: Other (the settings below come from `vercel.json`)
+   - Framework: Other (`kotha-studio/vercel.json` supplies build + routing)
    - Production Branch: `main`
-3. `vercel.json` already sets the build and routing:
+3. `vercel.json` sets:
    - Build: `npm run build:shared && npm run build -w client`
    - Output: `client/dist`
    - `/api/*` → `api/index.ts` (Express app)
-   - `/api/socket-io/*` → `api/socket-io.ts` (Socket.IO relay)
    - Everything else → `index.html` (SPA)
 4. Environment variables (**Settings → Environment Variables**, Production):
    - `MONGO_URI` — Atlas string from step 1.
-   - `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` — long random strings
-     (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`).
+   - `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` — independent random strings of
+     at least 32 characters each:
+     `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
    - `CLIENT_URL` — the site URL, e.g. `https://kotha-studio-kappa.vercel.app`.
-   - `ADMIN_INVITE_CODE` — admin invite; admins are provisioned by Gritfeat.
-   - `EMAIL_VERIFICATION_REQUIRED=true` (codes are always required; this kept for compat)
-   - `RESEND_API_KEY` and `MAIL_FROM` (see step 3), or the `SMTP_*` values.
+   - `OWNER_EMAILS` — comma-separated admin addresses, provisioned server-side.
+     Admins are never created by public registration or by a client-supplied
+     invite code.
+   - `EMAIL_VERIFICATION_REQUIRED=true`.
+   - `RESEND_API_KEY` and `MAIL_FROM`, or `SMTP_*`; see step 3.
+   - `TRUST_PROXY=1`; Vercel terminates TLS and forwards a trusted proxy hop.
    - Leave `VITE_API_URL` empty: the client calls `/api/v1` on its own origin.
-   - Do **not** set `VITE_COLLAB_URL` — co-op uses the same-origin WebSocket
-     function. Production ignores a localhost or `http://` override anyway.
-5. Deploy, then open `https://YOUR-SITE/api/v1/health`.
+   - Leave `VITE_COLLAB_URL` unset; live rooms use the API's shared `/api/v1`
+     endpoints, not a same-origin WebSocket function.
+5. Deploy, then open `https://YOUR-SITE/api/v1/health`. `GET /api/health`
+   also works.
 
-Vercel Functions keep WebSocket connections open on all plans, and Fluid
-compute is on by default. A co-op room is held by the function instance that
-owns its connections, so the host's next save restores the drawing if a
-connection is moved.
+### Vercel-compatible realtime + polling
 
-## 3. Gmail verification (4-digit codes for sign-up, reset, admin)
+Live rooms are no longer confined to one serverless instance's memory. The
+server stores each room's latest scene, version, members, and short-lived
+presence in MongoDB. The editor polls a membership-checked scene endpoint;
+join/scene/cursor/invite/leave calls are ordinary Vercel API requests. Conflict
+resolution is shared last-completed-write-wins per room, with increasing scene
+versions so stale polls cannot replace a newer scene. Vercel Fluid compute is
+not required to keep a WebSocket alive.
 
-Sign-up, password reset, and admin password change all send a random 4-digit
-code by email. Pick either delivery path.
+Studio sync still pushes local edits immediately. Periodic and focus checks
+send `If-None-Match`; `GET /api/v1/studio/sync` returns `304 Not Modified`
+when its private per-user ETag is unchanged, or only a changed authorized
+snapshot. Slower polling remains as recovery for missed offline periods. Other
+limiters share atomic MongoDB fixed-window counters across Vercel instances.
+
+## 3. Email verification (6-digit codes)
+
+Sign-up, password reset, and admin password change all send a random 6-digit
+code by email. Codes expire after five minutes, allow five attempts, and share
+per-account, per-IP, and per-email throttles. Reset requests return the same
+reply whether or not an address is registered.
 
 ### A. Resend over HTTPS (recommended)
 
@@ -55,56 +74,55 @@ HTTPS. A free tier exists.
 
 1. Create a free account at resend.com.
 2. **Domains** → verify your domain (or use `onboarding@resend.dev` for testing).
-   `MAIL_FROM` must use a verified address.
-3. **API Keys** → create a key.
-4. In Vercel set:
+3. `MAIL_FROM` must use a verified address.
+4. **API Keys** → create a key.
+5. Set:
    - `RESEND_API_KEY` = the key
    - `MAIL_FROM` = `Kotha Studio <your-gmail@gmail.com>` (or a verified address
      on your domain)
-5. `SMTP_*` is optional; the server tries Resend first, then SMTP.
+6. `SMTP_*` is optional; the server tries Resend first, then SMTP.
    `GET /api/v1/health` shows `mail: "resend"` when it is active.
 
-### B. Gmail SMTP (only if outbound SMTP is allowed)
+### B. SMTP (only if outbound SMTP is allowed)
 
-1. Gmail account → enable 2-Step Verification.
-2. Google Account → **Security → 2-Step Verification → App passwords** → create
-   an app password. Copy the 16-character password.
-3. Set:
+1. Enable 2-Step Verification in your mailbox and create an app password.
+2. Set:
    - `SMTP_HOST` = `smtp.gmail.com`
    - `SMTP_PORT` = `465`
-   - `SMTP_USER` = your Gmail address
-   - `SMTP_PASS` = the **app password**, not your Gmail password
+   - `SMTP_USER` = your mailbox address
+   - `SMTP_PASS` = the app password, not your mailbox password
    - `MAIL_FROM` = `Kotha Studio <your-gmail@gmail.com>`
 
 ### Test the flow
 
-`/signup` → enter a real Gmail → send code → check inbox → enter the 4-digit
+`/signup` → enter a real inbox → send code → check inbox → enter the 6-digit
 code → account created. Forgot-password on `/signin` uses the same code. Admin
-password change (`POST /api/admin/users/password` then
-`.../password/verify`) sends a code before applying.
+password change (`POST /api/v1/admin/users/password`, then
+`POST /api/v1/admin/users/password/verify`) sends the code to the admin's own
+inbox; it is not sent to the target user's inbox.
 
 Without a provider the API logs the code (development only); production needs
 `RESEND_API_KEY` or `SMTP_*`. Login stays email + password — no email code.
 
-The owner address (`reikuozaki96@gmail.com`) becomes admin after normal signup
-and verification. Admin pages stay at `/admin` and `/admin/login`.
-
 ## 4. Google login — not used
 
-The product does not use Google sign-in. Accounts are created with email +
-password plus a 4-digit code sent to your inbox (sign-up verification,
-password reset, and admin password change all use Gmail verification codes).
-No `GOOGLE_*` or `VITE_GOOGLE_CLIENT_ID` keys are needed. Admin is never
-created by Google self-signup.
+Accounts are created with email + password plus a 6-digit inbox code for
+sign-up, password reset, and admin password change. No `GOOGLE_*` or
+`VITE_GOOGLE_CLIENT_ID` keys are needed. Admin accounts are provisioned
+server-side, never created by Google self-signup.
 
 ## 5. Local `.env` (not committed)
 
-`kotha-studio/server/.env` (read by the server) and `kotha-studio/client/.env`.
-`.gitignore` excludes `.env*`. Never commit app passwords or API keys.
+`kotha-studio/server/.env` is read by the server; `kotha-studio/client/.env`
+is read by Vite. `kotha-studio/.env` can hold shared local values. `.gitignore`
+excludes environment files. Never commit app passwords, API keys, JWT secrets,
+or environment files.
 
 ## 6. Verify
 
 ```bash
-curl https://YOUR-SITE/api/v1/health   # {"data":{"ok":true,...}}
-npm run typecheck                      # local sanity
+curl https://YOUR-SITE/api/v1/health
+npm run typecheck
+npm test
+npm run build
 ```

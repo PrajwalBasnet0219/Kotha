@@ -1,9 +1,12 @@
 import { Router } from 'express';
+import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { StudioActivity, StudioProject, StudioProjectTombstone, User } from '../models';
 import { optionalAuth, authenticate } from '../middleware/auth';
 import { adminOnly, isOwner } from '../middleware/role';
+import { syncLimiter } from '../middleware/rateLimit';
 import { validate } from '../middleware/validate';
+import { emitSyncChanged } from '../realtime/syncEvents';
 import { asyncHandler, ok } from '../utils/http';
 import { forbidden, unauthorized } from '../utils/errors';
 
@@ -29,11 +32,10 @@ type StudioProjectInput = {
   createdAt?: string;
   likes?: string[];
   listing?: { price?: number; status?: string; note?: string } | null;
-  reviews?: unknown[];
-  share?: unknown;
+  reviews?: z.infer<typeof reviewSchema>[];
   publishedAt?: string;
-  copiedFrom?: unknown;
-  blueprint?: unknown;
+  copiedFrom?: { projectId: string; owner: string } | null;
+  blueprint?: Record<string, unknown>;
 };
 
 const listingSchema = z
@@ -45,29 +47,147 @@ const listingSchema = z
   .nullable()
   .optional();
 
+const reviewSchema = z.object({
+  id: z.string().min(1).max(120).optional(),
+  actor: z.string().trim().max(80).optional(),
+  action: z.string().trim().min(1).max(300),
+  note: z.string().max(2000).optional(),
+  at: z.string().max(40).optional(),
+});
+
+const MAX_BLUEPRINT_BYTES = 512 * 1024;
+
+const finiteNumber = z.number().finite();
+const pointSchema = z.object({ x: finiteNumber, y: finiteNumber }).passthrough();
+const idSchema = z.string().min(1).max(120);
+const wallSchema = z
+  .object({
+    id: idSchema,
+    a: pointSchema,
+    b: pointSchema,
+    thickness: finiteNumber.nonnegative(),
+    freeA: z.boolean().optional(),
+    freeB: z.boolean().optional(),
+  })
+  .passthrough();
+const openingSchema = z
+  .object({
+    id: idSchema,
+    wallId: idSchema,
+    kind: z.enum(['door', 'window']),
+    offset: finiteNumber.nonnegative(),
+    width: finiteNumber.positive(),
+    height: finiteNumber.positive(),
+    sill: finiteNumber.nonnegative(),
+    swing: z.union([z.literal(1), z.literal(-1)]),
+    style: z
+      .enum(['single', 'double', 'sliding', 'folding', 'pocket', 'opening', 'fixed', 'casement', 'bay', 'arched'])
+      .optional(),
+    panels: finiteNumber.int().positive().optional(),
+  })
+  .passthrough();
+const roomSchema = z
+  .object({
+    id: idSchema,
+    name: z.string().max(120),
+    kind: z.enum(['room', 'stair', 'balcony']),
+    points: z.array(pointSchema),
+    wallColor: z.string().max(80).optional(),
+    floorColor: z.string().max(80).optional(),
+    hatch: z.boolean().optional(),
+  })
+  .passthrough();
+const furnitureSchema = z
+  .object({
+    id: idSchema,
+    productId: z.string().max(120),
+    name: z.string().max(120),
+    category: z.string().max(120),
+    x: finiteNumber,
+    y: finiteNumber,
+    z: finiteNumber.optional(),
+    w: finiteNumber,
+    d: finiteNumber,
+    h: finiteNumber,
+    rotation: finiteNumber,
+  })
+  .passthrough();
+const noteSchema = z.object({ id: idSchema, x: finiteNumber, y: finiteNumber, text: z.string().max(10_000) }).passthrough();
+const sketchSchema = z.object({ id: idSchema, points: z.array(pointSchema) }).passthrough();
+const humanSchema = z
+  .object({ id: idSchema, x: finiteNumber, y: finiteNumber, height: finiteNumber, rotation: finiteNumber })
+  .passthrough();
+const roofSchema = z
+  .object({
+    type: z.enum(['flat', 'shed', 'gable', 'hip', 'custom']),
+    pitch: finiteNumber,
+    overhang: finiteNumber,
+    ridge: finiteNumber.optional(),
+    lift: finiteNumber.optional(),
+  })
+  .passthrough();
+const floorSchema = z
+  .object({
+    id: idSchema,
+    name: z.string().max(120),
+    wallColor: z.string().max(80).optional(),
+    floorColor: z.string().max(80).optional(),
+    roof: roofSchema.optional(),
+    walls: z.array(wallSchema),
+    openings: z.array(openingSchema),
+    rooms: z.array(roomSchema),
+    furniture: z.array(furnitureSchema),
+    notes: z.array(noteSchema).optional(),
+    sketches: z.array(sketchSchema).optional(),
+    humans: z.array(humanSchema).optional(),
+  })
+  .passthrough();
+
+/** Full BlueprintDoc shape, plus a hard serialized UTF-8 byte cap. */
+const blueprintSchema = z
+  .object({
+    version: z.literal(1),
+    projectId: idSchema,
+    name: z.string().max(120),
+    wallHeight: finiteNumber.positive(),
+    ghostOpacity: finiteNumber.min(0).max(1).optional(),
+    updatedAt: z.string().max(40),
+    floors: z.array(floorSchema),
+  })
+  .passthrough()
+  .refine((value) => {
+    try {
+      return Buffer.byteLength(JSON.stringify(value), 'utf8') <= MAX_BLUEPRINT_BYTES;
+    } catch {
+      return false;
+    }
+  }, { message: 'The drawing is larger than the 512 KB limit.' });
+
 const projectSchema = z.object({
   id: z.string().min(1).max(120).optional(),
   projectId: z.string().min(1).max(120).optional(),
   name: z.string().trim().min(1).max(120).default('Untitled plan'),
   owner: z.string().trim().min(1).max(80).optional(),
   ownerId: z.string().trim().max(120).optional(),
-  status: z.string().max(40).default('draft'),
-  lifecycle: z.string().max(40).optional().default('draft'),
+  status: z.string().max(40).optional(),
+  lifecycle: z.string().max(40).optional(),
   rooms: z.coerce.number().min(0).default(0),
   area: z.coerce.number().min(0).default(0),
   updatedAt: z.string().optional(),
   createdAt: z.string().optional(),
   likes: z.array(z.string().max(120)).max(500).optional().default([]),
   listing: listingSchema,
-  reviews: z.array(z.unknown()).max(100).optional().default([]),
-  share: z.unknown().optional(),
-  publishedAt: z.string().optional().default(''),
-  copiedFrom: z.unknown().optional(),
-  blueprint: z.unknown().optional(),
+  reviews: z.array(reviewSchema).max(100).optional().default([]),
+  publishedAt: z.string().optional(),
+  copiedFrom: z
+    .object({ projectId: z.string().max(120), owner: z.string().max(80) })
+    .nullable()
+    .optional(),
+  blueprint: blueprintSchema.optional(),
 });
 
 const syncSchema = z.object({
-  projects: z.array(projectSchema).max(500).default([]),
+  projects: z.array(projectSchema).max(200).default([]),
   activity: z
     .array(
       z.object({
@@ -84,13 +204,6 @@ const syncSchema = z.object({
 
 function isPublished(doc: { status?: string; listing?: { status?: string } | null }): boolean {
   return doc.status === 'ready' || doc.listing?.status === 'published';
-}
-
-function shareIsLive(doc: { share?: unknown }): boolean {
-  const share = doc.share as { token?: string; expiresAt?: string; revoked?: boolean } | null;
-  if (!share?.token || share.revoked) return false;
-  const expires = share.expiresAt ? new Date(share.expiresAt).getTime() : 0;
-  return Number.isFinite(expires) && expires > Date.now();
 }
 
 function serialize(
@@ -134,20 +247,15 @@ function cleanListing(input: StudioProjectInput['listing'], current?: { price?: 
 }
 
 async function publishedProjects(): Promise<Record<string, unknown>[]> {
-  const docs = await StudioProject.find({
-    $or: [{ 'listing.status': 'published' }, { status: 'ready' }],
-  })
+  const docs = await StudioProject.find({ 'listing.status': 'published' })
     .sort({ updatedAt: -1 })
     .lean();
-  const listed = docs.filter((doc) => doc.listing?.status === 'published' || doc.listing);
-  return listed
-    .filter((doc) => doc.listing?.status === 'published')
-    .map((doc) => {
-      const serialized = serialize(doc as unknown as Record<string, unknown>, false);
-      // `blueprint` ships for published sheets (viewable anyway); `share`
-      // tokens + review log stay private.
-      return { ...serialized, blueprint: (doc as unknown as { blueprint?: unknown }).blueprint ?? undefined };
-    });
+  return docs.map((doc) => {
+    const serialized = serialize(doc as unknown as Record<string, unknown>, false);
+    // `blueprint` ships for published sheets (viewable anyway); `share`
+    // tokens + review log stay private.
+    return { ...serialized, blueprint: (doc as unknown as { blueprint?: unknown }).blueprint ?? undefined };
+  });
 }
 
 async function syncPayload(
@@ -181,7 +289,8 @@ async function syncPayload(
   const users = userDocs.map((user) => ({
     id: String(user._id),
     name: user.name,
-    email: user.email,
+    // Email is private: the requester sees their own address, admins see all.
+    email: isAdmin || String(user._id) === userId ? user.email : '',
     role: user.role,
     source: user.source,
     createdAt: (user as unknown as { createdAt?: Date }).createdAt?.toISOString?.() ?? new Date(0).toISOString(),
@@ -223,6 +332,7 @@ studioRouter.get(
 /** Exact-email recipient lookup for live invites; returns no directory listing. */
 studioRouter.post(
   '/find-person',
+  authenticate,
   validate({ body: z.object({ email: z.string().trim().email().max(180) }) }),
   asyncHandler(async (req, res) => {
     const email = (req.validated?.body as { email: string }).email.trim().toLowerCase();
@@ -232,9 +342,10 @@ studioRouter.post(
   }),
 );
 
-/** Public profile: only accounts that are active; private fields are not returned. */
+/** Public profile: only accounts that are active; email is self/admin only. */
 studioRouter.get(
   '/people/:id',
+  optionalAuth,
   asyncHandler(async (req, res) => {
     const id = req.params.id;
     let user = null;
@@ -245,11 +356,14 @@ studioRouter.get(
       /* invalid id simply means no match */
     }
     if (!user) return ok(res, { user: null });
+    const canSeeEmail = Boolean(
+      req.user && (String(req.user._id) === String(user._id) || isAdminUser(req.user)),
+    );
     return ok(res, {
       user: {
         id: String(user._id),
         name: user.name,
-        email: user.email,
+        email: canSeeEmail ? user.email : '',
         role: user.role,
         source: user.source,
         createdAt: (user as unknown as { createdAt?: Date }).createdAt?.toISOString?.() ?? new Date(0).toISOString(),
@@ -263,13 +377,23 @@ studioRouter.get(
   '/sync',
   authenticate,
   asyncHandler(async (req, res) => {
-    return ok(res, await syncPayload(req.user, isAdminUser(req.user)));
+    const payload = await syncPayload(req.user, isAdminUser(req.user));
+    // Conditional re-sync: unchanged polls cost a 304, not a full project +
+    // activity + profile download. ETags are private per authorized view.
+    const etag = `"${createHash('sha256').update(JSON.stringify(payload)).digest('hex').slice(0, 32)}"`;
+    res.setHeader('ETag', etag);
+    res.setHeader('Cache-Control', 'private, no-cache');
+    res.setHeader('Vary', 'Authorization');
+    const offered = (req.header('if-none-match') ?? '').split(',').map((value) => value.trim());
+    if (offered.includes(etag)) return res.status(304).end();
+    return ok(res, payload);
   }),
 );
 
 studioRouter.post(
   '/sync',
   authenticate,
+  syncLimiter,
   validate({ body: syncSchema }),
   asyncHandler(async (req, res) => {
     if (!req.user) throw unauthorized();
@@ -317,28 +441,69 @@ studioRouter.post(
         };
       }
 
+      // Last-write-wins on metadata. A background sync from a second device,
+      // or an admin holding a stale cached copy, must never revert a newer
+      // rename, lifecycle move, or market approval that another account saved.
+      const incomingMs = incoming.updatedAt ? Date.parse(incoming.updatedAt) : NaN;
+      const existingMs = existing?.updatedAt ? Date.parse(existing.updatedAt) : NaN;
+      const stale =
+        Boolean(existing) &&
+        (!Number.isFinite(incomingMs) || (Number.isFinite(existingMs) && incomingMs < existingMs));
+
       const requestedLifecycle = incoming.lifecycle || (existing?.lifecycle as string | undefined) || 'draft';
       const safeLifecycle =
         !isAdmin && requestedLifecycle === 'published' ? (existing?.lifecycle as string | undefined) || 'draft' : requestedLifecycle;
 
+      // The review log is merged by id, never replaced: a stale local copy
+      // cannot drop an approval, a rejection, or an owner sign-off.
+      const incomingReviews = (incoming.reviews ?? []).slice(0, 100).map((entry) => ({
+        id: entry.id || `rev_${randomBytes(6).toString('hex')}`,
+        actor: userName,
+        action: entry.action.slice(0, 300),
+        note: entry.note?.slice(0, 2000),
+        at: entry.at || now,
+      }));
+      const reviewMap = new Map<string, Record<string, unknown>>();
+      for (const entry of (existing?.reviews ?? []) as Array<Record<string, unknown>>) {
+        const key = String(entry.id ?? '');
+        if (key) reviewMap.set(key, entry);
+      }
+      for (const entry of incomingReviews) reviewMap.set(entry.id, entry);
+      const reviews = [...reviewMap.values()]
+        .sort((a, b) => new Date(String(b.at ?? 0)).getTime() - new Date(String(a.at ?? 0)).getTime())
+        .slice(0, 100);
+
       const update: Record<string, unknown> = {
         projectId,
-        ownerId: actualOwnerId,
-        owner: actualOwner,
-        name: incoming.name?.trim() || existing?.name || 'Untitled plan',
-        status: incoming.status || existing?.status || 'draft',
-        lifecycle: safeLifecycle,
-        rooms: Math.max(0, Number(incoming.rooms ?? existing?.rooms ?? 0)),
-        area: Math.max(0, Number(incoming.area ?? existing?.area ?? 0)),
-        updatedAt: incoming.updatedAt || existing?.updatedAt || now,
-        createdAt: incoming.createdAt || existing?.createdAt || now,
-        likes: Array.isArray(incoming.likes) ? incoming.likes.map(String).slice(0, 500) : existing?.likes ?? [],
-        listing: cleanListing(safeListing, existing?.listing as { price?: number; status?: string; note?: string } | null | undefined),
-        reviews: incoming.reviews ?? existing?.reviews ?? [],
-        share: incoming.share ?? existing?.share ?? null,
-        publishedAt: incoming.publishedAt ?? existing?.publishedAt ?? '',
-        copiedFrom: incoming.copiedFrom ?? existing?.copiedFrom ?? null,
+        // Likes change only through POST /plans/:id/like, so a stale sync
+        // cannot drop somebody else's like.
+        likes: existing?.likes ?? incoming.likes ?? [],
+        reviews,
+        // Share tokens are issued only by POST /plans/:id/share. A sync can
+        // never mint a public link.
+        share: existing?.share ?? null,
       };
+
+      // A stale incoming record still gets its newer drawing merged below, but
+      // it is not allowed to touch names, wording, status, lifecycle, listing,
+      // ownership, or timestamps.
+      if (!stale) {
+        update.ownerId = actualOwnerId;
+        update.owner = actualOwner;
+        update.name = incoming.name?.trim() || existing?.name || 'Untitled plan';
+        update.status = incoming.status || existing?.status || 'draft';
+        update.lifecycle = safeLifecycle;
+        update.rooms = Math.max(0, Number(incoming.rooms ?? existing?.rooms ?? 0));
+        update.area = Math.max(0, Number(incoming.area ?? existing?.area ?? 0));
+        update.updatedAt = incoming.updatedAt || existing?.updatedAt || now;
+        update.createdAt = incoming.createdAt || existing?.createdAt || now;
+        update.listing = cleanListing(
+          safeListing,
+          existing?.listing as { price?: number; status?: string; note?: string } | null | undefined,
+        );
+        update.publishedAt = incoming.publishedAt ?? existing?.publishedAt ?? '';
+        update.copiedFrom = incoming.copiedFrom ?? existing?.copiedFrom ?? null;
+      }
       // Keep an existing drawing when this sync only changes metadata.
       if (incoming.blueprint !== undefined && incoming.blueprint !== null) {
         // Conflict resolution: never let a stale cached copy overwrite a
@@ -347,7 +512,7 @@ studioRouter.post(
         const existingDoc = (existing as { blueprint?: { updatedAt?: string } } | null)?.blueprint ?? null;
         const incomingTime = incomingDoc.updatedAt ? Date.parse(incomingDoc.updatedAt) : NaN;
         const existingTime = existingDoc?.updatedAt ? Date.parse(existingDoc.updatedAt) : -Infinity;
-        if (!existingDoc || !Number.isFinite(incomingTime) || incomingTime >= existingTime) {
+        if (!existingDoc || (Number.isFinite(incomingTime) && incomingTime >= existingTime)) {
           update.blueprint = incoming.blueprint;
         }
       }
@@ -362,8 +527,9 @@ studioRouter.post(
         {
           $setOnInsert: {
             activityId: entry.id,
-            actor: entry.actor,
-            actorId: entry.actorId || userId,
+            // Actor identity comes from the session, never from the payload.
+            actor: userName,
+            actorId: userId,
             action: entry.action,
             at,
           },
@@ -372,7 +538,58 @@ studioRouter.post(
       );
     }
 
+    if (body.projects.length) emitSyncChanged('projects', { actorId: userId });
+    if (body.activity.length) emitSyncChanged('activity', { actorId: userId });
+
     return ok(res, await syncPayload(req.user, isAdmin));
+  }),
+);
+
+/** Owner/admin only: issue a fresh, server-generated read-only share token. */
+studioRouter.post(
+  '/plans/:projectId/share',
+  authenticate,
+  validate({ body: z.object({ days: z.coerce.number().int().min(1).max(30).default(7) }) }),
+  asyncHandler(async (req, res) => {
+    if (!req.user) throw unauthorized();
+    const projectId = req.params.projectId;
+    const { days } = req.validated?.body as { days: number };
+    const doc = await StudioProject.findOne({ projectId });
+    if (!doc) return ok(res, { share: null });
+    if (String(doc.ownerId) !== String(req.user._id) && !isAdminUser(req.user)) {
+      throw forbidden('You cannot share this sheet.');
+    }
+    const now = Date.now();
+    const share = {
+      token: randomBytes(24).toString('hex'),
+      createdAt: new Date(now).toISOString(),
+      expiresAt: new Date(now + days * 86_400_000).toISOString(),
+      revoked: false,
+    };
+    doc.share = share;
+    await doc.save();
+    emitSyncChanged('projects', { projectId, actorId: String(req.user._id) });
+    return ok(res, { share });
+  }),
+);
+
+/** Owner/admin only: kill an existing share link immediately. */
+studioRouter.post(
+  '/plans/:projectId/share/revoke',
+  authenticate,
+  asyncHandler(async (req, res) => {
+    if (!req.user) throw unauthorized();
+    const projectId = req.params.projectId;
+    const doc = await StudioProject.findOne({ projectId });
+    if (!doc) return ok(res, { revoked: false });
+    if (String(doc.ownerId) !== String(req.user._id) && !isAdminUser(req.user)) {
+      throw forbidden('You cannot change this sheet.');
+    }
+    const share = doc.share as { token?: string; createdAt?: string; expiresAt?: string } | null;
+    doc.share = share ? { ...share, revoked: true } : null;
+    await doc.save();
+    emitSyncChanged('projects', { projectId, actorId: String(req.user._id) });
+    return ok(res, { revoked: true });
   }),
 );
 
@@ -395,7 +612,7 @@ studioRouter.get(
     const onMarket = doc.listing?.status === 'published';
     if (!mine && !isAdmin && !shareValid && !onMarket) throw forbidden('This sheet is not shared.');
 
-    const project = serialize(doc as unknown as Record<string, unknown>, mine || isAdmin || shareValid || shareIsLive(doc));
+    const project = serialize(doc as unknown as Record<string, unknown>, mine || isAdmin);
     project.remoteOnly = !mine;
     return ok(res, {
       project,
@@ -407,21 +624,23 @@ studioRouter.get(
 
 studioRouter.post(
   '/plans/:projectId/like',
-  optionalAuth,
-  validate({ body: z.object({ userId: z.string().min(1).max(120) }) }),
+  authenticate,
   asyncHandler(async (req, res) => {
+    if (!req.user) throw unauthorized();
     const projectId = req.params.projectId;
-    const { userId } = req.validated?.body as { userId: string };
+    // The like belongs to the signed-in account; the body cannot name someone else.
+    const likeId = String(req.user._id);
     const doc = await StudioProject.findOne({ projectId });
     if (!doc) return ok(res, { project: null });
-    if (doc.listing?.status !== 'published' && doc.ownerId !== userId && !isAdminUser(req.user)) {
+    if (doc.listing?.status !== 'published' && doc.ownerId !== likeId && !isAdminUser(req.user)) {
       throw forbidden('Only market plans can be liked.');
     }
     const likes = new Set(Array.isArray(doc.likes) ? doc.likes.map(String) : []);
-    if (likes.has(userId)) likes.delete(userId);
-    else likes.add(userId);
+    if (likes.has(likeId)) likes.delete(likeId);
+    else likes.add(likeId);
     doc.likes = [...likes].slice(0, 500);
     await doc.save();
+    emitSyncChanged('projects', { projectId, actorId: likeId });
     return ok(res, { project: serialize(doc.toObject() as unknown as Record<string, unknown>, false) });
   }),
 );
@@ -450,12 +669,14 @@ studioRouter.delete(
       { upsert: true },
     ).catch(() => undefined);
     await StudioActivity.create({
-      activityId: `srv_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
+      activityId: `srv_${randomBytes(8).toString('hex')}`,
       actor: req.user.name,
       actorId: String(req.user._id),
       action: `removed “${doc.name}”`,
       at: new Date().toISOString(),
     }).catch(() => undefined);
+    emitSyncChanged('projects', { projectId, actorId: String(req.user._id) });
+    emitSyncChanged('activity', { projectId, actorId: String(req.user._id) });
     return ok(res, { removed: true });
   }),
 );

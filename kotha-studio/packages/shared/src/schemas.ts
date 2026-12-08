@@ -168,7 +168,7 @@ export const resetSchema = z.object({ token: z.string().min(20).max(200), passwo
 export const tokenQuerySchema = z.object({ token: z.string().min(20).max(200) });
 export const changePasswordSchema = z.object({ current: z.string().min(1), next: password });
 export const otpRequestSchema = z.object({ email });
-export const otpVerifySchema = z.object({ email, code: z.string().regex(/^\d{4}$/, 'Enter the 4-digit code') });
+export const otpVerifySchema = z.object({ email, code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code') });
 export type OtpRequestBody = z.infer<typeof otpRequestSchema>;
 export type OtpVerifyBody = z.infer<typeof otpVerifySchema>;
 
@@ -178,16 +178,16 @@ export const signupRequestSchema = registerSchema.extend({
 });
 export const signupVerifySchema = z.object({
   email,
-  code: z.string().regex(/^\d{4}$/, 'Enter the 4-digit code'),
+  code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code'),
 });
 export type SignupRequestBody = z.infer<typeof signupRequestSchema>;
 export type SignupVerifyBody = z.infer<typeof signupVerifySchema>;
 
-/** Password reset uses the same 4-digit Gmail code, then a new password. */
+/** Password reset uses the same 6-digit Gmail code, then a new password. */
 export const passwordResetRequestSchema = z.object({ email });
 export const passwordResetVerifySchema = z.object({
   email,
-  code: z.string().regex(/^\d{4}$/, 'Enter the 4-digit code'),
+  code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code'),
   password,
 });
 export type PasswordResetRequestBody = z.infer<typeof passwordResetRequestSchema>;

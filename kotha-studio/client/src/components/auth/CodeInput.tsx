@@ -9,9 +9,9 @@ type Props = {
   autoFocus?: boolean;
 };
 
-const LENGTH = 4;
+const LENGTH = 6;
 
-/** Four-digit verification field on the site sheet design.
+/** Six-digit verification field on the site sheet design.
  *
  *  One box per digit; `inputMode="numeric"`, `autoComplete="one-time-code"` on
  *  the first cell, arrow/backspace/delete navigation, paste-a-code, and a live
@@ -84,10 +84,10 @@ export function CodeInput({ value, onChange, disabled = false, error, label = 'V
     >
       <div className="otp__label" aria-hidden="true">
         <span className="mono">{label}</span>
-        <span className="mono otp__meta">4-digit code</span>
+        <span className="mono otp__meta">6-digit code</span>
       </div>
 
-      <div className="otp__row" role="group" aria-label="Enter the 4-digit code">
+      <div className="otp__row" role="group" aria-label="Enter the 6-digit code">
         {Array.from({ length: LENGTH }, (_, index) => {
           const digit = value[index] ?? '';
           const active = index === value.length;
@@ -114,7 +114,7 @@ export function CodeInput({ value, onChange, disabled = false, error, label = 'V
       </div>
 
       <p className={`mono otp__hint ${error ? 'is-error' : ''}`} role="status">
-        {error || (disabled ? 'Checking…' : 'Type the 4 digits from the email · expires in 5 minutes')}
+        {error || (disabled ? 'Checking…' : 'Type the 6 digits from the email · expires in 5 minutes')}
       </p>
     </div>
   );

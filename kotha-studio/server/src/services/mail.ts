@@ -6,7 +6,7 @@ export interface OtpMailOptions {
   to: string;
   code: string;
   expiresInMinutes: number;
-  /** Changes only the wording; every message carries the same 4-digit code. */
+  /** Changes only the wording; every message carries the same 6-digit code. */
   purpose?: 'signup' | 'reset' | 'admin' | 'signin';
 }
 
