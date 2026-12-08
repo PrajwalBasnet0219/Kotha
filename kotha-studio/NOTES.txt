@@ -249,5 +249,6 @@ Removed wording (feature or claim gone, not just rephrased):
   `pointOnWall`, `projectOnWall`, `wallSegmentsFor`, `splitWall`, `trimOrExtendWall`, `curvedTrimExtend`;
   `rendering` `Bend` handle + `Straight` / `Curved`; rendering `PlanCanvas`,
   `Scene3D`, `BlueprintThumbnail`, `planSvg`; `curve` sync; movement + copy +
-  transforms carry curve; selected wall / room moves leave shared + neighbour
-  walls + room2 / room3 untouched; shared-wall + door rendering retained.
+  transforms carry curve; selected wall + room moves carry curve; room1 + exclusive
+  room1 walls + inside furniture + floor move; shared + neighbouring walls +
+  room2 / room3 untouched; shared-wall + door rendering retained.

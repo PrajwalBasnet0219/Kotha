@@ -6,6 +6,7 @@ import {
   MIN_WALL,
   dist,
   estimate,
+  isCurvedWall,
   openingSpan,
   pointInPolygon,
   pointOnWall,
@@ -178,10 +179,41 @@ function snapEndpoint(floor: Floor, p: Pt, tolerance = 320): Pt {
 const samePoint = (a: Pt, b: Pt) => Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1;
 
 function sameWall(a: Wall, b: Wall): boolean {
-  return (
-    (samePoint(a.a, b.a) && samePoint(a.b, b.b)) ||
-    (samePoint(a.a, b.b) && samePoint(a.b, b.a))
-  );
+  const forward = samePoint(a.a, b.a) && samePoint(a.b, b.b);
+  const reverse = samePoint(a.a, b.b) && samePoint(a.b, b.a);
+  if (!forward && !reverse) return false;
+  const curvedA = isCurvedWall(a);
+  if (curvedA !== isCurvedWall(b)) return false;
+  return !curvedA || samePoint(wallControlPoint(a), wallControlPoint(b));
+}
+
+function translateWall(wall: Wall, dx: number, dy: number): Wall {
+  const moved = (point: Pt): Pt => ({ x: point.x + dx, y: point.y + dy });
+  return { ...wall, a: moved(wall.a), b: moved(wall.b), ...(wall.curve ? { curve: moved(wall.curve) } : {}) };
+}
+
+function pointOnRoomBoundary(room: Room, point: Pt): boolean {
+  if (room.points.some((origin) => samePoint(origin, point))) return true;
+  return room.points.some((a, index) => distanceToSegment(point, a, room.points[(index + 1) % room.points.length]) < 1);
+}
+
+function wallOnRoomBoundary(room: Room, wall: Wall): boolean {
+  return pointOnRoomBoundary(room, wall.a) && pointOnRoomBoundary(room, wall.b);
+}
+
+/** Walls wholly on room boundary + not shared with rooms / duplicate walls. */
+function exclusiveRoomWallIds(floor: Floor, roomId: string): Set<string> {
+  const room = floor.rooms.find((entry) => entry.id === roomId);
+  const ids = new Set<string>();
+  if (!room || room.points.length < 3) return ids;
+  const otherRooms = floor.rooms.filter((entry) => entry.id !== roomId);
+  for (const wall of floor.walls) {
+    if (!wallOnRoomBoundary(room, wall)) continue;
+    if (otherRooms.some((other) => wallOnRoomBoundary(other, wall))) continue;
+    if (floor.walls.some((other) => other.id !== wall.id && sameWall(other, wall))) continue;
+    ids.add(wall.id);
+  }
+  return ids;
 }
 
 function segmentsForWall(floor: Floor, wall: Wall): Array<[Pt, Pt]> {
@@ -1011,21 +1043,25 @@ export function PlanCanvas({
     }
     if (drag?.kind === 'room') {
       if (drag.moved) {
-        const dx = drag.preview[0].x - drag.startPoints[0].x;
-        const dy = drag.preview[0].y - drag.startPoints[0].y;
-        // Room moves never pull shared / neighbouring walls. Walls are edited separately.
-        commitFloor((current) => ({
-          ...current,
-          rooms: current.rooms.map((room) =>
-            room.id === drag.id ? { ...room, points: drag.preview } : room,
-          ),
-          furniture: current.furniture.map((item) =>
-            pointInPolygon({ x: item.x, y: item.y }, drag.startPoints)
-              ? { ...item, x: item.x + dx, y: item.y + dy }
-              : item,
-          ),
-        }));
-        onStatus('Room moved; shared and neighbouring walls stayed.', 'ok');
+        const roomDrag = drag;
+        const dx = roomDrag.preview[0].x - roomDrag.startPoints[0].x;
+        const dy = roomDrag.preview[0].y - roomDrag.startPoints[0].y;
+        commitFloor((current) => {
+          const movableWallIds = exclusiveRoomWallIds(current, roomDrag.id);
+          return {
+            ...current,
+            rooms: current.rooms.map((room) =>
+              room.id === roomDrag.id ? { ...room, points: roomDrag.preview } : room,
+            ),
+            walls: current.walls.map((wall) => (movableWallIds.has(wall.id) ? translateWall(wall, dx, dy) : wall)),
+            furniture: current.furniture.map((item) =>
+              pointInPolygon({ x: item.x, y: item.y }, roomDrag.startPoints)
+                ? { ...item, x: item.x + dx, y: item.y + dy }
+                : item,
+            ),
+          };
+        });
+        onStatus('Room moved with exclusive walls + furniture; shared + neighbouring walls stayed.', 'ok');
       }
       setDrag(null);
       return;
@@ -1238,8 +1274,15 @@ export function PlanCanvas({
       ? nearestSnap(floor, hover)
       : null;
 
-const dragCheck =
+  const dragCheck =
     drag?.kind === 'furniture' ? validateFurniture(floor, drag.preview, drag.id) : null;
+
+  const roomDrag = drag?.kind === 'room' ? drag : null;
+  const roomOrigin = roomDrag?.startPoints[0];
+  const roomTarget = roomDrag?.preview[0];
+  const roomDx = roomOrigin && roomTarget ? roomTarget.x - roomOrigin.x : 0;
+  const roomDy = roomOrigin && roomTarget ? roomTarget.y - roomOrigin.y : 0;
+  const roomMovableWallIds = roomDrag ? exclusiveRoomWallIds(floor, roomDrag.id) : new Set<string>();
 
   return (
     <div className="plan-canvas" ref={wrapRef}>
@@ -1508,12 +1551,10 @@ const dragCheck =
 
         {layers.walls
           ? visibleWalls(floor).map((wall) => {
-              const shown =
-                drag?.kind === 'wall' && drag.id === wall.id
-                  ? { ...wall, ...drag.preview }
-                  : drag?.kind === 'curve' && drag.id === wall.id
-                    ? { ...wall, curve: drag.preview }
-                    : wall;
+              let shown = wall;
+              if (drag?.kind === 'wall' && drag.id === wall.id) shown = { ...wall, ...drag.preview };
+              else if (drag?.kind === 'curve' && drag.id === wall.id) shown = { ...wall, curve: drag.preview };
+              else if (roomDrag && roomMovableWallIds.has(wall.id)) shown = translateWall(wall, roomDx, roomDy);
               const isSelected = selected?.kind === 'wall' && selected.id === wall.id;
               const isHighlighted = highlight.includes(wall.id);
               const isHovered = hoverId === wall.id && tool === 'select';

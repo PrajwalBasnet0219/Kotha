@@ -60,6 +60,14 @@ Problems found + actions
       executable comments; `NOTES.txt` intentionally preserves replaced
       wording per repo instructions.
 
+11. Removed stale joined-wall comments + controls + scans (`wallJoints`,
+    `freeA`, `freeB`, `unjoin`, `rejoin`, `join`, `unjoinWalls`,
+    `rejoinWalls`, `joinWalls`, `onToggleEnd`, `Joined`, `Detached`, `Join`,
+    `NOT JOINED`, joined propagation); comments now say only selected walls/rooms
+    move + shared/neighbouring walls stay. Curved-wall comments identify
+    optional quadratic Bézier `curve`, curved openings + rendering + sync.
+    Replaced wording archived in `NOTES.txt`.
+
 Remaining verbose-comment inventory
 -----------------------------------
 No remaining *unwanted* verbose comments. Required verbose material is limited
@@ -74,10 +82,3 @@ Cleanup style
 - Did not strip all comments indiscriminately, which would harm maintainability.
 - Did not alter unrelated comments in untouched vendor/generated libraries.
 - `git diff --check`, typecheck, tests, build are run after cleanup.
-11. Removed stale joined-wall comments + controls + scans (`wallJoints`,
-    `freeA`, `freeB`, `unjoin`, `rejoin`, `join`, `unjoinWalls`,
-    `rejoinWalls`, `joinWalls`, `onToggleEnd`, `Joined`, `Detached`, `Join`,
-    `NOT JOINED`, joined propagation); comments now say only selected walls
-    move + shared/neighbouring walls stay. Curved-wall comments identify
-    optional quadratic Bézier `curve`, curved openings + rendering + sync.
-    Replaced wording archived in `NOTES.txt`.
