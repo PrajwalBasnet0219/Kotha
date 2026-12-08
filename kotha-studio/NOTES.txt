@@ -118,3 +118,42 @@ Removed wording (feature or claim gone, not just rephrased):
 - Admin `GET /studio/sync` returns `StudioActivity` for every account; only
   non-admin accounts are scoped to their own `actorId`. `actor` / `actorId`
   are session-derived, not client-forged; Admin page shows all activity.
+
+2026-12-08 — merged `live-sync-invites` into `main`
+- Collaboration sharing wording removed: "Anyone signed in with the link can
+  join" → "Only people you invite by email can join"; share-link input + Copy
+  removed; "Invite a client or designer" / exact-email local+server lookup /
+  `findPersonByEmail` / copy link → `inviteToPlan` + server email invite.
+  Original wording in `live-sync-invites`; replacement shown above.
+- Room id `plan-${projectId}` replaces per-browser random room ids; access is
+  server-checked, not secret. `roomFor` saved random ids removed; `rememberRoom`
+  retained for compatibility.
+- `collaborators`, owner/admin invitation list, `inviteToPlan`,
+  `listPlanInvitees`, `removePlanInvitee`, email invitation links; server
+  checks `ownerId`, admin, invited collaborators, valid share, published;
+  writes additionally require owner/admin/invited `canEditPlan`. `access` adds
+  `collaborator`; `remoteOnly` retained for invited plans. Live scene is
+  written through to `StudioProject.blueprint` + `updatedAt`, scene + project
+  timestamps aligned, sync invalidations emitted. Published/share rooms can
+  view but cannot change.
+- Live polling 1s→1.5s; studio 30s→visible6s/hidden60s; admin 5s→10s visible;
+  `kotha:server-changed`, `visibilitychange`, `focus`, `online`, local pushes;
+  ETag/304 retained. `CURSOR_MS=250`.
+- `fetchSharedPlan` returns `access`, `status`; `SharedPlan` sends invited /
+  owner to editor; anonymous invited users to sign-in. `/plan/:projectId`
+  public + share links retained.
+- Shared rate limiting adds `collabLimiter`, `inviteLimiter`; global live-path
+  exemption prevents shared per-IP lockout; `skip(req)`.
+- Mail `sendPlanInviteEmail`; `deliver` returns `emailed` accurately; OTP
+  payload rendering shared `Rendered`; `sendOtpEmail` six-digit pipeline kept.
+- Admin `loadUsers` no longer flips loading on background refresh.
+
+2026-12-08 — liquid delete-account hold
+- Delete account `.btn .btn--danger` + `scaleX` horizontal fill + `close-pulse`
+  → `.close-dialog__liquid`; bottom-rising animated liquid/wave fill; progress
+  `--hold`; progressive white→red background / black→white text / border;
+  smooth color + transform transitions; early release returns white + black;
+  full 5s hold unchanged; reduced-motion removes wave + transitions but does
+  not shorten the hold. Former copy retained here; replacement uses same
+  “Yes — hold 5s…” button + 5-second hint. `btn--danger` was removed only
+  from this button. Added `CloseAccountDialog.test.tsx`.

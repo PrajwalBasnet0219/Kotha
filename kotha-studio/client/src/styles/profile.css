@@ -1710,11 +1710,71 @@
 .close-dialog__list li::before { content: ''; position: absolute; left: 0; top: .5em; width: 6px; height: 6px; border: 1px solid var(--ink); transform: rotate(45deg); }
 .close-dialog__actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
 .close-dialog__no { flex: 1 1 auto; }
-.close-dialog__yes { position: relative; overflow: hidden; flex: 1 1 200px; isolation: isolate; user-select: none; touch-action: none; }
-.close-dialog__fill { position: absolute; inset: 0; z-index: -1; transform-origin: left center; transform: scaleX(0); background: color-mix(in srgb, #fff 28%, transparent); }
-.close-dialog__yes.is-holding .close-dialog__fill { background: color-mix(in srgb, #fff 34%, transparent); }
+.close-dialog__yes,
+.close-dialog__yes.is-holding,
+.close-dialog__yes:hover:not(:disabled),
+.close-dialog__yes:focus-visible {
+  /* Reversible liquid button. --hold is 0..1 from the 5-second pointer hold. */
+  --hold: 0;
+  position: relative;
+  overflow: hidden;
+  flex: 1 1 200px;
+  isolation: isolate;
+  user-select: none;
+  touch-action: none;
+  border-color: color-mix(in srgb, #050505 calc((1 - var(--hold)) * 100%), #7e1712 calc(var(--hold) * 100%));
+  background-color: color-mix(in srgb, #fff calc((1 - var(--hold)) * 100%), #c72f24 calc(var(--hold) * 100%));
+  color: color-mix(in srgb, #050505 calc((1 - var(--hold)) * 100%), #fff calc(var(--hold) * 100%));
+  transition:
+    background-color .28s ease,
+    border-color .28s ease,
+    color .28s ease,
+    transform .12s ease,
+    box-shadow .28s ease;
+}
+.close-dialog__yes::before,
+.close-dialog__yes::after { display: none; }
+.close-dialog__fill {
+  position: absolute;
+  z-index: -1;
+  left: -25%;
+  right: -25%;
+  bottom: 0;
+  height: 100%;
+  transform: scaleY(var(--hold));
+  transform-origin: bottom center;
+  background: linear-gradient(180deg, #e45645 0%, #c72f24 32%, #a81f1a 100%);
+  transition: transform .35s cubic-bezier(.22,.61,.36,1);
+  overflow: visible;
+}
+.close-dialog__yes.is-holding .close-dialog__fill { transition-duration: .1s; transition-timing-function: linear; }
+.close-dialog__fill::before,
+.close-dialog__fill::after {
+  content: '';
+  position: absolute;
+  left: -30%;
+  top: -13px;
+  width: 160%;
+  height: 26px;
+  z-index: 1;
+  background-image: radial-gradient(circle at 12px 12px, #e45645 0 9px, transparent 10px);
+  background-repeat: repeat-x;
+  background-size: 24px 24px;
+  animation: close-liquid-wave 1.35s linear infinite;
+  pointer-events: none;
+}
+.close-dialog__fill::after {
+  top: -10px;
+  opacity: .42;
+  animation-duration: 1.9s;
+  animation-direction: reverse;
+  background-image: radial-gradient(circle at 12px 12px, #ff8a72 0 8px, transparent 9px);
+}
 .close-dialog__yes-text { position: relative; z-index: 1; }
 .close-dialog__hint { margin-top: 12px; font-size: 10.5px; letter-spacing: .04em; color: var(--ink-38); }
-@keyframes close-pulse { 0%,100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 4px color-mix(in srgb, #b3261e 22%, transparent); } }
-.close-dialog__yes.is-holding { animation: close-pulse 1s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .close-dialog__scrim, .close-dialog__card { transition: none; } .close-dialog__yes.is-holding { animation: none; } }
+@keyframes close-liquid-wave { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .close-dialog__scrim, .close-dialog__card { transition: none; }
+  .close-dialog__yes, .close-dialog__fill { transition: none; }
+  .close-dialog__fill::before, .close-dialog__fill::after { animation: none; }
+}

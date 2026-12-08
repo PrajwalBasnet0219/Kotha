@@ -104,7 +104,8 @@ describe('Vercel-compatible shared collaboration', () => {
     // A separate app instance reads the same shared Mongo scene, not its own memory.
     const pulled = await request(appOnAnotherInstance).get(`${BASE}/collab/rooms/${room}`).set(auth(otherToken));
     expect(pulled.status).toBe(200);
-    expect(pulled.body.data.scene).toEqual(scene);
+    expect(pulled.body.data.scene).toEqual({ ...scene, updatedAt: expect.any(String) });
+    expect(Date.parse(pulled.body.data.scene.updatedAt)).toBeGreaterThan(Date.parse(scene.updatedAt));
     expect(pulled.body.data.version).toBe(1);
     expect(pulled.body.data.peers.length).toBeGreaterThanOrEqual(2);
 

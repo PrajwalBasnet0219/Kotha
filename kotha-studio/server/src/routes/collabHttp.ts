@@ -208,13 +208,16 @@ collabHttpRouter.post(
     room.scene = req.body.scene;
     room.version = Math.max((room.version ?? 0) + 1, Number(req.body?.version) || 0);
     room.updatedAt = Date.now();
-    await room.save();
+
     // Write through, so the owner's next sync and the admin dashboard see the edit
-    // even when nobody has the room open.
+    // even when nobody has the room open. Keep room + project scene timestamps
+    // aligned; shared sync uses `scene.updatedAt` for conflict resolution.
     const stamp = new Date().toISOString();
     const scene = req.body.scene as { updatedAt?: unknown };
     if (scene && typeof scene === 'object') scene.updatedAt = stamp;
-    await StudioProject.updateOne({ projectId: room.projectId }, { $set: { blueprint: req.body.scene, updatedAt: stamp } });
+    room.scene = scene;
+    await room.save();
+    await StudioProject.updateOne({ projectId: room.projectId }, { $set: { blueprint: scene, updatedAt: stamp } });
     emitSyncChanged('projects', { projectId: room.projectId, actorId: user.userId });
     return ok(res, { ok: true, version: room.version, scene: room.scene });
   }),

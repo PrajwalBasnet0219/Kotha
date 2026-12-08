@@ -159,14 +159,14 @@ export async function sendPlanInviteEmail(options: {
   inviterName: string;
   planName: string;
   link: string;
-}): Promise<void> {
+}): Promise<boolean> {
   const subject = `${options.inviterName} invited you to edit ${options.planName}`;
   const text = `${options.inviterName} invited you to work on "${options.planName}" in the Kotha Studio blueprint editor.\n\nOpen it (sign in with this email address): ${options.link}\n\nIf you were not expecting this, you can ignore this email.`;
   const html = `<p>${esc(options.inviterName)} invited you to work on <strong>${esc(options.planName)}</strong> in the Kotha Studio blueprint editor.</p><p><a href="${esc(options.link)}">Open the blueprint editor</a></p><p>Sign in with this email address to get in. If you were not expecting this, you can ignore this email.</p>`;
-  await deliver({ to: options.to, subject, text, html }, 'invite');
+  return deliver({ to: options.to, subject, text, html }, 'invite');
 }
 
-async function deliver(options: Rendered, purpose: string, code?: string): Promise<void> {
+async function deliver(options: Rendered, purpose: string, code?: string): Promise<boolean> {
   const { to } = options;
   const smtpConfigured = Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
   const resendConfigured = Boolean(env.RESEND_API_KEY.trim());
@@ -182,7 +182,7 @@ async function deliver(options: Rendered, purpose: string, code?: string): Promi
     if (isProd) {
       throw new Error('No mail provider is configured (set RESEND_API_KEY or SMTP_*).');
     }
-    return;
+    return false;
   }
 
   const attempts: Array<{ provider: 'resend' | 'smtp'; run: () => Promise<void> }> = [];
@@ -196,7 +196,7 @@ async function deliver(options: Rendered, purpose: string, code?: string): Promi
       if (failures.length) {
         logger.warn({ to, purpose, failures }, `verification code sent via ${attempt.provider} after a fallback`);
       }
-      return;
+      return true;
     } catch (err) {
       const detail = describeError(err);
       failures.push(`${attempt.provider}: ${detail}`);

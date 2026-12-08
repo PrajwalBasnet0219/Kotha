@@ -67,12 +67,7 @@ export function CloseAccountDialog({ open, email, busy = false, onCancel, onConf
     if (busy || hold >= 1) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     cancelAnimationFrame(raf.current);
-    if (reduced) {
-      // reduced-motion: a single click still requires a short deliberate hold
-      start.current = performance.now() - (HOLD_MS - 600);
-    } else {
-      start.current = performance.now();
-    }
+    start.current = performance.now();
     raf.current = requestAnimationFrame(tick);
   };
 
@@ -113,7 +108,7 @@ export function CloseAccountDialog({ open, email, busy = false, onCancel, onConf
 
           <button
             type="button"
-            className={`btn btn--danger close-dialog__yes ${hold > 0 ? 'is-holding' : ''}`}
+            className={`btn close-dialog__yes close-dialog__liquid ${hold > 0 ? 'is-holding' : ''}`}
             style={{ ['--hold' as string]: String(hold) }}
             disabled={busy || hold >= 1}
             aria-label="Hold for five seconds to permanently delete"
@@ -122,7 +117,7 @@ export function CloseAccountDialog({ open, email, busy = false, onCancel, onConf
             onPointerCancel={cancelHold}
             onPointerLeave={cancelHold}
           >
-            <span className="close-dialog__fill" aria-hidden="true" style={{ transform: `scaleX(${hold})` }} />
+            <span className="close-dialog__fill" aria-hidden="true" />
             <span className="close-dialog__yes-text">
               {hold >= 1 || busy ? 'Deleting…' : hold > 0 ? `Hold… ${Math.ceil((1 - hold) * 5)}s` : 'Yes — hold 5s to delete'}
             </span>
@@ -130,7 +125,7 @@ export function CloseAccountDialog({ open, email, busy = false, onCancel, onConf
         </div>
 
         <p className="mono close-dialog__hint">
-          {reduced ? 'Reduced motion: a short hold is enough.' : 'Press and hold “Yes” for 5 seconds. Release to cancel.'}
+          {reduced ? 'Reduced motion: press and hold for 5 seconds. Release to cancel.' : 'Press and hold “Yes” for 5 seconds. Release to cancel.'}
         </p>
       </div>
     </div>

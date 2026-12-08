@@ -603,9 +603,9 @@ studioRouter.post(
     const already = (doc.collaborators ?? []).includes(targetId);
     if (!already) doc.collaborators = [...(doc.collaborators ?? []), targetId];
     await doc.save();
-    let emailed = true;
+    let emailed = false;
     try {
-      await sendPlanInviteEmail({
+      emailed = await sendPlanInviteEmail({
         to: target.email,
         inviterName: req.user.name,
         planName: doc.name,
