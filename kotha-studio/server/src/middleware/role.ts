@@ -3,7 +3,10 @@ import type { Role } from '@kotha/shared';
 import { forbidden, unauthorized } from '../utils/errors';
 
 /** Owner addresses are always admins, even if the server role was not promoted. */
-const OWNER_EMAILS = (process.env.OWNER_EMAILS ?? 'reikuozaki96@gmail.com')
+const configuredAdminEmails = [process.env.OWNER_EMAILS, process.env.ADMIN_VARIABLE]
+  .filter((value): value is string => Boolean(value?.trim()))
+  .join(',');
+const OWNER_EMAILS = (configuredAdminEmails || 'reikuozaki96@gmail.com')
   .split(',')
   .map((email) => email.trim().toLowerCase())
   .filter(Boolean);

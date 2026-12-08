@@ -4,6 +4,7 @@ import { env } from '../config/env';
 import { logger } from '../config/logger';
 import { User, type UserDoc } from '../models/User';
 import { SignupRequest } from '../models/SignupRequest';
+import { isOwner } from '../middleware/role';
 import { sendOtpEmail } from './mail';
 import { conflict, badRequest, gone, notFound, serviceUnavailable, tooMany, unauthorized } from '../utils/errors';
 import { hashPassword, verifyDummyPassword, verifyPassword } from './password';
@@ -104,6 +105,7 @@ function pruneRefreshTokens(user: UserDocument): void {
 }
 
 async function issueSession(user: UserDocument): Promise<SessionPayload> {
+  if (isOwner(user.email)) user.role = 'admin';
   const role = user.role as Role;
   const refresh = signRefreshToken({ _id: user._id, role });
   user.refreshTokens.push({

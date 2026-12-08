@@ -13,8 +13,8 @@ import '../styles/profile.css';
 
 type Tab = 'dashboard' | 'profile' | 'card' | 'security';
 
-/** Testing ground: account soft-lock / removal controls stay disabled. */
-const SOFT_LOCK_ACCOUNTS_ENABLED = false;
+/** Permanent account removal + email re-use after server-confirmed deletion. */
+const SOFT_LOCK_ACCOUNTS_ENABLED = true;
 
 export function Profile() {
   const { user, updateProfile, changePassword, deleteAccount } = useAuth();
@@ -489,7 +489,7 @@ export function Profile() {
                     Close account
                   </button>
                   {!SOFT_LOCK_ACCOUNTS_ENABLED ? (
-                    <p className="mono profile-hint">Account removal / soft-lock disabled for testing.</p>
+                    <p className="mono profile-hint">Account removal / soft-lock disabled.</p>
                   ) : null}
                 </>
               )}

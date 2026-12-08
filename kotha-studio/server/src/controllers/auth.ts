@@ -122,12 +122,12 @@ export const refresh = asyncHandler(async (req, res) => {
   return ok(res, sessionResponse(session));
 });
 
-/** Testing ground: account soft-lock / removal is disabled. */
-const SOFT_LOCK_ACCOUNTS_ENABLED = false;
+/** Permanent account removal. */
+const SOFT_LOCK_ACCOUNTS_ENABLED = true;
 
 export const deleteMe = asyncHandler(async (req, res) => {
   if (!req.user) throw unauthorized('TOKEN_INVALID', 'Authentication required');
-  if (!SOFT_LOCK_ACCOUNTS_ENABLED) throw forbidden('Account removal / soft-lock disabled for testing.');
+  if (!SOFT_LOCK_ACCOUNTS_ENABLED) throw forbidden('Account removal / soft-lock is disabled.');
   const id = req.user._id;
   const email = req.user.email;
   await authService.deleteAccount(String(id));

@@ -219,21 +219,22 @@ export async function serverSignOut(): Promise<void> {
   }
 }
 
-/** Permanently delete the server account too. Best-effort; local delete still happens. */
-export async function deleteServerAccount(): Promise<void> {
+/** Permanently delete the server account; return whether the server confirmed. */
+export async function deleteServerAccount(): Promise<boolean> {
   try {
     const refreshed = await fetch(`${API_BASE}/auth/refresh`, { method: 'POST', credentials: 'include' });
-    if (!refreshed.ok) return;
+    if (!refreshed.ok) return false;
     const body = (await refreshed.json().catch(() => null)) as { data?: { accessToken?: string } } | null;
     const token = body?.data?.accessToken;
-    if (!token) return;
-    await fetch(`${API_BASE}/auth/me`, {
+    if (!token) return false;
+    const removed = await fetch(`${API_BASE}/auth/me`, {
       method: 'DELETE',
       credentials: 'include',
       headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
     });
+    return removed.ok;
   } catch {
-    /* local account is still removed */
+    return false;
   }
 }
 

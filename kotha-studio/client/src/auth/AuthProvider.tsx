@@ -432,7 +432,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Actually delete: remove the account entirely (no tombstone, no reserved
     // email). Also removes the server account and any pending sign-up.
     const { deleteServerAccount } = await import('../lib/otp');
-    await deleteServerAccount();
+    const removed = await deleteServerAccount();
+    if (!removed) return { ok: false, error: 'Could not permanently delete your account. Please try again.' };
+    const { writeAccessToken } = await import('../lib/tokenStore');
+    writeAccessToken(null);
     const email = user.email.toLowerCase();
     mutate((current) =>
       withActivity(

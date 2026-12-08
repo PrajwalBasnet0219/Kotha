@@ -56,6 +56,7 @@ beforeAll(async () => {
   process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-at-least-32-characters';
   process.env.EMAIL_VERIFICATION_REQUIRED = 'true';
   process.env.OWNER_EMAILS = 'owner@example.com';
+  process.env.ADMIN_VARIABLE = 'admin-variable@example.com';
 
   mongod = await MongoMemoryServer.create();
   process.env.MONGO_URI = mongod.getUri('kotha-auth-test');
@@ -486,5 +487,38 @@ describe('admin password change', () => {
       .set(auth(adminSession.accessToken))
       .send({ userId: String(target._id), code });
     expect(original.status).toBe(401); // no pending change remains after the cap
+  });
+
+
+  it('accepts ADMIN_VARIABLE as an admin Gmail address', async () => {
+    const { isOwner } = await import('../src/middleware/role');
+    expect(isOwner('ADMIN-VARIABLE@example.com')).toBe(true);
+  });
+
+  it('permanently deletes an account and permits fresh re-creation with the same email', async () => {
+    const email = 'delete-recreate@example.com';
+    const original = await createUser(email, 'Original Profile');
+    const originalId = String(original._id);
+    const session = await login(email);
+
+    const removed = await request(app).delete(`${BASE}/auth/me`).set(auth(session.accessToken)).expect(200);
+    expect(removed.body.data.deleted).toBe(true);
+    expect(await User.findOne({ email })).toBeNull();
+    expect(await User.findById(originalId)).toBeNull();
+
+    await request(app)
+      .post(`${BASE}/auth/signup/request`)
+      .send({ name: 'Fresh Profile', email, password: PASSWORD, role: 'client' })
+      .expect(200);
+    const code = lastCode(email);
+    await request(app).post(`${BASE}/auth/signup/verify`).send({ email, code }).expect(201);
+
+    const recreated = await User.findOne({ email });
+    expect(recreated).not.toBeNull();
+    expect(recreated?.name).toBe('Fresh Profile');
+    expect(String(recreated?._id)).not.toBe(originalId);
+    expect(recreated?.profile ?? {}).toEqual({});
+    expect(recreated?.isVerified).toBe(true);
+    await recreated?.deleteOne();
   });
 });
