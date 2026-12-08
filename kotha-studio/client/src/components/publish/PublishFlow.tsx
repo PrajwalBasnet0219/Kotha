@@ -178,7 +178,7 @@ export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
                 </button>
               </div>
             </>
-          ) : isOwner && project.escalated ? (
+          ) : isAdmin && !isOwner && project.escalated ? (
             <>
               <label className="field">
                 <span className="mono">Owner sign-off</span>
@@ -188,9 +188,12 @@ export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
                 type="button"
                 className="btn btn--solid btn--sm"
                 onClick={() => {
-                  ownerSignOff(project, user.name, note.trim() || undefined);
-                  setMessage('Owner sign-off recorded.');
-                  setNote('');
+                  const result = ownerSignOff(project, user.name, note.trim() || undefined);
+                  setMessage(result.ok ? 'Owner sign-off recorded.' : result.error ?? 'That action is not allowed.');
+                  if (result.ok) {
+                    sound.success();
+                    setNote('');
+                  } else sound.error();
                 }}
               >
                 Sign off this version

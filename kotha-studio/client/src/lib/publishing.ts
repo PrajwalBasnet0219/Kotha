@@ -1,4 +1,4 @@
-import { getDb, mutate, withActivity, uid, statusForLifecycle, lifecycleOf, type LifecycleState, type ProjectRecord } from './store';
+import { getDb, mutate, withActivity, uid, statusForLifecycle, lifecycleOf, isOwnerEmail, type LifecycleState, type ProjectRecord } from './store';
 import { createServerShare, revokeServerShare } from './studioSync';
 import { wallLength } from '../blueprint/geometry';
 import type { BlueprintDoc } from '../blueprint/types';
@@ -146,6 +146,25 @@ export async function runChecks(project: ProjectRecord, dbProjects: ProjectRecor
   return { ok: issues.length === 0, issues, warnings, hash, rooms, area };
 }
 
+
+function sessionAdmin(): ReturnType<typeof getDb>['users'][number] | undefined {
+  let sessionId: string | null = null;
+  try {
+    const raw = window.localStorage.getItem('kotha:session') ?? window.sessionStorage.getItem('kotha:session');
+    if (raw) {
+      const session = JSON.parse(raw) as { userId?: string; exp?: number };
+      if (session.exp && session.exp < Date.now()) return undefined;
+      sessionId = session.userId ?? null;
+    }
+  } catch {
+    return undefined;
+  }
+  if (!sessionId) return undefined;
+  const user = getDb().users.find((entry) => entry.id === sessionId);
+  if (!user || user.deletedAt) return undefined;
+  return user.role === 'admin' || isOwnerEmail(user.email) ? user : undefined;
+}
+
 function stamp(project: ProjectRecord, actor: string, action: string, note?: string): ProjectRecord {
   const entry = { id: uid('rev'), actor, action, note, at: new Date().toISOString() };
   return { ...project, reviews: [entry, ...(project.reviews ?? [])].slice(0, 60) };
@@ -231,6 +250,9 @@ export function reviewProject(
   if (decision === 'publish' && state !== 'approved') {
     return { ok: false, error: 'Approve this version before publishing it.' };
   }
+  const admin = sessionAdmin();
+  if (!admin) return { ok: false, error: 'Admin review is required.' };
+  if (admin.id === project.ownerId) return { ok: false, error: 'The plan author cannot sign off their own plan.' };
 
   mutate((current) =>
     withActivity(
@@ -284,6 +306,9 @@ export function adminPublishProject(
   const current = getDb().projects.find((entry) => entry.id === project.id) ?? project;
   const state = lifecycleOf(current);
   if (state === 'published') return { ok: true };
+  const admin = sessionAdmin();
+  if (!admin) return { ok: false, error: 'Admin review is required.' };
+  if (admin.id === current.ownerId) return { ok: false, error: 'The plan author cannot sign off their own plan.' };
   if (state === 'approved') return reviewProject(current, actor, 'publish');
 
   if (!['submitted', 'in-review'].includes(state)) {
@@ -292,7 +317,8 @@ export function adminPublishProject(
 
   let approvedProject: ProjectRecord | undefined;
   if (current.escalated) {
-    ownerSignOff(current, actor, 'Escalated submission signed off for publishing.');
+    const signedOff = ownerSignOff(current, actor, 'Escalated submission signed off for publishing.');
+    if (!signedOff.ok) return signedOff;
     approvedProject = getDb().projects.find((entry) => entry.id === current.id);
   } else {
     const approved = reviewProject(current, actor, 'approve');
@@ -303,21 +329,31 @@ export function adminPublishProject(
   return approvedProject ? reviewProject(approvedProject, actor, 'publish') : { ok: false, error: 'Plan not found.' };
 }
 
-export function ownerSignOff(project: ProjectRecord, actor: string, note?: string) {
+export function ownerSignOff(project: ProjectRecord, actor: string, note?: string): { ok: boolean; error?: string } {
+  const currentProject = getDb().projects.find((entry) => entry.id === project.id) ?? project;
+  const admin = sessionAdmin();
+  if (!admin) return { ok: false, error: 'Admin sign-off is required.' };
+  if (admin.id === currentProject.ownerId) return { ok: false, error: 'The plan author cannot sign off their own plan.' };
+  if (!['submitted', 'in-review'].includes(lifecycleOf(currentProject))) {
+    return { ok: false, error: 'This plan must be submitted for review first.' };
+  }
+  if (!currentProject.escalated) return { ok: false, error: 'This plan is not awaiting owner sign-off.' };
+
   mutate((current) =>
     withActivity(
       {
         ...current,
         projects: current.projects.map((entry) =>
-          entry.id === project.id
+          entry.id === currentProject.id
             ? stamp(setState(entry, 'approved'), actor, 'Owner sign-off', note ?? 'Escalated submission signed off.')
             : entry,
         ),
       },
       actor,
-      `signed off “${project.name}”`,
+      `signed off “${currentProject.name}”`,
     ),
   );
+  return { ok: true };
 }
 
 /**
