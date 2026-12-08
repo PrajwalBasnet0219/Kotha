@@ -4,6 +4,10 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CloseAccountDialog } from './CloseAccountDialog';
 
+vi.mock('../reactbits/NeonGlyphs', () => ({
+  default: ({ className }: { className?: string }) => <span className={className} aria-hidden="true" />,
+}));
+
 function renderDialog(onConfirm = vi.fn()) {
   const result = render(
     <CloseAccountDialog open email="person@example.com" onCancel={vi.fn()} onConfirm={onConfirm} />,
@@ -39,12 +43,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('CloseAccountDialog liquid hold button', () => {
-  it('renders a reversible liquid button and restores it after early release', () => {
+describe('CloseAccountDialog Neon Glyphs hold button', () => {
+  it('renders Neon Glyphs + progressive color and restores it after early release', () => {
     const clock = setupClock();
     const { button } = renderDialog();
-    expect(button).toHaveClass('close-dialog__liquid');
-    expect(button.querySelector('.close-dialog__fill')).not.toBeNull();
+    expect(button).toHaveClass('close-dialog__neon');
+    expect(button.querySelector('.close-dialog__neon-glyphs')).not.toBeNull();
     expect(button.style.getPropertyValue('--hold')).toBe('0');
 
     fireEvent.pointerDown(button, { pointerId: 1 });

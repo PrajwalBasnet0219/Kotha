@@ -50,16 +50,13 @@ render.yaml + DEPLOY notes, FAQ); specifically:
   comment "4-digit Gmail code" → 6-digit email code.
 - Admin note `Password changed for {email}.` appends "All other sessions
   were signed out."
-render template (render.yaml; Vercel uses vercel.json): "Gmail SMTP for the
-4-digit verification codes" → 6-digit; "Gmail 4-digit sign-up verification" →
-6-digit. Deploy doc:
-"4-digit" → "6-digit"; `ADMIN_INVITE_CODE` entry removed. B3 on
-Vercel: no serverless in-memory Socket.IO. Shared MongoDB + authenticated HTTP
-polling for live rooms; atomic MongoDB rate limits; Vercel-only deploy docs.
-B13: reduced 5s/8s polling; `GET /studio/sync` ETag + `If-None-Match` /
-304; `/designers` + studio refresh triggered by `kotha:server-changed` +
-local events with slower periodic recovery. (Vercel itself documents native
-WebSockets on Fluid compute; shared external state is still required.)
+Removed `render.yaml`; Vercel uses `vercel.json`. B3 on Vercel: no serverless
+in-memory Socket.IO. Shared MongoDB + authenticated HTTP polling for live
+rooms; atomic MongoDB rate limits; Vercel-only deploy docs. B13: reduced 5s/8s
+polling; `GET /studio/sync` ETag + `If-None-Match` / 304; `/designers` + studio
+refresh triggered by `kotha:server-changed` + local events with slower periodic
+recovery. Wording previously mentioning `render.yaml`, `Render`, or Vercel
+Socket.IO memory was replaced; replacements are shown above.
 
 Removed wording (feature or claim gone, not just rephrased):
 - Client `ADMIN_INVITE_CODE`, `VITE_ADMIN_INVITE`, the old hardcoded
@@ -157,3 +154,17 @@ Removed wording (feature or claim gone, not just rephrased):
   not shorten the hold. Former copy retained here; replacement uses same
   “Yes — hold 5s…” button + 5-second hint. `btn--danger` was removed only
   from this button. Added `CloseAccountDialog.test.tsx`.
+
+2026-12-08 — Neon Glyphs delete button
+- Replaced custom liquid/wave `.close-dialog__fill`, `scaleY`, `scaleX`,
+  `close-liquid-wave`, red bottom-rising fill, liquid wave `::before` /
+  `::after`, `.close-dialog__liquid` with React Bits **Neon Glyphs**
+  (`client/src/components/reactbits/NeonGlyphs.tsx`, source:
+  `reactbits.dev/backgrounds/neon-glyphs`, DavidHDev/react-bits). Button
+  class `.close-dialog__neon`; `.close-dialog__neon-glyphs`; component tuned
+  small; aria hidden; invalid inner `div` adapted to `span`; React Bits
+  original wording / custom liquid wording removed; progressive white→red,
+  black→white, `--hold`, smooth reset + 5s hold retained. React Bits
+  `MIT + Commons Clause` preserved in `NeonGlyphs.LICENSE`; component is
+  vendored only as part of this app, not for standalone redistribution.
+- `render.yaml` removed; Vercel uses `vercel.json`. No Render deployment.

@@ -76,7 +76,7 @@ function body(options: OtpMailOptions, line: string) {
   return { text, html };
 }
 
-/** HTTPS sender for hosts that block outbound SMTP (Vercel, Render free). */
+/** HTTPS sender for hosts that block outbound SMTP (Vercel). */
 type Rendered = { to: string; subject: string; text: string; html: string };
 
 async function sendViaResend(options: Rendered): Promise<void> {

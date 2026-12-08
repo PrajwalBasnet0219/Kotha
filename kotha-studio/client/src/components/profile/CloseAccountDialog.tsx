@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import NeonGlyphs from '../reactbits/NeonGlyphs';
 
 type Props = {
   open: boolean;
@@ -108,7 +109,7 @@ export function CloseAccountDialog({ open, email, busy = false, onCancel, onConf
 
           <button
             type="button"
-            className={`btn close-dialog__yes close-dialog__liquid ${hold > 0 ? 'is-holding' : ''}`}
+            className={`btn close-dialog__yes close-dialog__neon ${hold > 0 ? 'is-holding' : ''}`}
             style={{ ['--hold' as string]: String(hold) }}
             disabled={busy || hold >= 1}
             aria-label="Hold for five seconds to permanently delete"
@@ -117,7 +118,29 @@ export function CloseAccountDialog({ open, email, busy = false, onCancel, onConf
             onPointerCancel={cancelHold}
             onPointerLeave={cancelHold}
           >
-            <span className="close-dialog__fill" aria-hidden="true" />
+            <NeonGlyphs
+              className="close-dialog__neon-glyphs"
+              aria-hidden="true"
+              cellSize={6}
+              depth={4}
+              tilt={20}
+              perspective={45}
+              sway={0.15}
+              speed={0.18}
+              density={0.12}
+              trails={0.15}
+              glow={0.45}
+              flicker={0.15}
+              scramble={0.3}
+              brightness={0.75}
+              fade={0.5}
+              aberration={0.25}
+              opacity={hold > 0 ? 1 : 0.45}
+              intro={false}
+              mouseInteraction={false}
+              burstOnClick={false}
+              paused={reduced}
+            />
             <span className="close-dialog__yes-text">
               {hold >= 1 || busy ? 'Deleting…' : hold > 0 ? `Hold… ${Math.ceil((1 - hold) * 5)}s` : 'Yes — hold 5s to delete'}
             </span>
