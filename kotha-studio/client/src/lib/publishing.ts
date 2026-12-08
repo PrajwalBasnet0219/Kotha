@@ -1,5 +1,6 @@
 import { getDb, mutate, withActivity, uid, statusForLifecycle, lifecycleOf, type LifecycleState, type ProjectRecord } from './store';
 import { createServerShare, revokeServerShare } from './studioSync';
+import { wallLength } from '../blueprint/geometry';
 import type { BlueprintDoc } from '../blueprint/types';
 
 const keyFor = (projectId: string) => `kotha:blueprint:${projectId}`;
@@ -29,6 +30,7 @@ function normalised(doc: BlueprintDoc): string {
         .map((wall) => ({
           a: [round(wall.a.x), round(wall.a.y)],
           b: [round(wall.b.x), round(wall.b.y)],
+          curve: wall.curve ? [round(wall.curve.x), round(wall.curve.y)] : null,
           t: round(wall.thickness),
         }))
         .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
@@ -107,7 +109,7 @@ export async function runChecks(project: ProjectRecord, dbProjects: ProjectRecor
       if (m2 < 0.5) issues.push(`${floor.name}: “${room.name}” is smaller than half a square metre.`);
     });
     floor.walls.forEach((wall) => {
-      const length = Math.hypot(wall.b.x - wall.a.x, wall.b.y - wall.a.y);
+      const length = wallLength(wall);
       if (length < 300) issues.push(`${floor.name}: a wall is shorter than 300 mm.`);
       if (!Number.isFinite(length)) issues.push(`${floor.name}: a wall has invalid coordinates.`);
     });
@@ -117,7 +119,7 @@ export async function runChecks(project: ProjectRecord, dbProjects: ProjectRecor
         issues.push(`${floor.name}: an opening is not attached to a wall.`);
         return;
       }
-      const length = Math.hypot(wall.b.x - wall.a.x, wall.b.y - wall.a.y);
+      const length = wallLength(wall);
       if (opening.width < 300 || opening.width > length) {
         issues.push(`${floor.name}: an opening does not fit its wall.`);
       }

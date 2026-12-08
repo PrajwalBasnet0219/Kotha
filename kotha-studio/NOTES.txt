@@ -239,3 +239,15 @@ Removed wording (feature or claim gone, not just rephrased):
   `Expires`; can still remove. Original `Remove` wording moved here.
 - Neon Glyphs `.close-dialog__neon-glyphs` progressive `filter` blur
   `calc(var(--hold) * 4px)` + opacity + `.35s`; release resets; button sharp.
+
+2026-12-08 — wall bending + joined-wall removal
+- Replaced `unjoin`, `rejoin`, `join`, `unjoinWalls`, `rejoinWalls`, `joinWalls`,
+  `wallJoints`, `freeA`, `freeB`, `onToggleEnd`, `Joined`, `Detached`, `Join`,
+  `NOT JOINED`, joined propagation; Unjoin / Rejoin / Join walls removed.
+- `Wall` `curve?: Pt`, quadratic Bézier; `wallControlPoint`, `isCurvedWall`,
+  `curveParameterAtOffset`, `curvedSlice`, `wallAngleAt`; `wallLength`,
+  `pointOnWall`, `projectOnWall`, `wallSegmentsFor`, `splitWall` curved;
+  `rendering` `Bend` handle + `Straight` / `Curved`; rendering `PlanCanvas`,
+  `Scene3D`, `BlueprintThumbnail`, `planSvg`; `curve` sync; movement + copy +
+  transforms carry curve; selected wall / room moves leave shared + neighbour
+  walls + room2 / room3 untouched; shared-wall + door rendering retained.

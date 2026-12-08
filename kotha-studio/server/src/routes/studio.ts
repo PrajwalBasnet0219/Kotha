@@ -70,8 +70,7 @@ const wallSchema = z
     a: pointSchema,
     b: pointSchema,
     thickness: finiteNumber.nonnegative(),
-    freeA: z.boolean().optional(),
-    freeB: z.boolean().optional(),
+    curve: pointSchema.optional(),
   })
   .passthrough();
 const openingSchema = z

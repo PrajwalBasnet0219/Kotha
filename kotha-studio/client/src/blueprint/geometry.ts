@@ -29,28 +29,177 @@ export const add = (a: Pt, b: Pt): Pt => ({ x: a.x + b.x, y: a.y + b.y });
 export const sub = (a: Pt, b: Pt): Pt => ({ x: a.x - b.x, y: a.y - b.y });
 export const mul = (a: Pt, k: number): Pt => ({ x: a.x * k, y: a.y * k });
 export const dist = (a: Pt, b: Pt) => Math.hypot(b.x - a.x, b.y - a.y);
-export const wallLength = (w: Wall) => dist(w.a, w.b);
-export const wallAngle = (w: Wall) => Math.atan2(w.b.y - w.a.y, w.b.x - w.a.x);
 
-export function pointOnWall(wall: Wall, offset: number, normal = 0): Pt {
-  const length = wallLength(wall);
-  if (length === 0) return wall.a;
-  const dir = { x: (wall.b.x - wall.a.x) / length, y: (wall.b.y - wall.a.y) / length };
-  const n = { x: -dir.y, y: dir.x };
+const midpoint = (a: Pt, b: Pt): Pt => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+const straightDistance = (wall: Wall) => dist(wall.a, wall.b);
+
+/** Figma-style Bend handle: quadratic Bézier control; absent / centred means straight. */
+export function wallControlPoint(wall: Wall): Pt {
+  return wall.curve ?? midpoint(wall.a, wall.b);
+}
+
+export function isCurvedWall(wall: Wall): boolean {
+  return dist(wallControlPoint(wall), midpoint(wall.a, wall.b)) > 1;
+}
+
+function quadraticPoint(wall: Wall, t: number): Pt {
+  const inverse = 1 - t;
+  const control = wallControlPoint(wall);
   return {
-    x: wall.a.x + dir.x * offset + n.x * normal,
-    y: wall.a.y + dir.y * offset + n.y * normal,
+    x: inverse * inverse * wall.a.x + 2 * inverse * t * control.x + t * t * wall.b.x,
+    y: inverse * inverse * wall.a.y + 2 * inverse * t * control.y + t * t * wall.b.y,
   };
 }
 
+function tangentAt(wall: Wall, t: number): Pt {
+  const inverse = 1 - t;
+  const control = wallControlPoint(wall);
+  const x = 2 * inverse * (control.x - wall.a.x) + 2 * t * (wall.b.x - control.x);
+  const y = 2 * inverse * (control.y - wall.a.y) + 2 * t * (wall.b.y - control.y);
+  const length = Math.hypot(x, y);
+  if (length < 1e-6) {
+    const dx = wall.b.x - wall.a.x;
+    const dy = wall.b.y - wall.a.y;
+    const fallback = Math.hypot(dx, dy) || 1;
+    return { x: dx / fallback, y: dy / fallback };
+  }
+  return { x: x / length, y: y / length };
+}
+
+type CurveSample = { point: Pt; length: number; t: number };
+
+function curveSamples(wall: Wall, count = 32): CurveSample[] {
+  const samples: CurveSample[] = [];
+  let length = 0;
+  let previous = quadraticPoint(wall, 0);
+  samples.push({ point: previous, length, t: 0 });
+  for (let index = 1; index <= count; index += 1) {
+    const t = index / count;
+    const point = quadraticPoint(wall, t);
+    length += dist(previous, point);
+    samples.push({ point, length, t });
+    previous = point;
+  }
+  return samples;
+}
+
+function mixPoint(a: Pt, b: Pt, k: number): Pt {
+  return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+}
+
+function splitBezier(a: Pt, b: Pt, c: Pt, t: number): { left: [Pt, Pt, Pt]; right: [Pt, Pt, Pt] } {
+  const ab = mixPoint(a, b, t);
+  const bc = mixPoint(b, c, t);
+  const middle = mixPoint(ab, bc, t);
+  return { left: [a, ab, middle], right: [middle, bc, c] };
+}
+
+export function curveParameterAtOffset(wall: Wall, offset: number): number {
+  const samples = curveSamples(wall);
+  const total = samples[samples.length - 1].length || 1;
+  const target = Math.max(0, Math.min(total, offset));
+  for (let index = 1; index < samples.length; index += 1) {
+    const current = samples[index];
+    if (target > current.length && index < samples.length - 1) continue;
+    const previous = samples[index - 1];
+    const span = current.length - previous.length || 1;
+    const fraction = Math.max(0, Math.min(1, (target - previous.length) / span));
+    return previous.t + (current.t - previous.t) * fraction;
+  }
+  return 1;
+}
+
+export function curvedSlice(wall: Wall, startOffset: number, endOffset: number): { a: Pt; b: Pt; curve: Pt } {
+  const total = wallLength(wall);
+  const from = curveParameterAtOffset(wall, Math.max(0, Math.min(total, startOffset)));
+  const to = curveParameterAtOffset(wall, Math.max(0, Math.min(total, endOffset)));
+  const p0 = wall.a;
+  const p1 = wallControlPoint(wall);
+  const p2 = wall.b;
+  if (from <= 1e-6 && to >= 1 - 1e-6) return { a: p0, b: p2, curve: p1 };
+
+  let slice: [Pt, Pt, Pt] = [p0, p1, p2];
+  if (from > 1e-6) slice = splitBezier(p0, p1, p2, from).right;
+  if (to < 1 - 1e-6) {
+    const remaining = to - from;
+    const relative = from > 1e-6 ? remaining / (1 - from) : to;
+    slice = splitBezier(...slice, relative).left;
+  }
+  return { a: slice[0], b: slice[2], curve: slice[1] };
+}
+
+function sampleAtOffset(wall: Wall, offset: number): { point: Pt; tangent: Pt } {
+  const t = curveParameterAtOffset(wall, offset);
+  return { point: quadraticPoint(wall, t), tangent: tangentAt(wall, t) };
+}
+
+export function wallLength(wall: Wall): number {
+  if (!isCurvedWall(wall)) return straightDistance(wall);
+  const samples = curveSamples(wall);
+  return samples[samples.length - 1].length;
+}
+
+/** Tangent angle in plan radians; `offset` defaults to wall midpoint. */
+export function wallAngleAt(wall: Wall, offset = wallLength(wall) / 2): number {
+  if (!isCurvedWall(wall)) return Math.atan2(wall.b.y - wall.a.y, wall.b.x - wall.a.x);
+  const tangent = sampleAtOffset(wall, offset).tangent;
+  return Math.atan2(tangent.y, tangent.x);
+}
+
+export const wallAngle = (wall: Wall) => wallAngleAt(wall);
+
+export function pointOnWall(wall: Wall, offset: number, normal = 0): Pt {
+  if (!isCurvedWall(wall)) {
+    const length = straightDistance(wall);
+    if (length === 0) return wall.a;
+    const dir = { x: (wall.b.x - wall.a.x) / length, y: (wall.b.y - wall.a.y) / length };
+    const n = { x: -dir.y, y: dir.x };
+    return {
+      x: wall.a.x + dir.x * offset + n.x * normal,
+      y: wall.a.y + dir.y * offset + n.y * normal,
+    };
+  }
+  const { point, tangent } = sampleAtOffset(wall, offset);
+  const n = { x: -tangent.y, y: tangent.x };
+  return { x: point.x + n.x * normal, y: point.y + n.y * normal };
+}
+
 export function projectOnWall(wall: Wall, p: Pt): { offset: number; distance: number } {
+  if (!isCurvedWall(wall)) {
+    const length = straightDistance(wall);
+    if (length === 0) return { offset: 0, distance: dist(p, wall.a) };
+    const dir = { x: (wall.b.x - wall.a.x) / length, y: (wall.b.y - wall.a.y) / length };
+    const t = (p.x - wall.a.x) * dir.x + (p.y - wall.a.y) * dir.y;
+    const clamped = Math.max(0, Math.min(length, t));
+    const foot = { x: wall.a.x + dir.x * clamped, y: wall.a.y + dir.y * clamped };
+    return { offset: clamped, distance: dist(p, foot) };
+  }
+
   const length = wallLength(wall);
-  if (length === 0) return { offset: 0, distance: dist(p, wall.a) };
-  const dir = { x: (wall.b.x - wall.a.x) / length, y: (wall.b.y - wall.a.y) / length };
-  const t = (p.x - wall.a.x) * dir.x + (p.y - wall.a.y) * dir.y;
-  const clamped = Math.max(0, Math.min(length, t));
-  const foot = { x: wall.a.x + dir.x * clamped, y: wall.a.y + dir.y * clamped };
-  return { offset: clamped, distance: dist(p, foot) };
+  const distanceAt = (offset: number): number => dist(p, pointOnWall(wall, offset));
+  let bestOffset = 0;
+  let bestDistance = Infinity;
+  const slices = 48;
+  for (let index = 0; index <= slices; index += 1) {
+    const offset = (length * index) / slices;
+    const distance = distanceAt(offset);
+    if (distance < bestDistance) {
+      bestOffset = offset;
+      bestDistance = distance;
+    }
+  }
+
+  const span = length / slices;
+  let lower = Math.max(0, bestOffset - span);
+  let upper = Math.min(length, bestOffset + span);
+  for (let iteration = 0; iteration < 28; iteration += 1) {
+    const first = lower + (upper - lower) / 3;
+    const second = upper - (upper - lower) / 3;
+    if (distanceAt(first) < distanceAt(second)) upper = second;
+    else lower = first;
+  }
+  const offset = (lower + upper) / 2;
+  return { offset, distance: distanceAt(offset) };
 }
 
 export function polygonArea(points: Pt[]): number {
@@ -246,7 +395,17 @@ export function wallSegmentsFor(floor: Floor, wall: Wall): Array<[number, number
   }
   if (cursor < length - 1) segments.push([cursor, length]);
   if (!segments.length) segments.push([0, length]);
-  return segments;
+  if (!isCurvedWall(wall)) return segments;
+
+  // Facet a curved arc smoothly; openings still cut arc-length intervals.
+  const subdivided: Array<[number, number]> = [];
+  for (const [from, to] of segments) {
+    const pieces = Math.max(1, Math.ceil((to - from) / 300));
+    for (let index = 0; index < pieces; index += 1) {
+      subdivided.push([from + ((to - from) * index) / pieces, from + ((to - from) * (index + 1)) / pieces]);
+    }
+  }
+  return subdivided;
 }
 
 /** True when `cover` lies on the same line as `wall` and spans all of it. */
@@ -299,31 +458,13 @@ export function uniqueWalls(floor: Floor): Wall[] {
   for (const wall of floor.walls) {
     const a = `${Math.round(wall.a.x)}:${Math.round(wall.a.y)}`;
     const b = `${Math.round(wall.b.x)}:${Math.round(wall.b.y)}`;
-    const key = [a, b].sort().join('|');
+    const curveKey = wall.curve ? `${Math.round(wall.curve.x)}:${Math.round(wall.curve.y)}` : '';
+    const key = `${[a, b].sort().join('|')}|${curveKey}`;
     if (seen.has(key)) continue;
     seen.add(key);
     out.push(wall);
   }
   return out;
-}
-
-/** Corners where two or more wall ends meet. The plan draws a join tick here. */
-export function wallJoints(floor: Floor): Array<{ point: Pt; count: number }> {
-  const map = new Map<string, { point: Pt; count: number }>();
-  for (const wall of floor.walls) {
-    const ends: Array<[Pt, boolean | undefined]> = [
-      [wall.a, wall.freeA],
-      [wall.b, wall.freeB],
-    ];
-    for (const [point, free] of ends) {
-      if (free) continue;
-      const key = `${Math.round(point.x / 10)}:${Math.round(point.y / 10)}`;
-      const found = map.get(key);
-      if (found) found.count += 1;
-      else map.set(key, { point: { ...point }, count: 1 });
-    }
-  }
-  return [...map.values()].filter((joint) => joint.count > 1);
 }
 
 /** True when every vertex of `inner` sits inside `outer`. */

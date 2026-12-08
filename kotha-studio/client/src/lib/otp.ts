@@ -4,7 +4,7 @@ import { readAccessToken, writeAccessToken } from './tokenStore';
 /**
  * Sign-up / reset verification codes.
  *
- * The published site serves the API from the same Render service, so a
+ * The published site serves the API from the same Vercel service, so a
  * relative `/api/v1` works everywhere. Set `VITE_API_URL` only when the API
  * lives on another host.
  */

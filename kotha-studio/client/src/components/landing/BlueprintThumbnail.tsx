@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Floor, Pt } from '../../blueprint/types';
 import type { BlueprintDoc } from '../../blueprint/types';
+import { pointOnWall, wallLength, wallSegmentsFor } from '../../blueprint/geometry';
 import { readBlueprintDocument } from '../../blueprint/useBlueprint';
 import { fetchSharedPlan } from '../../lib/studioSync';
 
@@ -21,7 +22,10 @@ function renderSvg(projectId: string, projectName = '') {
   if (!floor) return null;
 
   const pts: Pt[] = [];
-  for (const wall of floor.walls) { pts.push(wall.a, wall.b); }
+  for (const wall of floor.walls) {
+    pts.push(wall.a, wall.b);
+    if (wall.curve) pts.push(wall.curve);
+  }
   for (const room of floor.rooms) { pts.push(...room.points); }
   for (const piece of floor.furniture) {
     pts.push({ x: piece.x - piece.w / 2, y: piece.y - piece.d / 2 }, { x: piece.x + piece.w / 2, y: piece.y + piece.d / 2 });
@@ -66,23 +70,27 @@ function renderSvg(projectId: string, projectName = '') {
         />
       ))}
       {/* walls */}
-      {floor.walls.map((wall) => (
-        <line
-          key={`w${wall.id}`}
-          x1={wall.a.x} y1={wall.a.y} x2={wall.b.x} y2={wall.b.y}
-          stroke="currentColor" strokeWidth={Math.max(vbW, vbH) * 0.003} strokeLinecap="square"
-        />
-      ))}
+      {floor.walls.flatMap((wall) =>
+        wallSegmentsFor(floor, wall).map(([from, to], index) => {
+          const a = pointOnWall(wall, from);
+          const b = pointOnWall(wall, to);
+          return (
+            <line
+              key={`w${wall.id}-${index}`}
+              x1={a.x} y1={a.y} x2={b.x} y2={b.y}
+              stroke="currentColor" strokeWidth={Math.max(vbW, vbH) * 0.003} strokeLinecap="square"
+            />
+          );
+        }),
+      )}
       {/* openings */}
       {floor.openings.map((opening) => {
         const wall = floor.walls.find((w) => w.id === opening.wallId);
         if (!wall) return null;
-        const len = Math.hypot(wall.b.x - wall.a.x, wall.b.y - wall.a.y);
+        const len = wallLength(wall);
         if (!len) return null;
-        const t = (opening.offset + (opening.width ?? 0) / 2) / len;
-        const x = wall.a.x + (wall.b.x - wall.a.x) * t;
-        const y = wall.a.y + (wall.b.y - wall.a.y) * t;
-        return <circle key={`o${opening.id}`} cx={x} cy={y} r={Math.max(vbW, vbH) * 0.006} fill="currentColor" fillOpacity={0.5} />;
+        const center = pointOnWall(wall, opening.offset);
+        return <circle key={`o${opening.id}`} cx={center.x} cy={center.y} r={Math.max(vbW, vbH) * 0.006} fill="currentColor" fillOpacity={0.5} />;
       })}
     </svg>
   );

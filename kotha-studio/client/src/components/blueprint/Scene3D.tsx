@@ -4,7 +4,7 @@ import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { gsap, reducedMotion } from '../../lib/motion';
-import { openingSpan, polygonInsidePolygon, projectOnWall, snap, validateOpening, wallAngle, wallLength, wallSegmentsFor, visibleWalls } from '../../blueprint/geometry';
+import { openingSpan, pointOnWall, polygonInsidePolygon, projectOnWall, snap, validateOpening, wallAngleAt, wallLength, wallSegmentsFor, visibleWalls } from '../../blueprint/geometry';
 import type { Floor, FurnitureItem, Human, Opening, Pt, Wall } from '../../blueprint/types';
 
 type SceneProps = {
@@ -41,10 +41,8 @@ function wallSegments(floor: Floor, wall: Wall): Array<[number, number]> {
 }
 
 function wallPoint(wall: Wall, offset: number) {
-  const length = wallLength(wall) || 1;
-  const dx = (wall.b.x - wall.a.x) / length;
-  const dy = (wall.b.y - wall.a.y) / length;
-  return { x: (wall.a.x + dx * offset) / 1000, z: (wall.a.y + dy * offset) / 1000 };
+  const p = pointOnWall(wall, offset);
+  return { x: p.x / 1000, z: p.y / 1000 };
 }
 
 
@@ -137,7 +135,6 @@ function WallMesh({
   ghost?: boolean;
   opacity?: number;
 }) {
-  const angle = wallAngle(wall);
   const shade = ghost ? opacity : 1;
   return (
     <group>
@@ -147,11 +144,12 @@ function WallMesh({
         const length = Math.hypot(b.x - a.x, b.z - a.z);
         if (length < 0.001) return null;
         const mid = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
+        const segmentAngle = Math.atan2(b.z - a.z, b.x - a.x);
         return (
           <mesh
             key={`${wall.id}-${index}`}
             position={[mid.x, height / 2000, mid.z]}
-            rotation={[0, -angle, 0]}
+            rotation={[0, -segmentAngle, 0]}
             castShadow
             receiveShadow
           >
@@ -188,7 +186,7 @@ function OpeningMesh({
   const span = openingSpan(floor, opening);
   if (!span) return null;
   const { wall } = span;
-  const angle = wallAngle(wall);
+  const angle = wallAngleAt(wall, offset ?? opening.offset);
   const center = wallPoint(wall, offset ?? opening.offset);
   const width = opening.width / 1000;
   const sill = opening.sill / 1000;
@@ -618,7 +616,10 @@ function RoofMesh({
   const roof = floor.roof;
   if (!roof) return null;
   const points: Pt[] = [];
-  floor.walls.forEach((wall) => points.push(wall.a, wall.b));
+  floor.walls.forEach((wall) => {
+    points.push(wall.a, wall.b);
+    if (wall.curve) points.push(wall.curve);
+  });
   floor.rooms.forEach((room) => points.push(...room.points));
   if (points.length < 3) return null;
   const xs = points.map((point) => point.x / 1000);
@@ -926,7 +927,10 @@ function Scene({
   const bounds = useMemo(() => {
     const points: Array<{ x: number; y: number }> = [];
     shown.forEach((entry) => {
-      entry.walls.forEach((wall) => points.push(wall.a, wall.b));
+      entry.walls.forEach((wall) => {
+        points.push(wall.a, wall.b);
+        if (wall.curve) points.push(wall.curve);
+      });
       entry.rooms.forEach((room) => points.push(...room.points));
     });
     if (!points.length) return { cx: 2, cz: 2, span: 8 };

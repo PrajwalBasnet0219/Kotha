@@ -17,7 +17,8 @@ import {
   validateFurniture,
   validateOpening,
   wallAngle,
-  wallJoints,
+  wallAngleAt,
+  wallControlPoint,
   wallLength,
   wallSegmentsFor,
   visibleWalls,
@@ -84,12 +85,13 @@ type PlanCanvasProps = {
   onCursorMove?: (point: Pt) => void;
 };
 
-type WallPreview = { a: Pt; b: Pt };
+type WallPreview = { a: Pt; b: Pt; curve?: Pt };
 
 type Drag =
   | { kind: 'furniture'; id: string; start: Pt; origin: { x: number; y: number }; preview: FurnitureItem; moved: boolean }
   | { kind: 'opening'; id: string; wallId: string; startOffset: number; preview: number; moved: boolean }
   | { kind: 'wall'; id: string; start: Pt; preview: WallPreview; moved: boolean }
+  | { kind: 'curve'; id: string; preview: Pt; moved: boolean }
   | { kind: 'room'; id: string; start: Pt; preview: Pt[]; startPoints: Pt[]; moved: boolean }
   | { kind: 'note'; id: string; start: Pt; origin: Pt; preview: Pt; moved: boolean }
   | { kind: 'human'; id: string; start: Pt; origin: Pt; preview: Pt; moved: boolean }
@@ -419,7 +421,10 @@ export function PlanCanvas({
 
   const fit = useCallback(() => {
     const points: Pt[] = [];
-    floor.walls.forEach((wall) => points.push(wall.a, wall.b));
+    floor.walls.forEach((wall) => {
+      points.push(wall.a, wall.b);
+      if (wall.curve) points.push(wall.curve);
+    });
     floor.rooms.forEach((room) => points.push(...room.points));
     if (points.length === 0) {
       setCenter({ x: 2100, y: 1800 });
@@ -524,7 +529,7 @@ export function PlanCanvas({
       x: snap(last.x + Math.cos(snapped) * distance),
       y: snap(last.y + Math.sin(snapped) * distance),
     };
-    // Join to a nearby existing corner when one is close enough to be intended.
+    // Snap to a nearby existing corner when one is close enough to be intended.
     const endpoint = snapEndpoint(floor, point);
     return dist(endpoint, last) >= MIN_WALL ? endpoint : point;
   };
@@ -821,6 +826,11 @@ export function PlanCanvas({
       setDrag({ ...drag, current: p, moved: drag.moved || dist(drag.start, p) > 12 / zoom });
       return;
     }
+    if (drag?.kind === 'curve') {
+      const snapped = snapPt(p);
+      setDrag({ ...drag, preview: snapped, moved: true });
+      return;
+    }
     if (drag?.kind === 'wall') {
       const wall = floor.walls.find((entry) => entry.id === drag.id);
       if (!wall) return;
@@ -831,6 +841,7 @@ export function PlanCanvas({
         preview: {
           a: { x: wall.a.x + dx, y: wall.a.y + dy },
           b: { x: wall.b.x + dx, y: wall.b.y + dy },
+          ...(wall.curve ? { curve: { x: wall.curve.x + dx, y: wall.curve.y + dy } } : {}),
         },
         moved: drag.moved || Math.abs(dx) + Math.abs(dy) > 1,
       });
@@ -961,37 +972,38 @@ export function PlanCanvas({
       setDrag(null);
       return;
     }
+    if (drag?.kind === 'curve') {
+      if (drag.moved) {
+        commitFloor((current) => ({
+          ...current,
+          walls: current.walls.map((wall) => (wall.id === drag.id ? { ...wall, curve: drag.preview } : wall)),
+        }));
+        onStatus('Wall bend updated.', 'ok');
+      }
+      setDrag(null);
+      return;
+    }
     if (drag?.kind === 'wall') {
       if (drag.moved) {
         const from = floor.walls.find((wall) => wall.id === drag.id);
         if (from) {
           const dx = drag.preview.a.x - from.a.x;
           const dy = drag.preview.a.y - from.a.y;
-          const moved = (point: Pt) => ({ x: point.x + dx, y: point.y + dy });
-          const hits = (point: Pt, end: Pt) => Math.abs(point.x - end.x) < 1 && Math.abs(point.y - end.y) < 1;
-          // Rooms follow the wall; neighbouring walls follow only through joined ends.
-          const touches = (point: Pt) => hits(point, from.a) || hits(point, from.b);
-          const pulls = (point: Pt, free?: boolean) =>
-            !free && ((hits(point, from.a) && !from.freeA) || (hits(point, from.b) && !from.freeB));
+          const moved = (point: Pt): Pt => ({ x: point.x + dx, y: point.y + dy });
           commitFloor((current) => ({
             ...current,
-            walls: current.walls.map((wall) => {
-              if (wall.id === drag.id) {
-                return { ...wall, a: moved(wall.a), b: moved(wall.b) };
-              }
-              // Keep corners joined: every endpoint that met the moved wall moves with it.
-              return {
-                ...wall,
-                a: pulls(wall.a, wall.freeA) ? moved(wall.a) : wall.a,
-                b: pulls(wall.b, wall.freeB) ? moved(wall.b) : wall.b,
-              };
-            }),
-            rooms: current.rooms.map((room) => ({
-              ...room,
-              points: room.points.map((point) => (touches(point) ? moved(point) : point)),
-            })),
+            walls: current.walls.map((wall) =>
+              wall.id === drag.id
+                ? {
+                    ...wall,
+                    a: moved(wall.a),
+                    b: moved(wall.b),
+                    ...(wall.curve ? { curve: moved(wall.curve) } : {}),
+                  }
+                : wall,
+            ),
           }));
-          onStatus('Wall moved. Joined corners came with it; detached ends stayed.', 'ok');
+          onStatus('Wall moved; shared and neighbouring walls stayed.', 'ok');
         }
       }
       setDrag(null);
@@ -1001,26 +1013,19 @@ export function PlanCanvas({
       if (drag.moved) {
         const dx = drag.preview[0].x - drag.startPoints[0].x;
         const dy = drag.preview[0].y - drag.startPoints[0].y;
-        const matches = (point: Pt) =>
-          drag.startPoints.some((origin) => Math.abs(origin.x - point.x) < 1 && Math.abs(origin.y - point.y) < 1);
-        const moved = (point: Pt) => ({ x: point.x + dx, y: point.y + dy });
+        // Room moves never pull shared / neighbouring walls. Walls are edited separately.
         commitFloor((current) => ({
           ...current,
           rooms: current.rooms.map((room) =>
             room.id === drag.id ? { ...room, points: drag.preview } : room,
           ),
-          walls: current.walls.map((wall) => ({
-            ...wall,
-            a: matches(wall.a) ? moved(wall.a) : wall.a,
-            b: matches(wall.b) ? moved(wall.b) : wall.b,
-          })),
           furniture: current.furniture.map((item) =>
             pointInPolygon({ x: item.x, y: item.y }, drag.startPoints)
               ? { ...item, x: item.x + dx, y: item.y + dy }
               : item,
           ),
         }));
-        onStatus('Room moved with its walls and furniture.', 'ok');
+        onStatus('Room moved; shared and neighbouring walls stayed.', 'ok');
       }
       setDrag(null);
       return;
@@ -1148,6 +1153,14 @@ export function PlanCanvas({
     svgRef.current?.setPointerCapture(event.pointerId);
   };
 
+  const startCurveDrag = (event: React.PointerEvent, wall: Wall) => {
+    if (tool !== 'select') return;
+    event.stopPropagation();
+    onSelect({ kind: 'wall', id: wall.id });
+    setDrag({ kind: 'curve', id: wall.id, preview: snapPt(toWorld(event)), moved: false });
+    svgRef.current?.setPointerCapture(event.pointerId);
+  };
+
   const startRoomDrag = (event: React.PointerEvent, room: Room) => {
     if (tool !== 'select') return;
     event.stopPropagation();
@@ -1225,23 +1238,7 @@ export function PlanCanvas({
       ? nearestSnap(floor, hover)
       : null;
 
-  /** A corner that is close but not actually joined. Show the gap in millimetres. */
-  const nearMiss = (() => {
-    const target = draftPreview;
-    if (!target) return null;
-    let best: { point: Pt; distance: number } | null = null;
-    for (const wall of floor.walls) {
-      for (const point of [wall.a, wall.b]) {
-        const distance = dist(target, point);
-        if (distance > 1 && distance < 700 && (!best || distance < best.distance)) {
-          best = { point, distance };
-        }
-      }
-    }
-    return best;
-  })();
-
-  const dragCheck =
+const dragCheck =
     drag?.kind === 'furniture' ? validateFurniture(floor, drag.preview, drag.id) : null;
 
   return (
@@ -1320,18 +1317,20 @@ export function PlanCanvas({
                       })() : null}
                     </g>
                   ))}
-                  {lower.walls.map((wall) => (
-                    <line
-                      key={wall.id}
-                      x1={wall.a.x}
-                      y1={wall.a.y}
-                      x2={wall.b.x}
-                      y2={wall.b.y}
-                      stroke="var(--ink)"
-                      strokeWidth={wall.thickness}
-                      opacity={Math.max(0.04, fade * 0.55)}
-                    />
-                  ))}
+                  {lower.walls.flatMap((wall) =>
+                    segmentsForWall(lower, wall).map(([a, b], index) => (
+                      <line
+                        key={`${wall.id}-${index}`}
+                        x1={a.x}
+                        y1={a.y}
+                        x2={b.x}
+                        y2={b.y}
+                        stroke="var(--ink)"
+                        strokeWidth={wall.thickness}
+                        opacity={Math.max(0.04, fade * 0.55)}
+                      />
+                    )),
+                  )}
                 </g>
               );
             })}
@@ -1512,7 +1511,9 @@ export function PlanCanvas({
               const shown =
                 drag?.kind === 'wall' && drag.id === wall.id
                   ? { ...wall, ...drag.preview }
-                  : wall;
+                  : drag?.kind === 'curve' && drag.id === wall.id
+                    ? { ...wall, curve: drag.preview }
+                    : wall;
               const isSelected = selected?.kind === 'wall' && selected.id === wall.id;
               const isHighlighted = highlight.includes(wall.id);
               const isHovered = hoverId === wall.id && tool === 'select';
@@ -1548,17 +1549,16 @@ export function PlanCanvas({
                       />
                     </g>
                   ))}
-                  {isSelected || isHighlighted || isHovered ? (
-                    <line
-                      x1={shown.a.x}
-                      y1={shown.a.y}
-                      x2={shown.b.x}
-                      y2={shown.b.y}
-                      stroke={isHighlighted || isHovered ? 'var(--select-blue)' : 'var(--ink)'}
-                      strokeWidth={12}
-                      strokeDasharray="60 50"
-                      opacity={0.55}
-                      style={{ pointerEvents: 'none' }}
+                  {isSelected ? (
+                    <circle
+                      cx={wallControlPoint(shown).x}
+                      cy={wallControlPoint(shown).y}
+                      r={110}
+                      fill="var(--paper, #fff)"
+                      stroke="var(--select-blue)"
+                      strokeWidth={18}
+                      onPointerDown={(event) => startCurveDrag(event, shown)}
+                      style={{ cursor: 'grab' }}
                     />
                   ) : null}
                 </g>
@@ -1566,95 +1566,23 @@ export function PlanCanvas({
             })
           : null}
 
-        {layers.walls ? (
-          <g style={{ pointerEvents: 'none' }} aria-hidden="true">
-            {wallJoints(floor).map((joint, index) => (
-              <g key={`joint-${index}`}>
-                <line
-                  x1={joint.point.x - 170}
-                  y1={joint.point.y - 170}
-                  x2={joint.point.x + 170}
-                  y2={joint.point.y + 170}
-                  stroke="var(--ink)"
-                  strokeWidth={14}
-                  opacity={0.55}
-                />
-                <line
-                  x1={joint.point.x - 170}
-                  y1={joint.point.y + 170}
-                  x2={joint.point.x + 170}
-                  y2={joint.point.y - 170}
-                  stroke="var(--ink)"
-                  strokeWidth={14}
-                  opacity={0.55}
-                />
-              </g>
-            ))}
-            {floor.walls.flatMap((wall) =>
-              ([
-                [wall.a, wall.freeA],
-                [wall.b, wall.freeB],
-              ] as Array<[Pt, boolean | undefined]>)
-                .filter(([, free]) => free)
-                .map(([point], end) => (
-                  <circle
-                    key={`free-${wall.id}-${end}`}
-                    cx={point.x}
-                    cy={point.y}
-                    r={95}
-                    fill="var(--paper)"
-                    stroke="var(--ink)"
-                    strokeWidth={14}
-                    opacity={0.85}
-                  />
-                )),
-            )}
-            {nearMiss ? (
-              <g>
-                <line
-                  x1={draftPreview?.x ?? 0}
-                  y1={draftPreview?.y ?? 0}
-                  x2={nearMiss.point.x}
-                  y2={nearMiss.point.y}
-                  stroke="var(--select-blue)"
-                  strokeWidth={16}
-                  strokeDasharray="40 28"
-                />
-                <circle cx={nearMiss.point.x} cy={nearMiss.point.y} r={90} fill="none" stroke="var(--select-blue)" strokeWidth={14} strokeDasharray="30 24" />
-                <text
-                  x={(draftPreview?.x ?? 0) + (nearMiss.point.x - (draftPreview?.x ?? 0)) / 2}
-                  y={(draftPreview?.y ?? 0) + (nearMiss.point.y - (draftPreview?.y ?? 0)) / 2 - 130}
-                  textAnchor="middle"
-                  fontSize={small * 1.15}
-                  className="mono"
-                  fill="var(--select-blue)"
-                >
-                  NOT JOINED · {Math.round(nearMiss.distance)} mm
-                </text>
-              </g>
-            ) : null}
-          </g>
-        ) : null}
-
         {layers.openings
           ? floor.openings.map((opening) => {
               const span = openingSpan(floor, opening);
               if (!span) return null;
               const { wall } = span;
-              const angle = wallAngle(wall);
-              const normal = { x: -Math.sin(angle), y: Math.cos(angle) };
               const isSelected = selected?.kind === 'opening' && selected.id === opening.id;
               const isHighlighted = highlight.includes(opening.id);
               const isHovered = hoverId === opening.id && tool === 'select';
               const previewOffset = drag?.kind === 'opening' && drag.id === opening.id ? drag.preview : opening.offset;
+              const angle = wallAngleAt(wall, previewOffset);
+              const normal = { x: -Math.sin(angle), y: Math.cos(angle) };
               const prevStart = pointOnWall(wall, previewOffset - opening.width / 2);
               const prevEnd = pointOnWall(wall, previewOffset + opening.width / 2);
               const hinge = opening.swing === 1 ? prevStart : prevEnd;
               const leafEnd = { x: hinge.x + normal.x * opening.width, y: hinge.y + normal.y * opening.width };
-              const along = (t: number, offset = 0): Pt => ({
-                x: prevStart.x + (prevEnd.x - prevStart.x) * t + normal.x * offset,
-                y: prevStart.y + (prevEnd.y - prevStart.y) * t + normal.y * offset,
-              });
+              const along = (t: number, offset = 0): Pt =>
+                pointOnWall(wall, previewOffset - opening.width / 2 + opening.width * t, offset);
               const panelCount = Math.max(1, Math.round(opening.panels ?? (opening.kind === 'window' ? 2 : 1)));
               const ink = isSelected ? 'var(--ink)' : isHighlighted || isHovered ? 'var(--select-blue)' : 'var(--ink-55, #666)';
               const style = opening.style ?? (opening.kind === 'door' ? 'single' : 'casement');

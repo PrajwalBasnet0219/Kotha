@@ -175,16 +175,22 @@ export function useBlueprint(projectId: string, projectName: string) {
     return () => window.removeEventListener('storage', onStorage);
   }, [projectId]);
 
+  /** Reload remote content without resetting the user's floor + edit history. */
+  const reloadRemote = useCallback(() => {
+    setDoc(load(projectId, projectName));
+    force((n) => n + 1);
+  }, [projectId, projectName]);
+
   // Reload when shared sync brings in a newer server copy (same tab).
   useEffect(() => {
     const onRemote = (event: Event) => {
       const id = (event as CustomEvent<{ projectId?: string }>).detail?.projectId;
       if (id && id !== projectId) return;
-      reload();
+      reloadRemote();
     };
     window.addEventListener('kotha:remote-blueprint-changed', onRemote);
     return () => window.removeEventListener('kotha:remote-blueprint-changed', onRemote);
-  }, [projectId, reload]);
+  }, [projectId, reloadRemote]);
 
   const persist = useCallback(
     (next: BlueprintDoc) => {
@@ -279,7 +285,7 @@ export function useBlueprint(projectId: string, projectName: string) {
             ...structuredClone(floor),
             id: uid('floor'),
             name: `${doc.floors.length}${doc.floors.length === 1 ? 'st' : doc.floors.length === 2 ? 'nd' : doc.floors.length === 3 ? 'rd' : 'th'} floor`,
-            walls: floor.walls.map((w) => ({ ...w, id: uid('wall') })),
+            walls: floor.walls.map((w) => ({ ...w, id: uid('wall'), ...(w.curve ? { curve: { ...w.curve } } : {}) })),
             openings: floor.openings.map((o) => ({ ...o, id: uid('opening') })),
             rooms: floor.rooms.map((r) => ({ ...r, id: uid('room'), points: r.points.map((p) => ({ ...p })) })),
             furniture: floor.furniture.map((f) => ({ ...f, id: uid('piece') })),

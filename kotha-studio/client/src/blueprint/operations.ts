@@ -1,5 +1,5 @@
 import { uid } from '../lib/store';
-import { wallAngle, wallLength } from './geometry';
+import { curveParameterAtOffset, isCurvedWall, wallAngle, wallControlPoint, wallLength } from './geometry';
 import type { Floor, Note, Opening, Pt, Room, Wall } from './types';
 
 export type SelectionIds = {
@@ -64,7 +64,11 @@ export function moveSelection(floor: Floor, ids: SelectionIds, dx: number, dy: n
   const move = (p: Pt): Pt => ({ x: p.x + dx, y: p.y + dy });
   return {
     ...floor,
-    walls: floor.walls.map((w) => (ids.walls.has(w.id) ? { ...w, a: move(w.a), b: move(w.b) } : w)),
+    walls: floor.walls.map((w) =>
+      ids.walls.has(w.id)
+        ? { ...w, a: move(w.a), b: move(w.b), ...(w.curve ? { curve: move(w.curve) } : {}) }
+        : w,
+    ),
     rooms: floor.rooms.map((r) => (ids.rooms.has(r.id) ? { ...r, points: r.points.map(move) } : r)),
     furniture: floor.furniture.map((f) =>
       ids.furniture.has(f.id) ? { ...f, x: f.x + dx, y: f.y + dy } : f,
@@ -88,7 +92,7 @@ export function copySelection(floor: Floor, ids: SelectionIds, dx = 0, dy = 0): 
       const id = uid('wall');
       wallMap.set(w.id, id);
       newIds.push(id);
-      return { ...w, id, a: move(w.a), b: move(w.b) };
+      return { ...w, id, a: move(w.a), b: move(w.b), ...(w.curve ? { curve: move(w.curve) } : {}) };
     });
 
   const rooms: Room[] = floor.rooms
@@ -149,7 +153,11 @@ export function rotateSelection(floor: Floor, ids: SelectionIds, degrees: number
   });
   return {
     ...floor,
-    walls: floor.walls.map((w) => (ids.walls.has(w.id) ? { ...w, a: rotate(w.a), b: rotate(w.b) } : w)),
+    walls: floor.walls.map((w) =>
+      ids.walls.has(w.id)
+        ? { ...w, a: rotate(w.a), b: rotate(w.b), ...(w.curve ? { curve: rotate(w.curve) } : {}) }
+        : w,
+    ),
     rooms: floor.rooms.map((r) => (ids.rooms.has(r.id) ? { ...r, points: r.points.map(rotate) } : r)),
     furniture: floor.furniture.map((f) =>
       ids.furniture.has(f.id)
@@ -167,7 +175,11 @@ export function mirrorSelection(floor: Floor, ids: SelectionIds, axis: 'h' | 'v'
     axis === 'v' ? { x: centre.x * 2 - p.x, y: p.y } : { x: p.x, y: centre.y * 2 - p.y };
   return {
     ...floor,
-    walls: floor.walls.map((w) => (ids.walls.has(w.id) ? { ...w, a: mirror(w.a), b: mirror(w.b) } : w)),
+    walls: floor.walls.map((w) =>
+      ids.walls.has(w.id)
+        ? { ...w, a: mirror(w.a), b: mirror(w.b), ...(w.curve ? { curve: mirror(w.curve) } : {}) }
+        : w,
+    ),
     rooms: floor.rooms.map((r) => (ids.rooms.has(r.id) ? { ...r, points: r.points.map(mirror) } : r)),
     furniture: floor.furniture.map((f) =>
       ids.furniture.has(f.id)
@@ -196,6 +208,7 @@ export function offsetSelection(floor: Floor, ids: SelectionIds, distance: numbe
         id: uid('wall'),
         a: { x: w.a.x + nx, y: w.a.y + ny },
         b: { x: w.b.x + nx, y: w.b.y + ny },
+        ...(w.curve ? { curve: { x: w.curve.x + nx, y: w.curve.y + ny } } : {}),
       };
     });
   return { ...floor, walls: [...floor.walls, ...walls] };
@@ -225,6 +238,8 @@ export function trimOrExtendWall(
 ): { floor: Floor; length: number } | null {
   const wall = floor.walls.find((w) => w.id === wallId);
   if (!wall) return null;
+  // Curved trim ends are supported in WallInspector; curve/curve crossing search is not.
+  if (isCurvedWall(wall)) return null;
 
   let best: { point: Pt; score: number } | null = null;
   for (const other of floor.walls) {
@@ -246,7 +261,8 @@ export function trimOrExtendWall(
   }
   if (!best) return null;
 
-  const next: Wall = { ...wall, [end]: best.point } as Wall;
+  const { curve: _curve, ...straightWall } = wall;
+  const next: Wall = { ...straightWall, [end]: best.point } as Wall;
   const length = wallLength(next);
   const dropped = floor.openings.filter((opening) => {
     if (opening.wallId !== wall.id) return false;
@@ -361,7 +377,7 @@ export function insertBlock(floor: Floor, block: Block, at: Pt): CopyResult {
     const id = uid('wall');
     wallMap.set(w.id, id);
     newIds.push(id);
-    return { ...w, id, a: move(w.a), b: move(w.b) };
+    return { ...w, id, a: move(w.a), b: move(w.b), ...(w.curve ? { curve: move(w.curve) } : {}) };
   });
   const rooms = block.rooms.map((r) => {
     const id = uid('room');
@@ -457,15 +473,49 @@ export function splitWall(floor: Floor, wallId: string, at = 0.5): { floor: Floo
   const length = wallLength(wall);
   if (length < 600) return null;
   const t = Math.max(0.15, Math.min(0.85, at));
+  const firstId = uid('wall');
+  const secondId = uid('wall');
+
+  if (isCurvedWall(wall)) {
+    const parameter = curveParameterAtOffset(wall, length * t);
+    const mix = (a: Pt, b: Pt, k: number): Pt => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
+    const p0 = wall.a;
+    const p1 = wallControlPoint(wall);
+    const p2 = wall.b;
+    const leftControl = mix(p0, p1, parameter);
+    const rightControl = mix(p1, p2, parameter);
+    const point = mix(leftControl, rightControl, parameter);
+    const first = { ...wall, id: firstId, b: point, curve: leftControl };
+    const firstLength = wallLength(first);
+    const second = { ...wall, id: secondId, a: point, curve: rightControl };
+    const openings = floor.openings.flatMap((opening) => {
+      if (opening.wallId !== wallId) return [opening];
+      const start = opening.offset - opening.width / 2;
+      const end = opening.offset + opening.width / 2;
+      if (end <= firstLength) return [opening];
+      if (start >= firstLength) {
+        return [{ ...opening, wallId: secondId, offset: opening.offset - firstLength }];
+      }
+      return [];
+    });
+    return {
+      floor: {
+        ...floor,
+        walls: floor.walls.flatMap((entry) => (entry.id === wallId ? [first, second] : [entry])),
+        openings,
+      },
+      ids: [firstId, secondId],
+    };
+  }
+
   const point = {
     x: wall.a.x + (wall.b.x - wall.a.x) * t,
     y: wall.a.y + (wall.b.y - wall.a.y) * t,
   };
   const firstLength = length * t;
-  const firstId = uid('wall');
-  const secondId = uid('wall');
-  const first = { ...wall, id: firstId, b: point };
-  const second = { ...wall, id: secondId, a: point };
+  const { curve: _curve, ...straightWall } = wall;
+  const first = { ...straightWall, id: firstId, b: point };
+  const second = { ...straightWall, id: secondId, a: point };
 
   const openings = floor.openings.flatMap((opening) => {
     if (opening.wallId !== wallId) return [opening];
@@ -489,107 +539,14 @@ export function splitWall(floor: Floor, wallId: string, at = 0.5): { floor: Floo
   };
 }
 
-function sameDirection(a: Wall, b: Wall): boolean {
-  const angleA = wallAngle(a);
-  const angleB = wallAngle(b);
-  const diff = Math.abs(Math.atan2(Math.sin(angleA - angleB), Math.cos(angleA - angleB)));
-  if (Math.min(diff, Math.PI - diff) > 0.02) return false;
-  const ab = { x: b.a.x - a.a.x, y: b.a.y - a.a.y };
-  const length = wallLength(a) || 1;
-  const cross = ((b.b.x - b.a.x) * (b.a.y - a.a.y) - (b.b.y - b.a.y) * (b.a.x - a.a.x));
-  return Math.abs(cross) < length * 0.05 && Number.isFinite(ab.x);
-}
-
-const near = (a: Pt, b: Pt) => Math.abs(a.x - b.x) < 2 && Math.abs(a.y - b.y) < 2;
-
-const meetsOther = (floor: Floor, wall: Wall, point: Pt) =>
-  floor.walls.some((other) => other.id !== wall.id && (near(other.a, point) || near(other.b, point)));
-
-/**
- * Detach the selected walls from their neighbours. Only ends that actually meet
- * another wall are marked free; they stop moving with, and stop being drawn as
- * joined to, the walls at that corner.
- */
-export function unjoinWalls(floor: Floor, ids: SelectionIds): { floor: Floor; ends: number } {
-  let ends = 0;
-  const walls = floor.walls.map((wall) => {
-    if (!ids.walls.has(wall.id)) return wall;
-    const next = { ...wall };
-    if (!wall.freeA && meetsOther(floor, wall, wall.a)) {
-      next.freeA = true;
-      ends++;
-    }
-    if (!wall.freeB && meetsOther(floor, wall, wall.b)) {
-      next.freeB = true;
-      ends++;
-    }
-    return next;
-  });
-  return { floor: { ...floor, walls }, ends };
-}
-
-/** Put detached ends of the selected walls back into their corners. */
-export function rejoinWalls(floor: Floor, ids: SelectionIds): { floor: Floor; ends: number } {
-  let ends = 0;
-  const walls = floor.walls.map((wall) => {
-    if (!ids.walls.has(wall.id) || (!wall.freeA && !wall.freeB)) return wall;
-    ends += (wall.freeA ? 1 : 0) + (wall.freeB ? 1 : 0);
-    const { freeA: _a, freeB: _b, ...rest } = wall;
-    return rest as Wall;
-  });
-  return { floor: { ...floor, walls }, ends };
-}
-
-/** Join collinear selected walls that meet end-to-end into single runs. */
-export function joinWalls(floor: Floor, ids: SelectionIds): { floor: Floor; joins: number } {
-  let walls = [...floor.walls];
-  let openings = [...floor.openings];
-  let joins = 0;
-
-  for (let i = 0; i < walls.length; i++) {
-    for (let j = 0; j < walls.length; j++) {
-      if (i === j) continue;
-      const a = walls[i];
-      const b = walls[j];
-      if (!ids.walls.has(a.id) || !ids.walls.has(b.id)) continue;
-      if (!sameDirection(a, b)) continue;
-      let head = a;
-      let tail = b;
-      let shift = wallLength(a);
-      if (near(a.a, b.b)) {
-        head = b;
-        tail = a;
-        shift = wallLength(b);
-      } else if (!near(a.b, b.a)) {
-        continue;
-      }
-      const merged: Wall = {
-        ...head,
-        id: uid('wall'),
-        b: { ...tail.b },
-        thickness: Math.max(head.thickness, tail.thickness),
-      };
-      openings = openings.map((opening) =>
-        opening.wallId === tail.id ? { ...opening, wallId: merged.id, offset: opening.offset + shift } : opening,
-      );
-      walls = walls.filter((wall) => wall.id !== a.id && wall.id !== b.id);
-      walls.push(merged);
-      joins++;
-      i = -1;
-      break;
-    }
-  }
-  return { floor: { ...floor, walls, openings }, joins };
-}
-
 /** Remove duplicate walls, orphan openings and identical room labels. */
 export function overkill(floor: Floor): { floor: Floor; removed: number } {
   const seenWalls = new Set<string>();
   const walls = floor.walls.filter((wall) => {
-    const key = [wall.a.x, wall.a.y, wall.b.x, wall.b.y]
-      .map((n) => Math.round(n))
-      .sort()
-      .join(':');
+    const a = `${Math.round(wall.a.x)}:${Math.round(wall.a.y)}`;
+    const b = `${Math.round(wall.b.x)}:${Math.round(wall.b.y)}`;
+    const curveKey = wall.curve ? `${Math.round(wall.curve.x)}:${Math.round(wall.curve.y)}` : '';
+    const key = `${[a, b].sort().join('|')}|${curveKey}`;
     if (seenWalls.has(key)) return false;
     seenWalls.add(key);
     return true;

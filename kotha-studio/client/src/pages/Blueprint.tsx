@@ -14,6 +14,8 @@ import {
   FLOOR_SWATCHES,
   MIN_WALL,
   WALL_SWATCHES,
+  curvedSlice,
+  isCurvedWall,
   estimate,
   m2,
   mm,
@@ -29,9 +31,6 @@ import {
   copySelection,
   deleteBlock,
   insertBlock,
-  joinWalls,
-  rejoinWalls,
-  unjoinWalls,
   mirrorSelection,
   moveSelection,
   offsetSelection,
@@ -451,6 +450,37 @@ export function Blueprint() {
       notify(`A wall must keep at least ${MIN_WALL} mm between its ends.`, 'error');
       return;
     }
+    if (isCurvedWall(wall)) {
+      const slice = curvedSlice(wall, insetStart, length - insetEnd);
+      const dropped = new Set(
+        floor.openings
+          .filter(
+            (opening) =>
+              opening.wallId === wall.id &&
+              (opening.offset - opening.width / 2 < insetStart + 100 ||
+                opening.offset + opening.width / 2 > length - insetEnd - 100),
+          )
+          .map((opening) => opening.id),
+      );
+      updateFloor((current) => ({
+        ...current,
+        walls: current.walls.map((entry) =>
+          entry.id === wall.id ? { ...entry, ...slice, a: slice.a, b: slice.b, curve: slice.curve } : entry,
+        ),
+        openings: current.openings.flatMap((opening) => {
+          if (opening.wallId !== wall.id) return [opening];
+          if (dropped.has(opening.id)) return [];
+          return [{ ...opening, offset: opening.offset - insetStart }];
+        }),
+      }));
+      notify(
+        dropped.size
+          ? `Wall trimmed; ${dropped.size} opening${dropped.size === 1 ? '' : 's'} no longer fit and were removed.`
+          : 'Wall trimmed.',
+        'ok',
+      );
+      return;
+    }
     const dir = { x: (wall.b.x - wall.a.x) / length, y: (wall.b.y - wall.a.y) / length };
     const a = { x: wall.a.x + dir.x * insetStart, y: wall.a.y + dir.y * insetStart };
     const b = { x: wall.b.x - dir.x * insetEnd, y: wall.b.y - dir.y * insetEnd };
@@ -462,13 +492,17 @@ export function Blueprint() {
     );
     updateFloor((current) => ({
       ...current,
-      walls: current.walls.map((entry) => (entry.id === wall.id ? { ...entry, a, b } : entry)),
+      walls: current.walls.map((entry) => {
+        if (entry.id !== wall.id) return entry;
+        const { curve: _curve, ...rest } = entry;
+        return { ...rest, a, b };
+      }),
       openings: current.openings.filter((opening) => !dropped.some((entry) => entry.id === opening.id)),
     }));
     notify(
       dropped.length
         ? `Wall trimmed; ${dropped.length} opening${dropped.length === 1 ? '' : 's'} no longer fit and were removed.`
-        : 'Wall trimmed. Corners that meet stay joined.',
+        : 'Wall trimmed.',
       'ok',
     );
   };
@@ -781,36 +815,6 @@ export function Blueprint() {
         updateFloor(() => result.floor);
         setHighlight(result.ids);
         notify('Wall split into two runs.', 'ok');
-        break;
-      }
-      case 'unjoin': {
-        const result = unjoinWalls(floor, splitSelection(actionIds()));
-        if (!result.ends) {
-          notify('Select a wall that meets another wall to unjoin it.', 'info');
-          break;
-        }
-        updateFloor(() => result.floor);
-        notify(`${result.ends} wall end${result.ends === 1 ? '' : 's'} detached. They no longer move with the corner.`, 'ok');
-        break;
-      }
-      case 'rejoin': {
-        const result = rejoinWalls(floor, splitSelection(actionIds()));
-        if (!result.ends) {
-          notify('Those walls have no detached ends.', 'info');
-          break;
-        }
-        updateFloor(() => result.floor);
-        notify(`${result.ends} wall end${result.ends === 1 ? '' : 's'} joined back to the corner.`, 'ok');
-        break;
-      }
-      case 'join': {
-        const result = joinWalls(floor, splitSelection(actionIds()));
-        if (!result.joins) {
-          notify('No collinear walls to join.', 'info');
-          break;
-        }
-        updateFloor(() => result.floor);
-        notify(`${result.joins} wall run${result.joins === 1 ? '' : 's'} joined.`, 'ok');
         break;
       }
       case 'overkill': {
@@ -1288,7 +1292,7 @@ export function Blueprint() {
                   <li><kbd>Space</kbd> + drag to pan · wheel to zoom</li>
                   <li><kbd>Ctrl</kbd> <kbd>Z</kbd> Undo · <kbd>Del</kbd> Delete</li>
                   <li><kbd>Ctrl</kbd> <kbd>C</kbd> / <kbd>V</kbd> Copy · paste offset</li>
-                  <li>Commands: <kbd>scale</kbd>, <kbd>array</kbd>, <kbd>split</kbd>, <kbd>join</kbd>, <kbd>overkill</kbd>, <kbd>area</kbd>, <kbd>count</kbd> and more — type <kbd>help</kbd></li>
+                  <li>Commands: <kbd>scale</kbd>, <kbd>array</kbd>, <kbd>split</kbd>, <kbd>overkill</kbd>, <kbd>area</kbd>, <kbd>count</kbd> and more — type <kbd>help</kbd></li>
                 </ul>
               </div>
             </details>
@@ -1529,20 +1533,32 @@ export function Blueprint() {
                             x: entry.a.x + (entry.b.x - entry.a.x) * scaleFactor,
                             y: entry.a.y + (entry.b.y - entry.a.y) * scaleFactor,
                           },
+                          ...(entry.curve
+                            ? {
+                                curve: {
+                                  x: entry.a.x + (entry.curve.x - entry.a.x) * scaleFactor,
+                                  y: entry.a.y + (entry.curve.y - entry.a.y) * scaleFactor,
+                                },
+                              }
+                            : {}),
                         }
                       : entry,
                   ),
                 }));
-              }} onToggleEnd={(end) => {
+              }} onCurve={(curved) => {
+                const wall = selectedWall;
+                if (curved && isCurvedWall(wall)) return;
+                const length = wallLength(wall) || 1;
+                const mid = { x: (wall.a.x + wall.b.x) / 2, y: (wall.a.y + wall.b.y) / 2 };
+                const curve = curved
+                  ? {
+                      x: mid.x - ((wall.b.y - wall.a.y) / length) * length * 0.15,
+                      y: mid.y + ((wall.b.x - wall.a.x) / length) * length * 0.15,
+                    }
+                  : undefined;
                 updateFloor((current) => ({
                   ...current,
-                  walls: current.walls.map((wall) =>
-                    wall.id === selectedWall.id
-                      ? end === 'a'
-                        ? { ...wall, freeA: !wall.freeA }
-                        : { ...wall, freeB: !wall.freeB }
-                      : wall,
-                  ),
+                  walls: current.walls.map((entry) => (entry.id === wall.id ? { ...entry, curve } : entry)),
                 }));
               }} onDelete={deleteSelected} />
             ) : selectedOpening ? (
@@ -2125,7 +2141,7 @@ function WallInspector({
   onThickness,
   onAll,
   onTrim,
-  onToggleEnd,
+  onCurve,
   onDelete,
   onLength,
 }: {
@@ -2133,7 +2149,7 @@ function WallInspector({
   onThickness: (value: number) => void;
   onAll: (value: number) => void;
   onTrim: (insetStart: number, insetEnd: number) => void;
-  onToggleEnd: (end: 'a' | 'b') => void;
+  onCurve: (curved: boolean) => void;
   onDelete: () => void;
   onLength: (value: number) => void;
 }) {
@@ -2146,7 +2162,7 @@ function WallInspector({
     setLength(Math.round(wallLength(wall)));
     setInsetStart(0);
     setInsetEnd(0);
-  }, [wall.id, wall.thickness, wall.a.x, wall.a.y, wall.b.x, wall.b.y]);
+  }, [wall.id, wall.thickness, wall.a.x, wall.a.y, wall.b.x, wall.b.y, wall.curve?.x, wall.curve?.y]);
   return (
     <div className="bp-form">
       <p className="bp-form__value">{mm(wallLength(wall))}</p>
@@ -2178,16 +2194,16 @@ function WallInspector({
         Apply to every wall
       </button>
       <div className="bp-form__block">
-        <p className="mono bp-form__label">Corners</p>
+        <p className="mono bp-form__label">Bend type</p>
         <div className="bp-form__row">
-          <button type="button" className="bp-btn" aria-pressed={Boolean(wall.freeA)} onClick={() => onToggleEnd('a')}>
-            Start · {wall.freeA ? 'Detached' : 'Joined'}
+          <button type="button" className="bp-btn" aria-pressed={!isCurvedWall(wall)} onClick={() => onCurve(false)}>
+            Straight
           </button>
-          <button type="button" className="bp-btn" aria-pressed={Boolean(wall.freeB)} onClick={() => onToggleEnd('b')}>
-            End · {wall.freeB ? 'Detached' : 'Joined'}
+          <button type="button" className="bp-btn" aria-pressed={isCurvedWall(wall)} onClick={() => onCurve(true)}>
+            Curved
           </button>
         </div>
-        <p className="mono bp-form__sub">A detached end stays put when a neighbouring wall moves.</p>
+        <p className="mono bp-form__sub">Drag the Bend handle on a curved wall.</p>
       </div>
       <div className="bp-form__block">
         <p className="mono bp-form__label">Trim ends</p>
@@ -2586,7 +2602,6 @@ function ModifyPanel({
           <button type="button" className="bp-btn" onClick={() => onTrim('extend', 'b')}>Extend end</button>
           <button type="button" className="bp-btn" onClick={() => onTrim('trim', 'a')}>Trim start</button>
           <button type="button" className="bp-btn" onClick={() => onCommand('split 0.5')} title="Split the wall at its midpoint">Split</button>
-          <button type="button" className="bp-btn" onClick={() => onCommand('join')} title="Join collinear wall runs">Join</button>
         </div>
       ) : null}
       <div className="bp-modify__grid">

@@ -7,32 +7,22 @@ import {
   polygonArea,
   polygonCentroid,
   totalEstimate,
-  wallAngle,
+  wallAngleAt,
   wallLength,
+  wallSegmentsFor,
 } from './geometry';
 import type { BlueprintDoc, Floor, Pt, Wall } from './types';
 
 function segmentsForWall(floor: Floor, wall: Wall): Array<[Pt, Pt]> {
-  const length = wallLength(wall);
-  const openings = floor.openings
-    .filter((opening) => opening.wallId === wall.id)
-    .sort((a, b) => a.offset - b.offset);
-  const out: Array<[Pt, Pt]> = [];
-  let cursor = 0;
-  for (const opening of openings) {
-    const start = Math.max(0, opening.offset - opening.width / 2);
-    const end = Math.min(length, opening.offset + opening.width / 2);
-    if (start > cursor + 1) out.push([pointOnWall(wall, cursor), pointOnWall(wall, start)]);
-    cursor = Math.max(cursor, end);
-  }
-  if (cursor < length - 1) out.push([pointOnWall(wall, cursor), pointOnWall(wall, length)]);
-  if (!out.length && length > 0) out.push([wall.a, wall.b]);
-  return out;
+  return wallSegmentsFor(floor, wall).map(([from, to]) => [pointOnWall(wall, from), pointOnWall(wall, to)]);
 }
 
 export function planSvg(doc: BlueprintDoc, floor: Floor, scaleRatio = 15.12): string {
   const points: Pt[] = [];
-  floor.walls.forEach((wall) => points.push(wall.a, wall.b));
+  floor.walls.forEach((wall) => {
+    points.push(wall.a, wall.b);
+    if (wall.curve) points.push(wall.curve);
+  });
   floor.rooms.forEach((room) => points.push(...room.points));
   if (!points.length) points.push({ x: 0, y: 0 }, { x: 4200, y: 3600 });
 
@@ -68,7 +58,7 @@ export function planSvg(doc: BlueprintDoc, floor: Floor, scaleRatio = 15.12): st
     const span = openingSpan(floor, opening);
     if (!span) continue;
     const { wall, start, end } = span;
-    const angle = wallAngle(wall);
+    const angle = wallAngleAt(wall, opening.offset);
     const normal = { x: -Math.sin(angle), y: Math.cos(angle) };
     if (opening.kind === 'door') {
       const hinge = opening.swing === 1 ? start : end;
@@ -91,7 +81,7 @@ export function planSvg(doc: BlueprintDoc, floor: Floor, scaleRatio = 15.12): st
 
   for (const wall of floor.walls) {
     const length = wallLength(wall);
-    const mid = { x: (wall.a.x + wall.b.x) / 2, y: (wall.a.y + wall.b.y) / 2 };
+    const mid = pointOnWall(wall, wallLength(wall) / 2);
     parts.push(`<text x="${mid.x}" y="${mid.y - 180}" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="120" fill="#777777">${Math.round(length)} mm</text>`);
   }
 
