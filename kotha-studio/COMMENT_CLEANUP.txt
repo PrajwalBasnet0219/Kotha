@@ -37,13 +37,13 @@ Problems found + actions
    corrected; historical replacements in `NOTES.txt`. Current Neon Glyphs is
    `.dialog__card` background, sharp Yes/No + button, progressive blur + fade;
    Blueprint `.bp-shell * { text-transform:none !important; }`.
-9. `render.yaml`, `.env`, `.env.example`, Claude/Anthropic attribution,
+9. `render.yaml`, `.env`, `.env.example`, matching AI attribution,
    `old hardcoded invite value`, `ADMIN_INVITE_CODE`, `VITE_ADMIN_INVITE`,
    `ADMIN_CODE`, legacy `POST /auth/register`, self-serve admin → removed
    from tracked source. `sir.text` outside repo remains uncommitted. Unrelated
    untracked local `.env*` may exist but must not be added. Requirement:
    no `.env`, `.env.example`, secrets, `render.yaml`, other branches,
-   `@claude`, Claude/Anthropic attribution.
+   matching AI contributor attribution.
 10. Comments retained intentionally:
     - `NeonGlyphs.LICENSE`, React Bits copyright + Commons Clause + `David
       Haz`, `reactbits.dev`, MIT + Commons Clause; cannot delete legal terms.
