@@ -3,12 +3,15 @@ import { User } from '../models';
 import { CollabRoom } from '../models/CollabRoom';
 import { StudioProject } from '../models/StudioProject';
 import { authenticate } from '../middleware/auth';
+import { collabLimiter } from '../middleware/rateLimit';
 import { isOwner } from '../middleware/role';
 import { asyncHandler, ok } from '../utils/http';
 import { forbidden, notFound } from '../utils/errors';
+import { emitSyncChanged } from '../realtime/syncEvents';
 
 export const collabHttpRouter = Router();
 collabHttpRouter.use(authenticate);
+collabHttpRouter.use(collabLimiter);
 
 const COLORS = ['#6f6f6f', '#8a8a8a', '#575757', '#a3a3a3', '#494949', '#7d7d7d'];
 const PRESENCE_TTL_MS = 60_000;
@@ -26,6 +29,7 @@ type ProjectShape = {
   projectId: string;
   ownerId: string;
   listing?: { status?: string } | null;
+  collaborators?: string[];
   share?: { token?: string; expiresAt?: string; revoked?: boolean } | null;
 };
 
@@ -82,6 +86,7 @@ async function findJoinableProject(user: CollabUser, projectId: string, shareTok
 
   const mine = String(project.ownerId) === user.userId;
   if (mine || isAdmin(user)) return project;
+  if ((project.collaborators ?? []).map(String).includes(user.userId)) return project;
   if (project.listing?.status === 'published') return project;
 
   const share = project.share ?? null;
@@ -93,6 +98,17 @@ async function findJoinableProject(user: CollabUser, projectId: string, shareTok
       new Date(share.expiresAt).getTime() > Date.now(),
   );
   return shareValid ? project : null;
+}
+
+/** Owner, admin or invited collaborator: the only people whose edits are saved to the plan. */
+async function canEditPlan(user: CollabUser, projectId: string): Promise<boolean> {
+  const project = (await StudioProject.findOne({ projectId }).lean()) as ProjectShape | null;
+  if (!project) return false;
+  return (
+    String(project.ownerId) === user.userId ||
+    isAdmin(user) ||
+    (project.collaborators ?? []).map(String).includes(user.userId)
+  );
 }
 
 async function requireRoom(roomId: string) {
@@ -185,10 +201,21 @@ collabHttpRouter.post(
     }
     if (serialized.length > 4 * 1024 * 1024) return ok(res, { ok: false, error: 'The scene is too large.' });
 
+    if (!(await canEditPlan(user, room.projectId))) {
+      return ok(res, { ok: false, error: 'You can view this plan but not change it.' });
+    }
+
     room.scene = req.body.scene;
     room.version = Math.max((room.version ?? 0) + 1, Number(req.body?.version) || 0);
     room.updatedAt = Date.now();
     await room.save();
+    // Write through, so the owner's next sync and the admin dashboard see the edit
+    // even when nobody has the room open.
+    const stamp = new Date().toISOString();
+    const scene = req.body.scene as { updatedAt?: unknown };
+    if (scene && typeof scene === 'object') scene.updatedAt = stamp;
+    await StudioProject.updateOne({ projectId: room.projectId }, { $set: { blueprint: req.body.scene, updatedAt: stamp } });
+    emitSyncChanged('projects', { projectId: room.projectId, actorId: user.userId });
     return ok(res, { ok: true, version: room.version, scene: room.scene });
   }),
 );

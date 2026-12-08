@@ -14,7 +14,7 @@ const emailOf = (req: Request): string => {
 
 const base = {
   // Keep unit tests independent; production + integration behavior uses Mongo.
-  skip: () => isTest,
+  skip: (_req: Request) => isTest,
 };
 
 type SharedRateLimitOptions = {
@@ -22,7 +22,7 @@ type SharedRateLimitOptions = {
   limit: number;
   keyGenerator?: (req: Request) => string;
   handler?: (req: Request, res: Response) => void | Promise<void>;
-  skip?: () => boolean;
+  skip?: (req: Request) => boolean;
 };
 
 async function increment(key: string, expiresAt: Date) {
@@ -50,7 +50,7 @@ function sharedRateLimit(scope: string, options: SharedRateLimitOptions & typeof
 
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      if (skip()) return next();
+      if (skip(req)) return next();
       const now = Date.now();
       const windowStart = Math.floor(now / windowMs) * windowMs;
       const windowEnd = windowStart + windowMs;
@@ -77,8 +77,16 @@ function sharedRateLimit(scope: string, options: SharedRateLimitOptions & typeof
 }
 
 /** Broad ceiling for the whole API. */
+/**
+ * Live-collaboration traffic (sync, co-op polling, admin refresh, token
+ * refresh) has its own per-account limiters. Counting it against the shared
+ * per-IP global bucket let a few open tabs on one network lock everyone out.
+ */
+const LIVE_PATH = /^\/api(?:\/v1)?\/(?:studio|collab|admin|auth\/refresh)(?:[/?]|$)/;
+
 export const globalLimiter = sharedRateLimit('global', {
   ...base,
+  skip: (req) => isTest || LIVE_PATH.test(req.originalUrl),
   windowMs: env.RATE_LIMIT_WINDOW_MS,
   limit: env.RATE_LIMIT_MAX,
   handler: limitBody('Too many requests. Slow down and try again shortly.'),
@@ -129,4 +137,22 @@ export const adminLimiter = sharedRateLimit('admin', {
   limit: 60,
   keyGenerator: (req) => `admin:${req.user ? String(req.user._id) : req.ip || 'unknown'}`,
   handler: limitBody('Too many admin requests. Try again shortly.'),
+});
+
+/** Co-op room polling, scene and cursor pushes: generous, per signed-in account. */
+export const collabLimiter = sharedRateLimit('collab', {
+  ...base,
+  windowMs: 60 * 1000,
+  limit: 600,
+  keyGenerator: (req) => `collab:${req.user ? String(req.user._id) : req.ip || 'unknown'}`,
+  handler: limitBody('Live editing is catching up. Give it a moment.'),
+});
+
+/** Plan invites send real email, so keep them tight per account. */
+export const inviteLimiter = sharedRateLimit('invite', {
+  ...base,
+  windowMs: 60 * 60 * 1000,
+  limit: 30,
+  keyGenerator: (req) => `invite:${req.user ? String(req.user._id) : req.ip || 'unknown'}`,
+  handler: limitBody('Too many invitations sent. Try again later.'),
 });

@@ -77,10 +77,11 @@ function body(options: OtpMailOptions, line: string) {
 }
 
 /** HTTPS sender for hosts that block outbound SMTP (Vercel, Render free). */
-async function sendViaResend(options: OtpMailOptions): Promise<void> {
+type Rendered = { to: string; subject: string; text: string; html: string };
+
+async function sendViaResend(options: Rendered): Promise<void> {
   const from = parseFrom(env.MAIL_FROM);
-  const { subject, line } = copy(options.purpose);
-  const { text, html } = body(options, line);
+  const { subject, text, html } = options;
 
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -104,9 +105,8 @@ async function sendViaResend(options: OtpMailOptions): Promise<void> {
   }
 }
 
-async function sendViaSmtp(options: OtpMailOptions): Promise<void> {
-  const { subject, line } = copy(options.purpose);
-  const { text, html } = body(options, line);
+async function sendViaSmtp(options: Rendered): Promise<void> {
+  const { subject, text, html } = options;
 
   // Reuse one pooled connection: repeated Gmail logins are slower and more
   // likely to be throttled than a kept-alive socket.
@@ -145,7 +145,29 @@ async function sendViaSmtp(options: OtpMailOptions): Promise<void> {
  * the code is only logged so the flow can still be exercised in development.
  */
 export async function sendOtpEmail(options: OtpMailOptions): Promise<void> {
-  const { to, code, purpose = 'signin' } = options;
+  const { subject, line } = copy(options.purpose);
+  const { text, html } = body(options, line);
+  await deliver({ to: options.to, subject, text, html }, options.purpose ?? 'signin', options.code);
+}
+
+const esc = (value: string) =>
+  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** Tells an existing account that a plan owner opened a plan's blueprint editor to them. */
+export async function sendPlanInviteEmail(options: {
+  to: string;
+  inviterName: string;
+  planName: string;
+  link: string;
+}): Promise<void> {
+  const subject = `${options.inviterName} invited you to edit ${options.planName}`;
+  const text = `${options.inviterName} invited you to work on "${options.planName}" in the Kotha Studio blueprint editor.\n\nOpen it (sign in with this email address): ${options.link}\n\nIf you were not expecting this, you can ignore this email.`;
+  const html = `<p>${esc(options.inviterName)} invited you to work on <strong>${esc(options.planName)}</strong> in the Kotha Studio blueprint editor.</p><p><a href="${esc(options.link)}">Open the blueprint editor</a></p><p>Sign in with this email address to get in. If you were not expecting this, you can ignore this email.</p>`;
+  await deliver({ to: options.to, subject, text, html }, 'invite');
+}
+
+async function deliver(options: Rendered, purpose: string, code?: string): Promise<void> {
+  const { to } = options;
   const smtpConfigured = Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
   const resendConfigured = Boolean(env.RESEND_API_KEY.trim());
   const provider = env.MAIL_PROVIDER;
@@ -156,7 +178,7 @@ export async function sendOtpEmail(options: OtpMailOptions): Promise<void> {
   const useSmtp = smtpConfigured && smtpAllowed;
 
   if (!useResend && !useSmtp) {
-    logger.warn({ to, code, purpose }, 'no mail provider configured; the OTP code was not sent by email');
+    logger.warn({ to, code, purpose }, 'no mail provider configured; the email was not sent');
     if (isProd) {
       throw new Error('No mail provider is configured (set RESEND_API_KEY or SMTP_*).');
     }

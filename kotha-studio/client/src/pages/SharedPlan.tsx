@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../auth/AuthProvider';
 import { formatDate, useDb } from '../lib/store';
 import { readBlueprintDocument } from '../blueprint/useBlueprint';
 import { fetchSharedPlan } from '../lib/studioSync';
@@ -15,6 +16,9 @@ export function SharedPlan() {
   const { projectId } = useParams<{ projectId: string }>();
   const [searchParams] = useSearchParams();
   const db = useDb();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user } = useAuth();
   const project = db.projects.find((entry) => entry.id === projectId) ?? null;
   const token = searchParams.get('share');
   const share = project?.share;
@@ -52,6 +56,16 @@ export function SharedPlan() {
     setRemoteError('');
     void fetchSharedPlan(projectId, token).then((result) => {
       if (!alive) return;
+      if (result.ok && (result.access === 'collaborator' || result.access === 'owner')) {
+        // An emailed invitation (or your own plan) opens the editor, not the read-only sheet.
+        navigate(`/blueprint/${projectId}`, { replace: true });
+        return;
+      }
+      if (!result.ok && result.status === 403 && !user) {
+        // The invite email link: sign in with the invited address, then come back here.
+        navigate('/signin', { replace: true, state: { from: location.pathname } });
+        return;
+      }
       if (result.ok) {
         setServerAccess(true);
         setRevision((value) => value + 1);
@@ -63,7 +77,8 @@ export function SharedPlan() {
     return () => {
       alive = false;
     };
-  }, [projectId, token]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId, token, user?.id]);
 
   const frame = (content: React.ReactNode) => (
     <div className="sp-shell">

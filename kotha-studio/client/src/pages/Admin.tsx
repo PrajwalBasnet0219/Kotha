@@ -61,7 +61,6 @@ export function Admin() {
   const [usersLoading, setUsersLoading] = useState(true);
 
   const loadUsers = useCallback(async () => {
-    setUsersLoading(true);
     const result = await fetchAdminUsers();
     setServerUsers(result.users);
     setUsersError(result.error);
@@ -74,7 +73,9 @@ export function Admin() {
 
   // Real-time people list: pick up account changes made on any account.
   useEffect(() => {
-    const timer = window.setInterval(() => void loadUsers(), 5000);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void loadUsers();
+    }, 10_000);
     return () => window.clearInterval(timer);
   }, [loadUsers]);
 

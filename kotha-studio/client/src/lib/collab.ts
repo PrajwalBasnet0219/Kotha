@@ -43,21 +43,15 @@ type ApiBody<T> = { data?: T; error?: { message?: string } };
 
 const ROOM_KEY = 'kotha:collab-room:';
 const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined)?.trim() || '/api/v1').replace(/\/$/, '');
-const POLL_MS = 1000;
+const POLL_MS = 1500;
+const CURSOR_MS = 250;
 
-/** A stable, unguessable room id per plan. It travels in the share link. */
+/**
+ * One room per plan. Access is decided by the server (owner, admin or an
+ * invited account), so the id does not need to be a secret.
+ */
 export function roomFor(projectId: string): string {
-  const key = `${ROOM_KEY}${projectId}`;
-  try {
-    const saved = window.localStorage.getItem(key);
-    if (saved) return saved;
-    const bytes = crypto.getRandomValues(new Uint8Array(9));
-    const id = [...bytes].map((value) => value.toString(16).padStart(2, '0')).join('');
-    window.localStorage.setItem(key, id);
-    return id;
-  } catch {
-    return projectId;
-  }
+  return `plan-${projectId}`.slice(0, 120);
 }
 
 export function rememberRoom(projectId: string, room: string): void {
@@ -244,7 +238,7 @@ export function useCollab({ room, projectId, user, doc, enabled, onRemote }: Opt
     (x: number, y: number, floorId?: string, tool?: string) => {
       if (status !== 'live' || !room) return;
       const now = performance.now();
-      if (now - cursorSent.current < 45) return;
+      if (now - cursorSent.current < CURSOR_MS) return;
       cursorSent.current = now;
       if (cursorTimer.current) window.clearTimeout(cursorTimer.current);
       void apiFetch(roomPath(room, 'cursor'), {

@@ -402,7 +402,7 @@ export async function fetchPerson(id: string): Promise<UserRecord | null> {
   };
 }
 
-export async function fetchSharedPlan(projectId: string, share?: string | null): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function fetchSharedPlan(projectId: string, share?: string | null): Promise<{ ok: true; access?: string } | { ok: false; error: string; status?: number }> {
   const query = share ? `?share=${encodeURIComponent(share)}` : '';
   const token = await tokenOrRefresh();
   try {
@@ -410,9 +410,9 @@ export async function fetchSharedPlan(projectId: string, share?: string | null):
       credentials: 'include',
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     });
-    const body = (await response.json().catch(() => null)) as ApiBody<{ project?: ServerProject | null; blueprint?: unknown }> | null;
+    const body = (await response.json().catch(() => null)) as ApiBody<{ project?: ServerProject | null; blueprint?: unknown; access?: string }> | null;
     if (!response.ok) {
-      return { ok: false, error: body?.error?.message || 'That sheet is not shared, or the link has expired.' };
+      return { ok: false, status: response.status, error: body?.error?.message || 'That sheet is not shared, or the link has expired.' };
     }
     const remote = body?.data?.project;
     if (!remote) return { ok: false, error: 'That plan is not on the shared studio server.' };
@@ -424,7 +424,7 @@ export async function fetchSharedPlan(projectId: string, share?: string | null):
         /* server copy still renders in memory if local storage is full */
       }
     }
-    return { ok: true };
+    return { ok: true, access: body?.data?.access };
   } catch {
     return { ok: false, error: 'The shared studio server could not be reached. Check your connection.' };
   }
@@ -450,8 +450,19 @@ export function startStudioSync(): () => void {
   // periodic checks cheap; slower polling/focus/network checks are recovery
   // paths for offline periods. `pushing`/`applyingRemote` stop loops.
   const tick = onServerChanged;
-  const REALTIME_SYNC_MS = 30_000;
-  syncTimer = window.setInterval(tick, REALTIME_SYNC_MS);
+  // Visible tabs check every few seconds so admin and invited plans move live;
+  // hidden tabs back off. Each check is a 304 when nothing changed.
+  let stopped = false;
+  const loop = () => {
+    if (stopped) return;
+    const visible = typeof document === 'undefined' || document.visibilityState === 'visible';
+    syncTimer = window.setTimeout(() => {
+      if (visible) tick();
+      loop();
+    }, visible ? 6_000 : 60_000);
+  };
+  loop();
+  window.addEventListener('visibilitychange', tick);
   window.addEventListener('focus', tick);
   window.addEventListener('online', tick);
 
@@ -459,10 +470,12 @@ export function startStudioSync(): () => void {
     window.removeEventListener('kotha:db-changed', onChange);
     window.removeEventListener('kotha:blueprint-changed', onBlueprint);
     window.removeEventListener('kotha:session-changed', onSession);
+    stopped = true;
+    window.removeEventListener('visibilitychange', tick);
     window.removeEventListener('focus', tick);
     window.removeEventListener('online', tick);
     if (pushTimer !== null) window.clearTimeout(pushTimer);
-    if (syncTimer !== null) window.clearInterval(syncTimer);
+    if (syncTimer !== null) window.clearTimeout(syncTimer);
     pushTimer = null;
     syncTimer = null;
     started = false;
@@ -487,4 +500,55 @@ export async function revokeServerShare(projectId: string): Promise<boolean> {
     { method: 'POST', body: '{}' },
   );
   return Boolean(result?.revoked);
+}
+
+export type PlanInvitee = { id: string; name: string; email: string };
+
+export type InviteResult =
+  | { ok: true; person: PlanInvitee; emailed: boolean; already: boolean }
+  | { ok: false; error: string };
+
+/**
+ * Invite an existing account by email. The server only accepts an exact match
+ * with a real active account and emails that person a link to the plan.
+ */
+export async function inviteToPlan(projectId: string, email: string): Promise<InviteResult> {
+  // The plan must exist on the server before anyone can be invited to it.
+  await pushStudioToServer();
+  const result = await authedRequest<{
+    invited: boolean;
+    reason?: string;
+    emailed?: boolean;
+    already?: boolean;
+    person?: PlanInvitee;
+  }>(`/studio/plans/${encodeURIComponent(projectId)}/invites`, {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+  if (!result) return { ok: false, error: 'The studio server could not be reached. Try again in a moment.' };
+  if (!result.invited || !result.person) {
+    return {
+      ok: false,
+      error:
+        result.reason === 'owner'
+          ? 'That is the owner of this plan.'
+          : 'No Kotha Studio account uses that email.',
+    };
+  }
+  return { ok: true, person: result.person, emailed: Boolean(result.emailed), already: Boolean(result.already) };
+}
+
+export async function listPlanInvitees(projectId: string): Promise<PlanInvitee[]> {
+  const result = await authedRequest<{ people: PlanInvitee[] }>(
+    `/studio/plans/${encodeURIComponent(projectId)}/invites`,
+  );
+  return result?.people ?? [];
+}
+
+export async function removePlanInvitee(projectId: string, userId: string): Promise<boolean> {
+  const result = await authedRequest<{ removed: boolean }>(
+    `/studio/plans/${encodeURIComponent(projectId)}/invites/${encodeURIComponent(userId)}`,
+    { method: 'DELETE' },
+  );
+  return Boolean(result?.removed);
 }

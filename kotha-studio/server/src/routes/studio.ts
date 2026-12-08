@@ -4,11 +4,14 @@ import { z } from 'zod';
 import { StudioActivity, StudioProject, StudioProjectTombstone, User } from '../models';
 import { optionalAuth, authenticate } from '../middleware/auth';
 import { adminOnly, isOwner } from '../middleware/role';
-import { syncLimiter } from '../middleware/rateLimit';
+import { inviteLimiter, syncLimiter } from '../middleware/rateLimit';
+import { env } from '../config/env';
+import { logger } from '../config/logger';
+import { sendPlanInviteEmail } from '../services/mail';
 import { validate } from '../middleware/validate';
 import { emitSyncChanged } from '../realtime/syncEvents';
 import { asyncHandler, ok } from '../utils/http';
-import { forbidden, unauthorized } from '../utils/errors';
+import { forbidden, notFound, unauthorized } from '../utils/errors';
 
 export const studioRouter = Router();
 
@@ -264,14 +267,20 @@ async function syncPayload(
 ) {
   const userId = String(reqUser?._id ?? '');
   const isAdmin = scopeAdmin || isAdminUser(reqUser);
-  const projectsQuery = isAdmin ? {} : { $or: [{ ownerId: userId }, { 'listing.status': 'published' }] };
+  const projectsQuery = isAdmin
+    ? {}
+    : { $or: [{ ownerId: userId }, { collaborators: userId }, { 'listing.status': 'published' }] };
   const projectDocs = await StudioProject.find(projectsQuery).sort({ updatedAt: -1 }).lean();
   const projects = projectDocs.map((doc) => {
     const mine = String(doc.ownerId ?? '') === userId;
     // Blueprint ships for owner + admin + published sheets; shared links fetch
     // via GET /studio/plans/:id. Published projects are viewable anyway.
-    const canReadBlueprint = isAdmin || mine || doc.listing?.status === 'published';
-    return serialize(doc as unknown as Record<string, unknown>, canReadBlueprint);
+    const invited = Boolean(userId && ((doc.collaborators ?? []) as string[]).includes(userId));
+    const canReadBlueprint = isAdmin || mine || invited || doc.listing?.status === 'published';
+    const shaped = serialize(doc as unknown as Record<string, unknown>, canReadBlueprint);
+    // Invited collaborators see the plan as someone else's: edits go through the live room.
+    if (!mine && !isAdmin) shaped.remoteOnly = true;
+    return shaped;
   });
 
   const activityDocs = isAdmin
@@ -573,6 +582,86 @@ studioRouter.post(
   }),
 );
 
+/** Owner/admin: invite an existing account by email to edit this plan. */
+studioRouter.post(
+  '/plans/:projectId/invites',
+  authenticate,
+  inviteLimiter,
+  validate({ body: z.object({ email: z.string().trim().email().max(180) }) }),
+  asyncHandler(async (req, res) => {
+    if (!req.user) throw unauthorized();
+    const doc = await StudioProject.findOne({ projectId: req.params.projectId });
+    if (!doc) throw notFound('That plan is not saved to the studio yet.');
+    if (String(doc.ownerId) !== String(req.user._id) && !isAdminUser(req.user)) {
+      throw forbidden('Only the plan owner can invite people.');
+    }
+    const email = (req.validated?.body as { email: string }).email.trim().toLowerCase();
+    const target = await User.findOne({ email, isActive: true }).lean();
+    if (!target) return ok(res, { invited: false, reason: 'no-account' });
+    const targetId = String(target._id);
+    if (targetId === String(doc.ownerId)) return ok(res, { invited: false, reason: 'owner' });
+    const already = (doc.collaborators ?? []).includes(targetId);
+    if (!already) doc.collaborators = [...(doc.collaborators ?? []), targetId];
+    await doc.save();
+    let emailed = true;
+    try {
+      await sendPlanInviteEmail({
+        to: target.email,
+        inviterName: req.user.name,
+        planName: doc.name,
+        link: `${env.CLIENT_URL.replace(/\/$/, '')}/plan/${encodeURIComponent(doc.projectId)}`,
+      });
+    } catch (err) {
+      emailed = false;
+      logger.error({ err: err instanceof Error ? err.message : String(err) }, 'plan invite email failed');
+    }
+    emitSyncChanged('projects', { projectId: doc.projectId, actorId: String(req.user._id) });
+    return ok(res, {
+      invited: true,
+      emailed,
+      already,
+      person: { id: targetId, name: target.name, email: target.email },
+    });
+  }),
+);
+
+/** Owner/admin: list who was invited to a plan. */
+studioRouter.get(
+  '/plans/:projectId/invites',
+  authenticate,
+  asyncHandler(async (req, res) => {
+    if (!req.user) throw unauthorized();
+    const doc = await StudioProject.findOne({ projectId: req.params.projectId }).lean();
+    if (!doc) return ok(res, { people: [] });
+    if (String(doc.ownerId) !== String(req.user._id) && !isAdminUser(req.user)) {
+      throw forbidden('Only the plan owner can see invitations.');
+    }
+    const ids = (doc.collaborators ?? []).filter((id) => /^[a-f0-9]{24}$/i.test(id));
+    const users = ids.length ? await User.find({ _id: { $in: ids } }).lean() : [];
+    return ok(res, {
+      people: users.map((u) => ({ id: String(u._id), name: u.name, email: u.email })),
+    });
+  }),
+);
+
+/** Owner/admin: remove an invited account. */
+studioRouter.delete(
+  '/plans/:projectId/invites/:userId',
+  authenticate,
+  asyncHandler(async (req, res) => {
+    if (!req.user) throw unauthorized();
+    const doc = await StudioProject.findOne({ projectId: req.params.projectId });
+    if (!doc) return ok(res, { removed: false });
+    if (String(doc.ownerId) !== String(req.user._id) && !isAdminUser(req.user)) {
+      throw forbidden('Only the plan owner can change invitations.');
+    }
+    doc.collaborators = (doc.collaborators ?? []).filter((id) => id !== req.params.userId);
+    await doc.save();
+    emitSyncChanged('projects', { projectId: doc.projectId, actorId: String(req.user._id) });
+    return ok(res, { removed: true });
+  }),
+);
+
 /** Owner/admin only: kill an existing share link immediately. */
 studioRouter.post(
   '/plans/:projectId/share/revoke',
@@ -610,14 +699,15 @@ studioRouter.get(
       queryToken && share?.token === queryToken && !share.revoked && share.expiresAt && new Date(share.expiresAt).getTime() > Date.now(),
     );
     const onMarket = doc.listing?.status === 'published';
-    if (!mine && !isAdmin && !shareValid && !onMarket) throw forbidden('This sheet is not shared.');
+    const invited = Boolean(userId && ((doc.collaborators ?? []) as string[]).includes(userId));
+    if (!mine && !isAdmin && !invited && !shareValid && !onMarket) throw forbidden('This sheet is not shared.');
 
-    const project = serialize(doc as unknown as Record<string, unknown>, mine || isAdmin);
+    const project = serialize(doc as unknown as Record<string, unknown>, mine || isAdmin || invited);
     project.remoteOnly = !mine;
     return ok(res, {
       project,
       blueprint: doc.blueprint ?? null,
-      access: shareValid ? 'share' : onMarket ? 'market' : mine ? 'owner' : 'admin',
+      access: mine ? 'owner' : invited ? 'collaborator' : isAdmin ? 'admin' : shareValid ? 'share' : 'market',
     });
   }),
 );

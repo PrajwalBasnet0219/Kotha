@@ -3,8 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { mutate, uid, useDb } from '../lib/store';
 import { roomFor, rememberRoom, useCollab } from '../lib/collab';
-import { findPersonByEmail } from '../lib/studioSync';
-import { copyText } from '../lib/clipboard';
+import { inviteToPlan, listPlanInvitees, removePlanInvitee, type PlanInvitee } from '../lib/studioSync';
 import { sound } from '../lib/sound';
 import { useBlueprint } from '../blueprint/useBlueprint';
 import { PlanCanvas, type Selection } from '../components/blueprint/PlanCanvas';
@@ -101,7 +100,9 @@ export function Blueprint() {
   const isClient = user?.role === 'client';
   // A shared 7-day link opens the plan for viewing only.
   const viewOnly = searchParams.get('view') === '1';
-  const canCoop = !viewOnly && (user?.role === 'client' || user?.role === 'designer');
+  const canCoop =
+    !viewOnly && (user?.role === 'client' || user?.role === 'designer' || user?.role === 'admin');
+  const isPlanOwner = Boolean(project && user && project.ownerId === user.id);
   const clientTools: Tool[] = ['select', 'pan', 'sketch', 'eraser', 'human', 'furniture', 'note', 'measure'];
   const viewTools: Tool[] = ['select', 'pan', 'measure'];
   const visibleTools = TOOLS.filter((entry) =>
@@ -111,7 +112,28 @@ export function Blueprint() {
   const [laserPointer, setLaserPointer] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteNote, setInviteNote] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [inviteBusy, setInviteBusy] = useState(false);
+  const [invitees, setInvitees] = useState<PlanInvitee[]>([]);
+
+  // Someone else's plan (an admin looking in, or an invited collaborator) joins
+  // the live room automatically, so moves show up for the owner as they happen.
+  useEffect(() => {
+    if (canCoop && project && user && !isPlanOwner) setCollabEnabled(true);
+  }, [canCoop, project, user, isPlanOwner]);
+
+  // The owner re-opens the room by default once anyone has been invited.
+  useEffect(() => {
+    if (!canCoop || !isPlanOwner || !projectId) return;
+    let alive = true;
+    void listPlanInvitees(projectId).then((people) => {
+      if (!alive) return;
+      setInvitees(people);
+      if (people.length) setCollabEnabled(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [canCoop, isPlanOwner, projectId]);
 
   useEffect(() => {
     if (!sharedRoom || !canCoop) return;
@@ -1828,8 +1850,8 @@ export function Blueprint() {
                 <span>
                   <strong>Open a live room</strong>
                   <small className="mono">
-                    Anyone signed in with the link can join. Presence and cursors are live; edits save
-                    to everyone.
+                    Only people you invite by email can join. Presence and cursors are live; edits
+                    save to everyone.
                   </small>
                 </span>
               </label>
@@ -1846,78 +1868,53 @@ export function Blueprint() {
                           : 'Room closed'}
                   </p>
 
-                  <label className="bp-field">
-                    <span className="mono">Share link</span>
-                    <div className="bp-share__row">
-                      <input
-                        readOnly
-                        value={`${window.location.origin}/blueprint/${projectId}?room=${room}`}
-                        onFocus={(event) => event.currentTarget.select()}
-                      />
+                  {isPlanOwner || user?.role === 'admin' ? (
+                    <div className="bp-share__invite">
+                      <label className="bp-field">
+                        <span className="mono">Invite by email</span>
+                        <input
+                          type="email"
+                          value={inviteEmail}
+                          placeholder="name@gmail.com"
+                          onChange={(event) => {
+                            setInviteEmail(event.target.value);
+                            setInviteNote(null);
+                          }}
+                        />
+                      </label>
                       <button
                         type="button"
-                        className="bp-btn"
-                        onClick={() => {
-                          const link = `${window.location.origin}/blueprint/${projectId}?room=${room}`;
-                          void copyText(link).then((ok) => {
-                            setCopied(ok);
-                            if (ok) window.setTimeout(() => setCopied(false), 1800);
-                          });
+                        className="bp-btn bp-btn--solid"
+                        disabled={inviteBusy}
+                        onClick={async () => {
+                          const email = inviteEmail.trim().toLowerCase();
+                          if (!/^\S+@\S+\.\S+$/.test(email) || !projectId) {
+                            setInviteNote('Type the email address of a Kotha Studio account.');
+                            return;
+                          }
+                          setInviteBusy(true);
+                          const result = await inviteToPlan(projectId, email);
+                          setInviteBusy(false);
+                          if (!result.ok) {
+                            setInviteNote(result.error);
+                            return;
+                          }
+                          setInvitees((list) =>
+                            list.some((entry) => entry.id === result.person.id) ? list : [...list, result.person],
+                          );
+                          setInviteEmail('');
+                          setCollabEnabled(true);
+                          setInviteNote(
+                            result.emailed
+                              ? `Invitation emailed to ${result.person.name}.`
+                              : `${result.person.name} now has access, but the email could not be sent.`,
+                          );
                         }}
                       >
-                        {copied ? 'Copied' : 'Copy'}
+                        {inviteBusy ? 'Sending' : 'Send invite'}
                       </button>
                     </div>
-                  </label>
-
-                  <div className="bp-share__invite">
-                    <label className="bp-field">
-                      <span className="mono">Invite a client or designer</span>
-                      <input
-                        type="email"
-                        value={inviteEmail}
-                        placeholder="name@example.com"
-                        onChange={(event) => {
-                          setInviteEmail(event.target.value);
-                          setInviteNote(null);
-                        }}
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      className="bp-btn bp-btn--solid"
-                      onClick={async () => {
-                        const email = inviteEmail.trim().toLowerCase();
-                        if (!email) {
-                          setInviteNote('Type the email of someone already signed in.');
-                          return;
-                        }
-                        let found: { id: string; name: string; role?: string } | null =
-                          db.users.find(
-                            (entry) => !entry.deletedAt && entry.email.trim().toLowerCase() === email,
-                          ) ?? null;
-                        if (!found) found = await findPersonByEmail(email);
-                        if (!found) {
-                          setInviteNote(
-                            'No account with that exact email. Accounts are only shown when the email matches.',
-                          );
-                          return;
-                        }
-                        if (found.role !== 'client' && found.role !== 'designer') {
-                          setInviteNote('Co-op rooms are for clients and designers.');
-                          return;
-                        }
-                        const result = await collab.invite(found.id);
-                        setInviteNote(
-                          result.ok
-                            ? `Invite sent to ${found.name}.`
-                            : result.error ?? 'That person is not online right now.',
-                        );
-                      }}
-                    >
-                      Send invite
-                    </button>
-                  </div>
+                  ) : null}
                   {inviteNote ? <p className="bp-note mono">{inviteNote}</p> : null}
 
                   <label className="bp-share__switch">
@@ -1931,6 +1928,29 @@ export function Blueprint() {
                       <small>Point at details for everyone in the room. You can switch it off any time.</small>
                     </span>
                   </label>
+
+                  {invitees.length ? (
+                    <ul className="bp-share__people">
+                      {invitees.map((person) => (
+                        <li key={person.id}>
+                          <span>{person.name}</span>
+                          <span className="mono">{person.email}</span>
+                          <button
+                            type="button"
+                            className="bp-btn"
+                            onClick={() => {
+                              if (!projectId) return;
+                              void removePlanInvitee(projectId, person.id).then((done) => {
+                                if (done) setInvitees((list) => list.filter((entry) => entry.id !== person.id));
+                              });
+                            }}
+                          >
+                            Remove
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
 
                   <ul className="bp-share__people">
                     <li>

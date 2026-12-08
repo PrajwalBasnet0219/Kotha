@@ -33,6 +33,8 @@ const studioProjectSchema = new Schema(
     listing: { type: listingSchema, default: null },
     reviews: { type: [Schema.Types.Mixed], default: [] },
     share: { type: Schema.Types.Mixed, default: null },
+    /** Account ids the owner invited by email to edit this plan. */
+    collaborators: { type: [String], default: [], index: true },
     publishedAt: { type: String, default: '' },
     copiedFrom: { type: Schema.Types.Mixed, default: null },
     /** Full Kotha BlueprintDoc, stored verbatim; absent means keep existing. */
