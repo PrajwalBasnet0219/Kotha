@@ -130,8 +130,11 @@ export async function deleteAdminUser(userId: string): Promise<{ ok: boolean; er
         credentials: 'include',
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       });
-      const payload = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
-      if (response.ok) return { ok: true, status: response.status };
+      const payload = (await response.json().catch(() => null)) as { data?: { deleted?: boolean }; error?: { message?: string } } | null;
+      if (response.ok) {
+        if (payload?.data?.deleted === false) return { ok: false, status: 404, error: 'That account was not found on the server.' };
+        return { ok: true, status: response.status };
+      }
       return { ok: false, status: response.status, error: payload?.error?.message ?? `Server error ${response.status}` };
     };
 
