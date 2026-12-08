@@ -15,7 +15,7 @@ import {
 import { sheetSummary } from '../blueprint/library';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { AccountMenu } from '../components/layout/AccountMenu';
-import { fetchAdminUsers, adminPasswordRequest, adminPasswordVerify } from '../lib/adminUsers';
+import { deleteAdminUser, fetchAdminUsers, adminPasswordRequest, adminPasswordVerify } from '../lib/adminUsers';
 import { removeRemoteProject } from '../lib/studioSync';
 import { AdminChart, type ChartDatum } from '../components/admin/AdminChart';
 import { CodeInput } from '../components/auth/CodeInput';
@@ -285,10 +285,15 @@ export function Admin() {
     );
   };
 
-  const closeUser = (id: string) => {
+  const closeUser = async (id: string) => {
     const person = allUsers.find((entry) => entry.id === id);
     if (!person || person.id === user.id) return;
     if (!window.confirm(`Delete ${person.name}'s account? This removes it and frees the email.`)) return;
+    const result = await deleteAdminUser(id);
+    if (!result.ok) {
+      pushNotice(result.error ?? 'Could not permanently delete that account.', 'error');
+      return;
+    }
     mutate((current) => {
       const email = person.email.toLowerCase();
       return withActivity(
@@ -821,7 +826,7 @@ export function Admin() {
                       <button
                         type="button"
                         className="link-btn"
-                        onClick={() => closeUser(person.id)}
+                        onClick={() => void closeUser(person.id)}
                         disabled={person.id === user.id}
                       >
                         Close account

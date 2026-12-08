@@ -1,13 +1,13 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { Furniture, Project, User } from '../models';
+import { Furniture, Project, SignupRequest, User } from '../models';
 import * as authService from '../services/auth';
 import { authenticate } from '../middleware/auth';
 import { adminLimiter } from '../middleware/rateLimit';
 import { adminOnly } from '../middleware/role';
 import { asyncHandler, ok } from '../utils/http';
 import { validate } from '../middleware/validate';
-import { unauthorized } from '../utils/errors';
+import { badRequest, unauthorized } from '../utils/errors';
 
 export const adminRouter = Router();
 
@@ -36,6 +36,22 @@ adminRouter.get(
         profile: (user as unknown as { profile?: unknown }).profile ?? {},
       })),
     );
+  }),
+);
+
+
+/** Admin permanently removes an account; account content is not cascade-deleted. */
+adminRouter.delete(
+  '/users/:id',
+  asyncHandler(async (req, res) => {
+    if (!req.user) throw unauthorized();
+    const id = req.params.id;
+    if (id === String(req.user._id)) throw badRequest('You cannot remove your own account here.');
+    const target = await User.findById(id).lean();
+    if (!target) return ok(res, { deleted: false });
+    await User.deleteOne({ _id: id });
+    await SignupRequest.deleteOne({ email: target.email.trim().toLowerCase() });
+    return ok(res, { deleted: true });
   }),
 );
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import NeonGlyphs from '../reactbits/NeonGlyphs';
+import GhostFibers from '../reactbits/GhostFibers';
+import { useTheme } from '../../lib/theme';
 
 type Props = {
   open: boolean;
@@ -15,6 +16,8 @@ const HOLD_MS = 5000;
 /** Hold-for-5-seconds account removal; early release cancels. */
 export function CloseAccountDialog({ open, email, busy = false, onCancel, onConfirm }: Props) {
   const [hold, setHold] = useState(0); // 0..1
+  const theme = useTheme();
+  const fiberColor = theme === 'dark' ? '#ffffff' : '#000000';
   const [shown, setShown] = useState(false);
   const raf = useRef(0);
   const start = useRef(0);
@@ -87,27 +90,21 @@ export function CloseAccountDialog({ open, email, busy = false, onCancel, onConf
         className="dialog__card close-dialog__card"
         style={{ ['--hold' as string]: String(hold) }}
       >
-        <NeonGlyphs
+        <GhostFibers
           className="close-dialog__neon-glyphs"
           aria-hidden="true"
-          cellSize={10}
-          depth={5}
-          tilt={18}
-          perspective={50}
-          sway={0.15}
+          glowColor={fiberColor}
+          lineColor={fiberColor}
+          secondaryColor={fiberColor}
+          lightMode={theme === 'light'}
           speed={0.18}
-          density={0.12}
-          trails={0.18}
-          glow={0.45}
-          flicker={0.15}
-          scramble={0.3}
-          brightness={0.75}
-          fade={0.5}
-          aberration={0.25}
-          opacity={hold}
+          grain={0}
+          vignette={0}
+          sparkle={0}
+          foldGlow={0}
           intro={false}
           mouseInteraction={false}
-          burstOnClick={false}
+          pulseOnClick={false}
           paused={reduced || hold === 0}
         />
         <p className="mono close-dialog__kicker">Irreversible</p>

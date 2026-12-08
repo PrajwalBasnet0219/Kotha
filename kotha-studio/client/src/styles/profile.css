@@ -1745,6 +1745,7 @@
   height: 100%;
   overflow: hidden;
   pointer-events: none;
+  opacity: var(--hold);
   transition: opacity .35s ease, filter .35s ease;
   filter: blur(calc(var(--hold) * 4px));
 }

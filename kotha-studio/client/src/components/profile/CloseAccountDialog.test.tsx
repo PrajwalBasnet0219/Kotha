@@ -3,9 +3,12 @@ import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CloseAccountDialog } from './CloseAccountDialog';
+import { setTheme } from '../../lib/theme';
 
-vi.mock('../reactbits/NeonGlyphs', () => ({
-  default: ({ className }: { className?: string }) => <span className={className} aria-hidden="true" />,
+vi.mock('../reactbits/GhostFibers', () => ({
+  default: ({ className, glowColor, lineColor, secondaryColor, lightMode }: { className?: string; glowColor?: string; lineColor?: string; secondaryColor?: string; lightMode?: boolean }) => (
+    <span className={className} aria-hidden="true" data-fiber-color={glowColor} data-line-color={lineColor} data-secondary-color={secondaryColor} data-light-mode={String(lightMode)} />
+  ),
 }));
 
 function renderDialog(onConfirm = vi.fn()) {
@@ -43,8 +46,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('CloseAccountDialog Neon Glyphs dialog background', () => {
-  it('renders Neon Glyphs + progressive color and restores it after early release', () => {
+describe('CloseAccountDialog GhostFibers dialog background', () => {
+  it('renders GhostFibers + progressive color and restores it after early release', () => {
     const clock = setupClock();
     const { button } = renderDialog();
     expect(button).toHaveClass('close-dialog__neon');
@@ -73,5 +76,24 @@ describe('CloseAccountDialog Neon Glyphs dialog background', () => {
     clock.advance(5000);
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(button.style.getPropertyValue('--hold')).toBe('1');
+  });
+
+  it('uses pure black fibers in light mode + pure white in dark mode', () => {
+    setTheme('light');
+    const light = renderDialog();
+    let fibers = screen.getByRole('dialog').querySelector('.close-dialog__neon-glyphs')!;
+    expect(fibers.getAttribute('data-fiber-color')).toBe('#000000');
+    expect(fibers.getAttribute('data-line-color')).toBe('#000000');
+    expect(fibers.getAttribute('data-secondary-color')).toBe('#000000');
+    expect(fibers.getAttribute('data-light-mode')).toBe('true');
+    light.unmount();
+
+    setTheme('dark');
+    renderDialog();
+    fibers = screen.getByRole('dialog').querySelector('.close-dialog__neon-glyphs')!;
+    expect(fibers.getAttribute('data-fiber-color')).toBe('#ffffff');
+    expect(fibers.getAttribute('data-line-color')).toBe('#ffffff');
+    expect(fibers.getAttribute('data-secondary-color')).toBe('#ffffff');
+    expect(fibers.getAttribute('data-light-mode')).toBe('false');
   });
 });

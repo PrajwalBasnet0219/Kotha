@@ -120,3 +120,29 @@ export async function fetchAdminUsers(): Promise<AdminUsersResult> {
     return { users: [], error: 'Could not reach the server to load accounts.' };
   }
 }
+
+/** Admin permanently removes another account; returns server confirmation. */
+export async function deleteAdminUser(userId: string): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const attempt = async (token: string): Promise<{ ok: boolean; status: number; error?: string }> => {
+      const response = await fetch(`${API_BASE}/admin/users/${encodeURIComponent(userId)}`, {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+      const payload = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+      if (response.ok) return { ok: true, status: response.status };
+      return { ok: false, status: response.status, error: payload?.error?.message ?? `Server error ${response.status}` };
+    };
+
+    const token = readAccessToken() || (await refreshAccessToken());
+    let result = await attempt(token);
+    if (!result.ok && result.status === 401) {
+      const refreshed = await refreshAccessToken();
+      if (refreshed) result = await attempt(refreshed);
+    }
+    return result.ok ? { ok: true } : { ok: false, error: result.error };
+  } catch {
+    return { ok: false, error: 'Could not reach the server.' };
+  }
+}
