@@ -1734,6 +1734,8 @@
 }
 .close-dialog__yes::before,
 .close-dialog__yes::after { display: none; }
+.close-dialog__card { overflow: hidden; isolation: isolate; }
+.close-dialog__card > :not(.close-dialog__neon-glyphs) { position: relative; z-index: 1; }
 .close-dialog__neon-glyphs {
   position: absolute;
   inset: 0;
@@ -1743,6 +1745,7 @@
   height: 100%;
   overflow: hidden;
   pointer-events: none;
+  transition: opacity .35s ease;
 }
 .close-dialog__neon-glyphs canvas {
   position: absolute;

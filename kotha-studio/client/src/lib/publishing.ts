@@ -1,4 +1,4 @@
-import { mutate, withActivity, uid, statusForLifecycle, type LifecycleState, type ProjectRecord } from './store';
+import { getDb, mutate, withActivity, uid, statusForLifecycle, lifecycleOf, type LifecycleState, type ProjectRecord } from './store';
 import { createServerShare, revokeServerShare } from './studioSync';
 import type { BlueprintDoc } from '../blueprint/types';
 
@@ -217,8 +217,17 @@ export function reviewProject(
   decision: Decision,
   note?: string,
 ): { ok: boolean; error?: string } {
-  if (decision === 'approve' && project.escalated) {
-    return { ok: false, error: 'This plan was escalated. The owner must sign it off.' };
+  const state = lifecycleOf(project);
+  if (decision === 'approve') {
+    if (!['submitted', 'in-review'].includes(state)) {
+      return { ok: false, error: 'This plan must be submitted for review first.' };
+    }
+    if (project.escalated) {
+      return { ok: false, error: 'This plan was escalated. The owner must sign it off.' };
+    }
+  }
+  if (decision === 'publish' && state !== 'approved') {
+    return { ok: false, error: 'Approve this version before publishing it.' };
   }
 
   mutate((current) =>
@@ -249,7 +258,11 @@ export function reviewProject(
             };
           }
           if (decision === 'unpublish') {
-            return stamp(setState(entry, 'unpublished'), actor, 'Unpublished', note);
+            const unpublished = stamp(setState(entry, 'unpublished'), actor, 'Unpublished', note);
+            return {
+              ...unpublished,
+              listing: entry.listing ? { ...entry.listing, status: 'pending' as const } : entry.listing,
+            };
           }
           return stamp(setState(entry, 'superseded'), actor, 'Superseded by a newer version', note);
         }),
@@ -259,6 +272,33 @@ export function reviewProject(
     ),
   );
   return { ok: true };
+}
+
+/** Admin `ready`: publish only through review, escalated sign-off, and approval. */
+export function adminPublishProject(
+  project: ProjectRecord,
+  actor: string,
+): { ok: boolean; error?: string } {
+  const current = getDb().projects.find((entry) => entry.id === project.id) ?? project;
+  const state = lifecycleOf(current);
+  if (state === 'published') return { ok: true };
+  if (state === 'approved') return reviewProject(current, actor, 'publish');
+
+  if (!['submitted', 'in-review'].includes(state)) {
+    return { ok: false, error: 'Submit this plan for review before marking it ready.' };
+  }
+
+  let approvedProject: ProjectRecord | undefined;
+  if (current.escalated) {
+    ownerSignOff(current, actor, 'Escalated submission signed off for publishing.');
+    approvedProject = getDb().projects.find((entry) => entry.id === current.id);
+  } else {
+    const approved = reviewProject(current, actor, 'approve');
+    if (!approved.ok) return approved;
+    approvedProject = getDb().projects.find((entry) => entry.id === current.id);
+  }
+
+  return approvedProject ? reviewProject(approvedProject, actor, 'publish') : { ok: false, error: 'Plan not found.' };
 }
 
 export function ownerSignOff(project: ProjectRecord, actor: string, note?: string) {

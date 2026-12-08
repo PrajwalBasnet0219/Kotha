@@ -43,12 +43,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('CloseAccountDialog Neon Glyphs hold button', () => {
+describe('CloseAccountDialog Neon Glyphs dialog background', () => {
   it('renders Neon Glyphs + progressive color and restores it after early release', () => {
     const clock = setupClock();
     const { button } = renderDialog();
     expect(button).toHaveClass('close-dialog__neon');
-    expect(button.querySelector('.close-dialog__neon-glyphs')).not.toBeNull();
+    expect(screen.getByRole('dialog').querySelector('.close-dialog__neon-glyphs')).not.toBeNull();
     expect(button.style.getPropertyValue('--hold')).toBe('0');
 
     fireEvent.pointerDown(button, { pointerId: 1 });

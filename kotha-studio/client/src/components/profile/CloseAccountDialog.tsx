@@ -88,7 +88,33 @@ export function CloseAccountDialog({ open, email, busy = false, onCancel, onConf
       }}
     >
       <div className="dialog__scrim close-dialog__scrim" aria-hidden="true" />
-      <div className="dialog__card close-dialog__card">
+      <div
+        className="dialog__card close-dialog__card"
+        style={{ ['--hold' as string]: String(hold) }}
+      >
+        <NeonGlyphs
+          className="close-dialog__neon-glyphs"
+          aria-hidden="true"
+          cellSize={10}
+          depth={5}
+          tilt={18}
+          perspective={50}
+          sway={0.15}
+          speed={0.18}
+          density={0.12}
+          trails={0.18}
+          glow={0.45}
+          flicker={0.15}
+          scramble={0.3}
+          brightness={0.75}
+          fade={0.5}
+          aberration={0.25}
+          opacity={hold}
+          intro={false}
+          mouseInteraction={false}
+          burstOnClick={false}
+          paused={reduced || hold === 0}
+        />
         <p className="mono close-dialog__kicker">Irreversible</p>
         <h2 className="dialog__title" id="close-account-title">Delete this account?</h2>
         <p className="dialog__lede">
@@ -118,29 +144,6 @@ export function CloseAccountDialog({ open, email, busy = false, onCancel, onConf
             onPointerCancel={cancelHold}
             onPointerLeave={cancelHold}
           >
-            <NeonGlyphs
-              className="close-dialog__neon-glyphs"
-              aria-hidden="true"
-              cellSize={6}
-              depth={4}
-              tilt={20}
-              perspective={45}
-              sway={0.15}
-              speed={0.18}
-              density={0.12}
-              trails={0.15}
-              glow={0.45}
-              flicker={0.15}
-              scramble={0.3}
-              brightness={0.75}
-              fade={0.5}
-              aberration={0.25}
-              opacity={hold > 0 ? 1 : 0.45}
-              intro={false}
-              mouseInteraction={false}
-              burstOnClick={false}
-              paused={reduced}
-            />
             <span className="close-dialog__yes-text">
               {hold >= 1 || busy ? 'Deleting…' : hold > 0 ? `Hold… ${Math.ceil((1 - hold) * 5)}s` : 'Yes — hold 5s to delete'}
             </span>

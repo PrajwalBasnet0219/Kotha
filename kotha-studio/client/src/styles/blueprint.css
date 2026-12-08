@@ -2741,3 +2741,7 @@
 .bp-export-preview { border: 1px solid var(--hair); background: var(--paper); padding: 8px; min-height: 140px; display: grid; place-items: center; }
 .bp-export-preview svg { display: block; max-width: 100%; height: auto; max-height: 220px; }
 .bp-export-summary { display: grid; gap: 4px; color: var(--ink-55); font-size: 10px; line-height: 1.4; }
+
+/* Blueprint editor keeps authored wording in readable case; no forced all-caps. */
+.bp-shell,
+.bp-shell * { text-transform: none !important; }

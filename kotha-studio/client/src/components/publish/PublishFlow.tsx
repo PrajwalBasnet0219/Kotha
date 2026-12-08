@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
 import { sound } from '../../lib/sound';
-import { copyText } from '../../lib/clipboard';
 import {
   formatDate,
   lifecycleLabel,
@@ -11,7 +10,6 @@ import {
 } from '../../lib/store';
 import {
   copyPublished,
-  makeShare,
   ownerSignOff,
   reviewProject,
   revokeShare,
@@ -51,7 +49,6 @@ export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
 
   if (!user) return null;
   const state = lifecycleOf(project);
@@ -251,59 +248,31 @@ export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
         </div>
       ) : null}
 
-      <div className="publish-flow__share">
-        <p className="mono publish-flow__label">Read-only share link</p>
-        {share && shareLive ? (
-          <>
-            <div className="publish-flow__row">
-              <input
-                readOnly
-                className="publish-flow__link"
-                value={`${window.location.origin}/plan/${project.id}?share=${share.token}`}
-                onFocus={(event) => event.currentTarget.select()}
-              />
-              <button
-                type="button"
-                className="btn btn--sm"
-                onClick={() => {
-                  void copyText(
-                    `${window.location.origin}/plan/${project.id}?share=${share.token}`,
-                  ).then((ok) => {
-                    setCopied(ok);
-                    if (ok) window.setTimeout(() => setCopied(false), 1600);
-                  });
-                }}
-              >
-                {copied ? 'Copied' : 'Copy'}
-              </button>
-              <button
-                type="button"
-                className="btn btn--sm"
-                onClick={() => {
-                  void revokeShare(project);
-                }}
-              >
-                Revoke
-              </button>
-            </div>
-            <p className="mono publish-flow__hint">
-              Expires {formatDate(share.expiresAt)} · view only · revocable at any time.
-            </p>
-          </>
-        ) : (
-          <button
-            type="button"
-            className="btn btn--sm"
-            onClick={() => {
-              void makeShare(project, 7).then(() => {
-                setMessage('A signed link was created. It expires in 7 days.');
-              });
-            }}
-          >
-            Create 7-day link
-          </button>
-        )}
-      </div>
+      {share && shareLive ? (
+        <div className="publish-flow__share">
+          <p className="mono publish-flow__label">Read-only share link</p>
+          <div className="publish-flow__row">
+            <input
+              readOnly
+              className="publish-flow__link"
+              value={`${window.location.origin}/plan/${project.id}?share=${share.token}`}
+              onFocus={(event) => event.currentTarget.select()}
+            />
+            <button
+              type="button"
+              className="btn btn--sm"
+              onClick={() => {
+                void revokeShare(project);
+              }}
+            >
+              Revoke
+            </button>
+          </div>
+          <p className="mono publish-flow__hint">
+            Expires {formatDate(share.expiresAt)} · view only · revocable at any time.
+          </p>
+        </div>
+      ) : null}
 
       {message ? (
         <p className="publish-flow__message mono" role="status">

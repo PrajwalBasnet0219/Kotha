@@ -36,8 +36,9 @@ export function Studio() {
 
   const projects = useMemo(() => {
     if (!user) return [];
-    if (user.role === 'client') return db.projects.filter((project) => project.ownerId === user.id);
-    return db.projects;
+    // Studio is personal. Global all-account plans live on Admin, not every
+    // admin's own workspace; server sync can receive more but we don't render it.
+    return db.projects.filter((project) => project.ownerId === user.id);
   }, [db.projects, user]);
 
   const selectedProject = projects.find((project) => project.id === selected) ?? null;

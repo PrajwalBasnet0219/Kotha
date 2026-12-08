@@ -33,8 +33,7 @@ never in the repo.
      `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
    - `CLIENT_URL` — the site URL, e.g. `https://kotha-studio-kappa.vercel.app`.
    - `OWNER_EMAILS` — comma-separated admin addresses, provisioned server-side.
-     Admins are never created by public registration or by a client-supplied
-     invite code.
+     Admins are never created by public registration.
    - `EMAIL_VERIFICATION_REQUIRED=true`.
    - `RESEND_API_KEY` and `MAIL_FROM`, or `SMTP_*`; see step 3.
    - `TRUST_PROXY=1`; Vercel terminates TLS and forwards a trusted proxy hop.

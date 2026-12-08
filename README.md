@@ -18,7 +18,7 @@ photos.
   - object snaps, layers, live dimensions, hatches, blocks, undo/redo
   - multi-floor plans, stacked 3D preview, material estimate
   - SVG / PDF / CSV / JSON export with author watermark
-- Live co-op rooms: share a link, see presence and each other's cursors, draw together.
+- Live co-op rooms: invite collaborators by email, see presence and each other's cursors, draw together.
 - A publishing pipeline: draft → submit → automated checks → sealed version → review → publish.
 - Marketplace, admin review queue, account lifecycle and soft-delete tombstones.
 - Background music with fade in/out on the public pages.
@@ -40,8 +40,9 @@ npm install
 npm run dev -w @kotha/client     # http://localhost:5173
 ```
 
-The API needs MongoDB and a `.env` file. Copy `kotha-studio/.env.example` to
-`kotha-studio/.env` and fill in the secrets, then:
+The API needs MongoDB and a local `kotha-studio/server/.env`. Set `MONGO_URI`,
+`JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `CLIENT_URL`, and (for admins)
+`OWNER_EMAILS`, then:
 
 ```bash
 npm run dev -w @kotha/server     # http://localhost:4000
@@ -58,7 +59,6 @@ npm run typecheck -w @kotha/server
 ## Notes
 
 - The client works offline on localStorage; the API adapter is documented in the server code.
-- Admin accounts are provisioned with an invite code; there are no demo accounts.
 - Fonts are loaded from Google Fonts at runtime; the app otherwise ships no external assets.
 
 Built by **Prajwal Basnet**, supervised by **Abiral Khadka** at **Gritfeat Solution**.

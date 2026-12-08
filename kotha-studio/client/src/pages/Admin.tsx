@@ -9,14 +9,18 @@ import {
   initials,
   formatDate,
   setListing,
+  pushNotice,
+  lifecycleOf,
 } from '../lib/store';
-import { sheetSummary } from '../blueprint/library';import { ThemeToggle } from '../components/ui/ThemeToggle';
+import { sheetSummary } from '../blueprint/library';
+import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { AccountMenu } from '../components/layout/AccountMenu';
 import { fetchAdminUsers, adminPasswordRequest, adminPasswordVerify } from '../lib/adminUsers';
 import { removeRemoteProject } from '../lib/studioSync';
 import { AdminChart, type ChartDatum } from '../components/admin/AdminChart';
 import { CodeInput } from '../components/auth/CodeInput';
 import { PublishFlow } from '../components/publish/PublishFlow';
+import { adminPublishProject, reviewProject, submitForReview } from '../lib/publishing';
 
 type Tab = 'overview' | 'library' | 'projects' | 'people' | 'market' | 'activity';
 
@@ -185,16 +189,40 @@ export function Admin() {
   const setProjectStatus = (id: string, status: 'draft' | 'in-review' | 'ready') => {
     const project = db.projects.find((entry) => entry.id === id);
     if (!project) return;
+
+    // Admin `ready` means publish, not a raw `project.status` edit. It still
+    // goes through review, escalated sign-off, approval, and market listing.
+    if (status === 'ready') {
+      const result = adminPublishProject(project, actor);
+      if (!result.ok) pushNotice(result.error ?? 'That plan cannot be published yet.', 'error');
+      return;
+    }
+
+    if (status === 'in-review') {
+      void submitForReview(project, actor, db.projects).then((result) => {
+        if (!result.ok) pushNotice(result.issues[0] ?? 'This plan cannot be submitted yet.', 'error');
+      });
+      return;
+    }
+
+    if (lifecycleOf(project) === 'published') {
+      reviewProject(project, actor, 'unpublish');
+      return;
+    }
+
+    // Remaining choice: return this non-published plan to draft.
     mutate((current) =>
       withActivity(
         {
           ...current,
           projects: current.projects.map((entry) =>
-            entry.id === id ? { ...entry, status, updatedAt: new Date().toISOString() } : entry,
+            entry.id === id
+              ? { ...entry, status: 'draft', lifecycle: 'draft', updatedAt: new Date().toISOString() }
+              : entry,
           ),
         },
         actor,
-        `moved “${project.name}” to ${status}`,
+        `moved “${project.name}” back to draft`,
       ),
     );
   };

@@ -168,3 +168,34 @@ Removed wording (feature or claim gone, not just rephrased):
   `MIT + Commons Clause` preserved in `NeonGlyphs.LICENSE`; component is
   vendored only as part of this app, not for standalone redistribution.
 - `render.yaml` removed; Vercel uses `vercel.json`. No Render deployment.
+
+2026-12-08 — workflow + Neon Glyphs corrections
+- `PublishFlow` removes `Create 7-day link`, `Copy`, `Copy link`, `copyText`,
+  `makeShare`, `setCopied`; `Create 7-day link` button removed. `Revoke`,
+  read-only link, expiry for existing live shares retained; server share
+  creation / revoke APIs untouched. Original share copy `Copy` / `Copied` /
+  `Create 7-day link` / `A signed link was created...` replaced by no control.
+- Studio `/studio` no longer returns every account's plans for admins. It
+  filters `project.ownerId === user.id`; global projects remain on Admin.
+- `submitForReview` `in-review`, `lifecycleLabel(in-review)` verified; Admin
+  `setProjectStatus` no longer writes raw `project.status`. Admin `in-review`
+  uses secure `submitForReview`. Admin `ready` calls `adminPublishProject`.
+- `adminPublishProject`: from `in-review` / `submitted`, or `approved`, it uses
+  existing `reviewProject` `approve` + `publish`, `ownerSignOff` when
+  `escalated`, checks state + escalated owner sign-off + approved review +
+  admin-only `PublishFlow`, `listing.status='published'`, `publishedAt`,
+  market `/market`. From `draft`, returns `Submit this plan for review first.`
+  Other raw `draft` choice returns `lifecycle='draft'`. `reviewProject`
+  `approve` requires `submitted` / `in-review` + no unresolved `escalated`;
+  `publish` requires `approved`. Admin-only publishing server checks retained.
+- Neon Glyphs moved out of delete button into `.dialog__card` background;
+  `opacity={hold}`, `.close-dialog__neon-glyphs`, `inset:0`, smooth
+  `.35s ease`, `paused={reduced || hold===0}`; button retains `--hold`,
+  progressive white→red + black→white + `is-holding`, 5s. Original in-button
+  `.close-dialog__neon-glyphs` placement replaced. `.bp-shell *`
+  `text-transform` reset to `none !important`; original forced-uppercase
+  Blueprint styling removed. `render.yaml`, Render references removed.
+- Root README: removes `Admin accounts are provisioned with an invite code`,
+  removes copy `kotha-studio/.env.example`, uses `kotha-studio/server/.env` +
+  server env names, `Live co-op rooms: share a link` → invite collaborators
+  by email.

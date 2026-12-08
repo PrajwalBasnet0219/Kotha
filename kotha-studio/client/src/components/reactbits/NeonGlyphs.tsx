@@ -1,5 +1,5 @@
 /* Neon Glyphs — React Bits (DavidHDev/react-bits); MIT + Commons Clause.
- * See NeonGlyphs.LICENSE. Vendored and adapted for in-button rendering. */
+ * See NeonGlyphs.LICENSE. Vendored and adapted for in-app rendering. */
 
 import { useEffect, useRef, useState, type HTMLAttributes } from 'react';
 
