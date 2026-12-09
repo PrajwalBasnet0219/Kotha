@@ -9,10 +9,9 @@ build/
 *.tsbuildinfo
 
 # env / secrets
-.env
-.env.local
-.env.*.local
-.env.example
+.env*
+.*.env
+*.env
 
 # logs
 *.log
