@@ -1692,6 +1692,26 @@ export function Blueprint() {
                       <option value="custom">Custom</option>
                     </select>
                   </label>
+                  {floor.roof ? (
+                    <button
+                      type="button"
+                      className="btn btn--sm roof-balcony-toggle"
+                      aria-pressed={floor.roof.includeBalcony ?? true}
+                      onClick={() =>
+                        updateFloor((current) => ({
+                          ...current,
+                          roof: current.roof
+                            ? {
+                                ...current.roof,
+                                includeBalcony: !(current.roof.includeBalcony ?? true),
+                              }
+                            : current.roof,
+                        }))
+                      }
+                    >
+                      Roof counts balcony · {(floor.roof.includeBalcony ?? true) ? 'on' : 'off'}
+                    </button>
+                  ) : null}
                   {floor.roof && floor.roof.type !== 'flat' ? (
                     <label className="bp-field">
                       <span className="mono">Pitch · {floor.roof.pitch}°</span>

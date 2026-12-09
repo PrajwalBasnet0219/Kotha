@@ -2748,3 +2748,14 @@
   .admin-chart__controls { width: 100%; }
   .admin-chart__controls .field { flex: 1 1 140px; }
 }
+
+/* ---------------------------------------------------------------- roof balcony toggle */
+.roof-balcony-toggle {
+  width: 100%;
+  margin: 2px 0 6px;
+}
+
+.roof-balcony-toggle[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}

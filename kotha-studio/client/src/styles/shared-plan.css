@@ -193,3 +193,49 @@
 .sp-locked__lede { flex: 1 1 320px; font-size: 13.5px; line-height: 1.6; color: var(--ink-55); }
 .sp-locked__lede strong { color: var(--ink); }
 .sp-locked__error { width: 100%; font-size: 11px; color: #b3261e; }
+
+/* ---------------------------------------------------------------- 2D / 3D market preview */
+.sp-view-toggle {
+  display: inline-flex;
+  width: fit-content;
+  margin-top: 12px;
+  border: 1px solid var(--hair);
+  background: var(--paper-2);
+}
+
+.sp-view-toggle button {
+  padding: 8px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-55);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 0.16s, color 0.16s;
+}
+
+.sp-view-toggle button + button { border-left: 1px solid var(--hair); }
+.sp-view-toggle button:hover { color: var(--ink); }
+.sp-view-toggle button.is-active { background: var(--ink); color: var(--paper); }
+.sp-view-toggle button:focus-visible { outline: 1px dashed var(--ink); outline-offset: 3px; }
+
+.sp-canvas > .sp-scene {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--paper-2);
+}
+
+.sp-canvas > .sp-scene canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  touch-action: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-view-toggle button { transition: none; }
+}

@@ -59,6 +59,11 @@ export type Roof = {
   ridge?: number;
   /** Custom roofs: extra eave lift in millimetres (raised kerb). */
   lift?: number;
+  /**
+   * Whether balcony areas are included in the roof footprint.
+   * Default true, preserving existing roofs; set false to leave balconies out.
+   */
+  includeBalcony?: boolean;
 };
 
 export type RoomKind = 'room' | 'stair' | 'balcony';

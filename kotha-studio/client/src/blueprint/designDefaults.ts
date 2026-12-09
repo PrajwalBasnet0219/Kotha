@@ -16,6 +16,7 @@ export const NEW_ROOF: Roof = {
   overhang: 450,
   ridge: 0.5,
   lift: 0,
+  includeBalcony: true,
 };
 
 const FALLBACK: DesignDefaults = { humanHeight: 1750, roof: null };

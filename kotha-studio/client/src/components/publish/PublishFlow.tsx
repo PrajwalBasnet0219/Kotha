@@ -258,11 +258,7 @@ export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
                 Supersede
               </button>
             </div>
-          ) : project.preview ? (
-            <p className="mono publish-flow__hint">
-              Purchase this plan from the <Link to="/market">market</Link> to use a copy.
-            </p>
-          ) : (
+          ) : project.preview === false ? (
             <button
               type="button"
               className="btn btn--solid btn--sm"
@@ -273,6 +269,10 @@ export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
             >
               Use as copy · credit {project.owner}
             </button>
+          ) : (
+            <p className="mono publish-flow__hint">
+              Purchase this plan from the <Link to="/market">market</Link> to view the full sheet.
+            </p>
           )}
         </div>
       ) : null}

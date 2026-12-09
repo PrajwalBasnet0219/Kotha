@@ -7,6 +7,7 @@ import { fetchSharedPlan } from '../lib/studioSync';
 import { startPlanPurchase } from '../lib/market';
 import { copyPublished } from '../lib/publishing';
 import { PlanCanvas, type Selection } from '../components/blueprint/PlanCanvas';
+import { Scene3D } from '../components/blueprint/Scene3D';
 import '../styles/blueprint.css';
 import '../styles/shared-plan.css';
 
@@ -30,9 +31,11 @@ export function SharedPlan() {
   const [remoteLoading, setRemoteLoading] = useState(true);
   const [remoteError, setRemoteError] = useState('');
   const [serverAccess, setServerAccess] = useState(false);
+  const [access, setAccess] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const [buying, setBuying] = useState(false);
   const [buyError, setBuyError] = useState('');
+  const [viewMode, setViewMode] = useState<'2d' | '3d'>('2d');
 
   const shareValid = Boolean(
     token && share && share.token === token && !share.revoked && new Date(share.expiresAt).getTime() > Date.now(),
@@ -58,6 +61,8 @@ export function SharedPlan() {
     if (!projectId) return;
     setRemoteLoading(true);
     setRemoteError('');
+    setServerAccess(false);
+    setAccess(null);
     void fetchSharedPlan(projectId, token).then((result) => {
       if (!alive) return;
       if (result.ok && (result.access === 'collaborator' || result.access === 'owner')) {
@@ -72,8 +77,12 @@ export function SharedPlan() {
       }
       if (result.ok) {
         setServerAccess(true);
+        setAccess(result.access ?? null);
         setRevision((value) => value + 1);
       } else {
+        // Revoke cached client-side affordances when the server refuses.
+        setAccess(null);
+        setServerAccess(false);
         setRemoteError(result.error);
       }
       setRemoteLoading(false);
@@ -143,7 +152,7 @@ export function SharedPlan() {
         </div>
         <div className="sp-top__actions">
           {onMarket ? <Link className="btn btn--sm" to="/market">All market plans</Link> : null}
-          {onMarket && !project.preview && user && user.id !== project.ownerId ? (
+          {onMarket && access === 'purchased' && user && user.id !== project.ownerId ? (
             <button
               type="button"
               className="btn btn--solid btn--sm"
@@ -152,7 +161,7 @@ export function SharedPlan() {
                 navigate(`/blueprint/${id}`);
               }}
             >
-              Use as copy
+              Copy sheet
             </button>
           ) : null}
           <Link className="btn btn--sm" to="/">Close sheet</Link>
@@ -161,6 +170,26 @@ export function SharedPlan() {
 
       <div className="sp-title">
         <h1>{project.name}</h1>
+        {floor ? (
+          <div className="sp-view-toggle" role="group" aria-label="Plan view">
+            <button
+              type="button"
+              className={viewMode === '2d' ? 'is-active' : ''}
+              aria-pressed={viewMode === '2d'}
+              onClick={() => setViewMode('2d')}
+            >
+              2D Plan
+            </button>
+            <button
+              type="button"
+              className={viewMode === '3d' ? 'is-active' : ''}
+              aria-pressed={viewMode === '3d'}
+              onClick={() => setViewMode('3d')}
+            >
+              3D Plan
+            </button>
+          </div>
+        ) : null}
         {project.preview ? (
           <div className="sp-locked">
             <p className="mono sp-locked__kicker">Preview · full sheet locked</p>
@@ -221,18 +250,35 @@ export function SharedPlan() {
 
       <div className="sp-canvas">
         {floor ? (
-          <PlanCanvas
-            floor={floor}
-            underlays={[]}
-            tool="select"
-            selected={selection}
-            layers={{ grid: true, walls: true, openings: true, rooms: true, furniture: true, dimensions: true, clearances: false }}
-            activeProduct={null}
-            onSelect={setSelection}
-            onHighlight={() => undefined}
-            onChange={() => undefined}
-            onStatus={() => undefined}
-          />
+          viewMode === '3d' ? (
+            <div className="sp-scene">
+              <Scene3D
+                floor={floor}
+                floors={saved?.floors ?? []}
+                stacked={false}
+                wallHeight={saved?.wallHeight ?? 2800}
+                ghostOpacity={saved?.ghostOpacity ?? 0.16}
+                selectedId={null}
+                onSelect={() => undefined}
+                onMoveFurniture={() => undefined}
+                onMoveOpening={() => undefined}
+                renderMode="technical"
+              />
+            </div>
+          ) : (
+            <PlanCanvas
+              floor={floor}
+              underlays={[]}
+              tool="select"
+              selected={selection}
+              layers={{ grid: true, walls: true, openings: true, rooms: true, furniture: true, dimensions: true, clearances: false }}
+              activeProduct={null}
+              onSelect={setSelection}
+              onHighlight={() => undefined}
+              onChange={() => undefined}
+              onStatus={() => undefined}
+            />
+          )
         ) : (
           <div className="sp-empty">
             <h2 className="sp-empty__title">No drawing saved yet.</h2>

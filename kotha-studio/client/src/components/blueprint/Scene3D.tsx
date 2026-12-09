@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { gsap, reducedMotion } from '../../lib/motion';
 import { openingSpan, pointOnWall, polygonInsidePolygon, projectOnWall, snap, validateOpening, wallAngleAt, wallLength, wallSegmentsFor, visibleWalls } from '../../blueprint/geometry';
+import { roofFootprintPoints } from '../../blueprint/roof';
 import type { Floor, FurnitureItem, Human, Opening, Pt, Wall } from '../../blueprint/types';
 
 type SceneProps = {
@@ -615,12 +616,7 @@ function RoofMesh({
 }) {
   const roof = floor.roof;
   if (!roof) return null;
-  const points: Pt[] = [];
-  floor.walls.forEach((wall) => {
-    points.push(wall.a, wall.b);
-    if (wall.curve) points.push(wall.curve);
-  });
-  floor.rooms.forEach((room) => points.push(...room.points));
+  const points = roofFootprintPoints(floor, roof);
   if (points.length < 3) return null;
   const xs = points.map((point) => point.x / 1000);
   const ys = points.map((point) => point.y / 1000);

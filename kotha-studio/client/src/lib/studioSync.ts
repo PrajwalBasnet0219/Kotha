@@ -148,7 +148,9 @@ function mergeRemote(
 
         if (remoteOlder && existing) {
           // Keep local newer metadata; blueprint restore above is `updatedAt`-checked.
-          projectMap.set(id, existing);
+          // `preview` is permission state, not stale content: an unpaid reply
+          // must revoke full-sheet visibility immediately; paid access restores it.
+          projectMap.set(id, { ...existing, preview: remote.preview ?? existing?.preview });
         } else projectMap.set(id, {
           ...(existing ?? {}),
           ...remote,

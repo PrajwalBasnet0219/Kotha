@@ -145,6 +145,17 @@ export function StudioDesignPanel({ projectId, projectName }: Props) {
           </select>
         </label>
 
+        {floor.roof ? (
+          <button
+            type="button"
+            className="btn btn--sm roof-balcony-toggle"
+            aria-pressed={floor.roof.includeBalcony ?? true}
+            onClick={() => patchRoof({ includeBalcony: !(floor.roof?.includeBalcony ?? true) })}
+          >
+            Roof counts balcony · {(floor.roof.includeBalcony ?? true) ? 'on' : 'off'}
+          </button>
+        ) : null}
+
         {floor.roof && floor.roof.type !== 'flat' ? (
           <label className="field">
             <span className="mono">Pitch · {floor.roof.pitch}°</span>

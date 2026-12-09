@@ -131,6 +131,8 @@ const roofSchema = z
     overhang: finiteNumber,
     ridge: finiteNumber.optional(),
     lift: finiteNumber.optional(),
+    /** Include balcony rooms in roof footprint; default true. */
+    includeBalcony: z.boolean().optional(),
   })
   .passthrough();
 const floorSchema = z
