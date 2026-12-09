@@ -43,6 +43,10 @@ export function Studio() {
 
   const selectedProject = projects.find((project) => project.id === selected) ?? null;
 
+  useEffect(() => {
+    setListingPrice(selectedProject?.listing?.price ? String(selectedProject.listing.price) : '');
+  }, [selectedProject?.id, selectedProject?.listing?.price]);
+
   const collaborationProjects = useMemo(() => {
     if (!user) return [];
     return db.projects
@@ -251,43 +255,61 @@ export function Studio() {
                     projectName={selectedProject.name}
                   />
 
-                  <PublishFlow
-                    project={selectedProject}
-                    onSubmitted={() => setWavePlan(selectedProject.id)}
-                    onCopy={(id) => setSelected(id)}
-                  />
-
-                  {lifecycleOf(selectedProject) === 'published' ? (
-                    <div className="detail__listing">
-                      <p className="mono detail__label">Marketplace</p>
-                      <label className="field field--inline">
-                        <span className="mono">Guide price · NPR</span>
-                        <input
-                          type="number"
-                          min={0}
-                          value={listingPrice}
-                          onChange={(event) => setListingPrice(event.target.value)}
-                          placeholder="25000"
-                        />
-                      </label>
+                  <div className="detail__listing">
+                    <p className="mono detail__label">Marketplace</p>
+                    <label className="field field--inline">
+                      <span className="mono">Guide price · NPR</span>
+                      <input
+                        type="number"
+                        min={1}
+                        value={listingPrice}
+                        disabled={selectedProject.listing?.status === 'published'}
+                        onChange={(event) => setListingPrice(event.target.value)}
+                        placeholder="25000"
+                      />
+                    </label>
+                    <p className="mono detail__meta">
+                      {selectedProject.listing?.status === 'published'
+                        ? 'Live price is locked. Ask an admin to change it.'
+                        : 'A guide price is required before the sheet can go to review.'}
+                    </p>
+                    {selectedProject.listing?.pricingNote || selectedProject.listing?.suggestedPrice ? (
+                      <div className="detail__listing-note">
+                        <p className="mono detail__label">Admin pricing guidance</p>
+                        {selectedProject.listing?.suggestedPrice ? (
+                          <p className="mono">Suggested · NPR {selectedProject.listing.suggestedPrice.toLocaleString()}</p>
+                        ) : null}
+                        {selectedProject.listing?.pricingNote ? (
+                          <p className="detail__meta">{selectedProject.listing.pricingNote}</p>
+                        ) : null}
+                      </div>
+                    ) : null}
+                    {selectedProject.listing?.status === 'published' ? (
+                      <Link className="btn btn--sm" to="/market">View on market</Link>
+                    ) : (
                       <button
                         type="button"
                         className="btn btn--sm"
                         onClick={() => {
                           const price = Number(listingPrice);
-                          if (!price || price <= 0) return;
-                          setListing(selectedProject.id, { price, status: 'pending' });
+                          if (!Number.isFinite(price) || price <= 0) return;
+                          setListing(selectedProject.id, {
+                            ...(selectedProject.listing ?? { price, status: 'pending' }),
+                            price,
+                            status: 'pending',
+                          });
                         }}
                       >
-                        {selectedProject.listing?.status === 'pending'
-                          ? 'Pending approval'
-                          : 'Submit listing'}
+                        {selectedProject.listing?.status === 'pending' ? 'Update guide price' : 'Set guide price'}
                       </button>
-                      {selectedProject.listing?.status === 'published' ? (
-                        <Link className="btn btn--sm" to="/market">View on market</Link>
-                      ) : null}
-                    </div>
-                  ) : null}
+                    )}
+                  </div>
+
+                  <PublishFlow
+                    project={selectedProject}
+                    onSubmitted={() => setWavePlan(selectedProject.id)}
+                    onCopy={(id) => setSelected(id)}
+                  />
 
                   <div className="detail__actions">
                     <Link

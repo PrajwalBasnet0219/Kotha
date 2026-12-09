@@ -11,6 +11,7 @@ import { sendPlanInviteEmail } from '../services/mail';
 import { validate } from '../middleware/validate';
 import { emitSyncChanged } from '../realtime/syncEvents';
 import { activeCollaboratorIds, COLLABORATOR_INVITE_TTL_MS, collaboratorExpiresAt } from '../services/collaborators';
+import { hasPaidPlan, paidPlanIds } from '../services/purchases';
 import { asyncHandler, ok } from '../utils/http';
 import { forbidden, notFound, unauthorized } from '../utils/errors';
 
@@ -35,7 +36,7 @@ type StudioProjectInput = {
   updatedAt?: string;
   createdAt?: string;
   likes?: string[];
-  listing?: { price?: number; status?: string; note?: string } | null;
+  listing?: { price?: number; status?: string; note?: string; pricingNote?: string; suggestedPrice?: number } | null;
   reviews?: z.infer<typeof reviewSchema>[];
   publishedAt?: string;
   copiedFrom?: { projectId: string; owner: string } | null;
@@ -47,6 +48,9 @@ const listingSchema = z
     price: z.coerce.number().min(0).default(0),
     status: z.enum(['pending', 'published', 'rejected']).default('pending'),
     note: z.string().max(500).optional().default(''),
+    /** Admin pricing guidance, visible to the plan owner. */
+    pricingNote: z.string().max(500).optional().default(''),
+    suggestedPrice: z.coerce.number().min(0).optional(),
   })
   .nullable()
   .optional();
@@ -216,7 +220,9 @@ function serialize(
   const id = String(doc.projectId ?? doc.id ?? '');
   const ownerId = String(doc.ownerId ?? '');
   const owner = String(doc.owner ?? '');
-  const listing = (doc.listing as { price?: number; status?: string; note?: string } | null | undefined) ?? null;
+  const listing =
+    (doc.listing as { price?: number; status?: string; note?: string; pricingNote?: string; suggestedPrice?: number } | null | undefined) ??
+    null;
   return {
     id,
     name: String(doc.name ?? 'Untitled plan'),
@@ -229,7 +235,15 @@ function serialize(
     updatedAt: String(doc.updatedAt ?? new Date().toISOString()),
     createdAt: doc.createdAt ? String(doc.createdAt) : undefined,
     likes: Array.isArray(doc.likes) ? doc.likes.map(String) : [],
-    listing: listing ? { price: Number(listing.price ?? 0), status: listing.status ?? 'pending', note: listing.note ?? '' } : undefined,
+    listing: listing
+      ? {
+          price: Number(listing.price ?? 0),
+          status: listing.status ?? 'pending',
+          note: listing.note ?? '',
+          pricingNote: listing.pricingNote ?? '',
+          suggestedPrice: listing.suggestedPrice ?? undefined,
+        }
+      : undefined,
     reviews: includePrivate && Array.isArray(doc.reviews) ? doc.reviews : [],
     share: includePrivate ? (doc.share ?? undefined) : undefined,
     blueprint: includePrivate ? (doc.blueprint ?? undefined) : undefined,
@@ -239,14 +253,47 @@ function serialize(
   };
 }
 
-function cleanListing(input: StudioProjectInput['listing'], current?: { price?: number; status?: string; note?: string } | null) {
+function cleanListing(
+  input: StudioProjectInput['listing'],
+  current?: { price?: number; status?: string; note?: string; pricingNote?: string; suggestedPrice?: number } | null,
+) {
   if (input === undefined) return current ?? null;
   if (input === null) return null;
   return {
     price: Math.max(0, Number(input.price ?? current?.price ?? 0)),
     status: input.status === 'published' || input.status === 'rejected' ? input.status : 'pending',
     note: (input.note ?? current?.note ?? '').slice(0, 500),
+    pricingNote: (input.pricingNote ?? current?.pricingNote ?? '').slice(0, 500),
+    suggestedPrice:
+      input.suggestedPrice === undefined
+        ? current?.suggestedPrice
+        : Math.max(0, Number(input.suggestedPrice)),
   };
+}
+
+/** A low-detail sheet for the public shelf: enough to draw a thumbnail. */
+function previewBlueprint(raw: unknown): Record<string, unknown> | null {
+  const doc = raw as { floors?: unknown[] } | null;
+  if (!doc || typeof doc !== 'object' || !Array.isArray(doc.floors)) return null;
+  const floors = doc.floors.map((entry) => {
+    const floor = entry as Record<string, unknown>;
+    return {
+      id: floor.id,
+      name: floor.name,
+      wallColor: floor.wallColor,
+      floorColor: floor.floorColor,
+      roof: floor.roof,
+      walls: floor.walls ?? [],
+      openings: floor.openings ?? [],
+      rooms: floor.rooms ?? [],
+      // Furniture, notes, sketches and human figures are the paid content.
+      furniture: [],
+      notes: [],
+      sketches: [],
+      humans: [],
+    };
+  });
+  return { ...(doc as Record<string, unknown>), floors };
 }
 
 async function publishedProjects(): Promise<Record<string, unknown>[]> {
@@ -255,9 +302,13 @@ async function publishedProjects(): Promise<Record<string, unknown>[]> {
     .lean();
   return docs.map((doc) => {
     const serialized = serialize(doc as unknown as Record<string, unknown>, false);
-    // `blueprint` ships for published sheets (viewable anyway); `share`
-    // tokens + review log stay private.
-    return { ...serialized, blueprint: (doc as unknown as { blueprint?: unknown }).blueprint ?? undefined };
+    // The public shelf gets a drawing preview only; the full sheet needs a
+    // paid purchase (see GET /plans/:id). Share tokens + review log stay private.
+    return {
+      ...serialized,
+      blueprint: previewBlueprint((doc as unknown as { blueprint?: unknown }).blueprint) ?? undefined,
+      preview: true,
+    };
   });
 }
 
@@ -280,13 +331,20 @@ async function syncPayload(
       doc.listing?.status === 'published'
     );
   });
+  const purchased = await paidPlanIds(userId, projectDocs.map((doc) => String(doc.projectId ?? ''))).catch(
+    () => new Set<string>(),
+  );
   const projects = projectDocs.map((doc) => {
+    const projectId = String(doc.projectId ?? '');
     const mine = String(doc.ownerId ?? '') === userId;
-    // Blueprint ships for owner + admin + published sheets; shared links fetch
-    // via GET /studio/plans/:id. Published projects are viewable anyway.
     const invited = Boolean(userId && activeCollaboratorIds(doc as unknown as { collaborators?: string[]; collaboratorExpiresAt?: Record<string, string> }).includes(userId));
-    const canReadBlueprint = isAdmin || mine || invited || doc.listing?.status === 'published';
-    const shaped = serialize(doc as unknown as Record<string, unknown>, canReadBlueprint);
+    const owns = purchased.has(projectId);
+    const canReadFull = isAdmin || mine || invited || owns;
+    const shaped = serialize(doc as unknown as Record<string, unknown>, canReadFull);
+    shaped.preview = !canReadFull;
+    if (!canReadFull) {
+      shaped.blueprint = previewBlueprint((doc as unknown as { blueprint?: unknown }).blueprint) ?? undefined;
+    }
     shaped.invited = invited;
     shaped.invitedExpiresAt = invited ? collaboratorExpiresAt(doc as unknown as { collaboratorExpiresAt?: Record<string, string> }, userId) : undefined;
     // Invited collaborators see the plan as someone else's: edits go through the live room.
@@ -459,6 +517,11 @@ studioRouter.post(
                 : currentListing
               : requestedStatus,
         };
+        // A live price is admin-owned: an owner cannot raise it after review.
+        const live = existing?.listing as { status?: string; price?: number } | null | undefined;
+        if (live?.status === 'published') {
+          safeListing = { ...safeListing, price: Number(live.price ?? 0) };
+        }
       }
 
       // Last-write-wins on metadata. A background sync from a second device,
@@ -473,8 +536,20 @@ studioRouter.post(
       const requestedLifecycle = incoming.lifecycle || (existing?.lifecycle as string | undefined) || 'draft';
       const existingLifecycle = (existing?.lifecycle as string | undefined) || 'draft';
       let safeLifecycle = requestedLifecycle;
-      if (!isAdmin && (requestedLifecycle === 'published' || requestedLifecycle === 'approved')) {
-        safeLifecycle = existingLifecycle;
+      if (!isAdmin) {
+        if (requestedLifecycle === 'published' || requestedLifecycle === 'approved') {
+          safeLifecycle = existingLifecycle;
+        }
+        // A plan cannot enter review without a real guide price.
+        const reviewStates = ['submitted', 'in-review', 'approved', 'published'];
+        const knownPrice = Number(
+          (requestedListing as { price?: number } | null | undefined)?.price ??
+            (existing?.listing as { price?: number } | null | undefined)?.price ??
+            0,
+        );
+        if (reviewStates.includes(requestedLifecycle) && !(knownPrice > 0)) {
+          safeLifecycle = existingLifecycle;
+        }
       }
 
       // The review log is merged by id, never replaced: a stale local copy
@@ -734,14 +809,30 @@ studioRouter.get(
     );
     const onMarket = doc.listing?.status === 'published';
     const invited = Boolean(userId && activeCollaboratorIds(doc as unknown as { collaborators?: string[]; collaboratorExpiresAt?: Record<string, string> }).includes(userId));
-    if (!mine && !isAdmin && !invited && !shareValid && !onMarket) throw forbidden('This sheet is not shared.');
+    // A paid licence outlives the listing: unpublishing must not revoke it.
+    const purchased = Boolean(userId && (await hasPaidPlan(userId, projectId)));
+    if (!mine && !isAdmin && !invited && !shareValid && !onMarket && !purchased) {
+      throw forbidden('This sheet is not shared.');
+    }
 
-    const project = serialize(doc as unknown as Record<string, unknown>, mine || isAdmin || invited);
+    const canReadFull = mine || isAdmin || invited || shareValid || purchased;
+    const project = serialize(doc as unknown as Record<string, unknown>, canReadFull);
     project.remoteOnly = !mine;
+    project.preview = !canReadFull;
     return ok(res, {
       project,
-      blueprint: doc.blueprint ?? null,
-      access: mine ? 'owner' : invited ? 'collaborator' : isAdmin ? 'admin' : shareValid ? 'share' : 'market',
+      blueprint: canReadFull ? doc.blueprint ?? null : previewBlueprint(doc.blueprint ?? null),
+      access: mine
+        ? 'owner'
+        : invited
+          ? 'collaborator'
+          : isAdmin
+            ? 'admin'
+            : shareValid
+              ? 'share'
+              : purchased
+                ? 'purchased'
+                : 'locked',
     });
   }),
 );

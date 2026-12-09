@@ -11,6 +11,7 @@ import {
   setListing,
   pushNotice,
   lifecycleOf,
+  type ProjectRecord,
 } from '../lib/store';
 import { sheetSummary } from '../blueprint/library';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
@@ -651,6 +652,9 @@ export function Admin() {
                     <td className="mono">{project.area ? `${project.area.toFixed(1)} m²` : '—'}</td>
                     <td className="mono">{formatDate(project.updatedAt)}</td>
                     <td className="admin-table__actions">
+                      <Link className="link-btn" to={`/plan/${project.id}`}>
+                        Sheet
+                      </Link>
                       <button type="button" className="link-btn" onClick={() => setReviewing(project)}>
                         Review
                       </button>
@@ -676,6 +680,7 @@ export function Admin() {
                   <th>Guide price</th>
                   <th>Status</th>
                   <th>Likes</th>
+                  <th>Price &amp; guidance</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -689,7 +694,19 @@ export function Admin() {
                       <td className="mono">NPR {project.listing?.price.toLocaleString()}</td>
                       <td className="mono">{project.listing?.status}</td>
                       <td className="mono">{project.likes?.length ?? 0}</td>
+                      <td>
+                        <PricingGuidance
+                          project={project}
+                          onSave={(patch) => {
+                            if (!project.listing) return;
+                            setListing(project.id, { ...project.listing, ...patch });
+                          }}
+                        />
+                      </td>
                       <td className="admin-table__actions">
+                        <Link className="link-btn" to={`/plan/${project.id}`}>
+                          Sheet
+                        </Link>
                         <button
                           type="button"
                           className="link-btn"
@@ -956,5 +973,68 @@ export function Admin() {
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Compact inline form for the admin's price opinion on a listing. */
+function PricingGuidance({
+  project,
+  onSave,
+}: {
+  project: ProjectRecord;
+  onSave: (patch: { price?: number; pricingNote?: string; suggestedPrice?: number }) => void;
+}) {
+  const [price, setPrice] = useState(project.listing?.price ? String(project.listing.price) : '');
+  const [note, setNote] = useState(project.listing?.pricingNote ?? '');
+  const [suggested, setSuggested] = useState(
+    project.listing?.suggestedPrice ? String(project.listing.suggestedPrice) : '',
+  );
+  return (
+    <details className="admin-pricing">
+      <summary className="mono">
+        {project.listing?.pricingNote || project.listing?.suggestedPrice ? 'Edit note' : 'Add note'}
+      </summary>
+      <div className="admin-pricing__body">
+        <label className="field">
+          <span className="mono">Live price · NPR</span>
+          <input
+            type="number"
+            min={1}
+            value={price}
+            onChange={(event) => setPrice(event.target.value)}
+            placeholder="25000"
+          />
+        </label>
+        <label className="field">
+          <span className="mono">Suggested NPR</span>
+          <input
+            type="number"
+            min={0}
+            value={suggested}
+            onChange={(event) => setSuggested(event.target.value)}
+            placeholder="25000"
+          />
+        </label>
+        <label className="field">
+          <span className="mono">Note to owner</span>
+          <textarea rows={2} value={note} onChange={(event) => setNote(event.target.value)} />
+        </label>
+        <button
+          type="button"
+          className="btn btn--sm"
+          onClick={() => {
+            const nextPrice = Number(price);
+            const suggestion = Number(suggested);
+            onSave({
+              ...(Number.isFinite(nextPrice) && nextPrice > 0 ? { price: nextPrice } : {}),
+              pricingNote: note.trim(),
+              suggestedPrice: Number.isFinite(suggestion) && suggestion > 0 ? suggestion : undefined,
+            });
+          }}
+        >
+          Save guidance
+        </button>
+      </div>
+    </details>
   );
 }

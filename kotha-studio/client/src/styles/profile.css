@@ -1714,7 +1714,7 @@
 .close-dialog__yes.is-holding,
 .close-dialog__yes:hover:not(:disabled),
 .close-dialog__yes:focus-visible {
-  /* Neon Glyphs + progressive red. --hold is 0..1 from the 5-second pointer hold. */
+  /* SoftAurora + progressive red. --hold is 0..1 from the 5-second pointer hold. */
   --hold: 0;
   position: relative;
   overflow: hidden;
@@ -1735,8 +1735,8 @@
 .close-dialog__yes::before,
 .close-dialog__yes::after { display: none; }
 .close-dialog__card { overflow: hidden; isolation: isolate; }
-.close-dialog__card > :not(.close-dialog__neon-glyphs) { position: relative; z-index: 1; }
-.close-dialog__neon-glyphs {
+.close-dialog__card > :not(.close-dialog__aurora) { position: relative; z-index: 1; }
+.close-dialog__aurora {
   position: absolute;
   inset: 0;
   z-index: 0;
@@ -1745,11 +1745,11 @@
   height: 100%;
   overflow: hidden;
   pointer-events: none;
-  opacity: var(--hold);
+  opacity: calc(.3 + var(--hold) * .7);
   transition: opacity .35s ease, filter .35s ease;
-  filter: blur(calc(var(--hold) * 4px));
+  filter: blur(calc(var(--hold) * 3px));
 }
-.close-dialog__neon-glyphs canvas {
+.close-dialog__aurora canvas {
   position: absolute;
   inset: 0;
   display: block;
@@ -1760,5 +1760,140 @@
 .close-dialog__hint { margin-top: 12px; font-size: 10.5px; letter-spacing: .04em; color: var(--ink-38); }
 @media (prefers-reduced-motion: reduce) {
   .close-dialog__scrim, .close-dialog__card { transition: none; }
-  .close-dialog__yes, .close-dialog__neon-glyphs { transition: none; }
+  .close-dialog__yes, .close-dialog__aurora { transition: none; }
 }
+
+/* ---------------------------------------------------------------- market search + filters */
+.market-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+  margin-top: 36px;
+  padding-top: 20px;
+  border-top: 1px solid var(--hair);
+}
+.market-search { flex: 1 1 300px; max-width: 440px; }
+.market-filters { position: relative; }
+.market-filters__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 14px;
+  border: 1px solid var(--hair);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color .18s, background-color .18s;
+}
+.market-filters__toggle:hover { border-color: var(--ink); background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.market-filters__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 9.5px;
+}
+.market-filters__chev {
+  width: 7px;
+  height: 7px;
+  border-right: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform .2s ease;
+}
+.market-filters.is-open .market-filters__chev { transform: rotate(-135deg) translateY(-2px); }
+.market-filters__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  z-index: 40;
+  width: min(370px, calc(100vw - 40px));
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  box-shadow: 0 26px 60px -30px rgba(0, 0, 0, .5);
+  animation: market-panel-in .22s cubic-bezier(.16, 1, .3, 1);
+}
+@keyframes market-panel-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+.market-filters__row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.market-filters__row .field { min-width: 0; }
+.market-buy {
+  margin-top: 6px;
+  padding-top: 11px;
+  border-top: 1px solid var(--hair);
+}
+.market-buy__button { width: 100%; justify-content: center; text-align: center; }
+.market-buy__note,
+.market-buy__owned {
+  font-size: 10.5px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-55);
+}
+.market-buy__owned { color: var(--ink); }
+.market-error {
+  margin-top: 18px;
+  padding: 10px 14px;
+  border: 1px solid #b3261e;
+  color: #b3261e;
+  font-size: 12px;
+}
+@media (max-width: 640px) {
+  .market-filters__panel { right: auto; left: 0; }
+  .market-filters__row { grid-template-columns: 1fr; }
+}
+
+/* ---------------------------------------------------------------- admin price guidance */
+.admin-pricing summary {
+  cursor: pointer;
+  font-size: 10px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-55);
+  list-style: none;
+}
+.admin-pricing summary::-webkit-details-marker { display: none; }
+.admin-pricing summary::before { content: '+ '; }
+.admin-pricing[open] summary::before { content: '− '; }
+.admin-pricing summary:hover { color: var(--ink); }
+.admin-pricing__body { display: grid; gap: 8px; min-width: 230px; margin-top: 8px; }
+.admin-pricing__body .field { min-width: 0; }
+.admin-pricing__body textarea { min-height: 54px; }
+
+/* ---------------------------------------------------------------- studio listing guidance */
+.detail__listing-note {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px dashed var(--hair);
+  border-radius: 8px;
+}
+.detail__listing-note .detail__meta { font-size: 12px; line-height: 1.5; }
+
+/* ---------------------------------------------------------------- Khalti return */
+.purchase-return { max-width: 760px; }
+.purchase-return__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.purchase-return__pulse {
+  margin-top: 20px;
+  font-size: 11px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-38);
+  animation: purchase-pulse 1.4s ease-in-out infinite;
+}
+@keyframes purchase-pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }

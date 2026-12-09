@@ -17,6 +17,7 @@ function project(overrides: Partial<ProjectRecord> = {}): ProjectRecord {
     lifecycle: 'draft',
     rooms: 1,
     area: 12,
+    listing: { price: 25000, status: 'pending' },
     updatedAt: new Date(0).toISOString(),
     ...overrides,
   };
@@ -103,6 +104,15 @@ describe('unpublish', () => {
 });
 
 describe('secure review + publish workflow', () => {
+  it('refuses a submission with no guide price', async () => {
+    resetDb();
+    insert(project({ listing: undefined }));
+    insertBlueprint();
+    const result = await submitForReview(saved(), 'Owner', [saved()]);
+    expect(result.ok).toBe(false);
+    expect(saved().lifecycle).toBe('draft');
+  });
+
   it('moves a checked submission to in-review, then through approval to market', async () => {
     resetDb();
     authAdmin();

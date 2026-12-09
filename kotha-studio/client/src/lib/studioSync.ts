@@ -162,6 +162,7 @@ function mergeRemote(
           status: remote.status || existing?.status || 'draft',
           share: remote.share ?? existing?.share,
           listing: remote.listing ?? existing?.listing,
+          preview: remote.preview ?? existing?.preview,
           likes: remote.likes ?? existing?.likes ?? [],
           reviews: remote.reviews?.length ? remote.reviews : existing?.reviews ?? remote.reviews ?? [],
           // Owning the sheet always makes it writable again; a copy received

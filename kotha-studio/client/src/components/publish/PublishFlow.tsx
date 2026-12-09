@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider';
 import { sound } from '../../lib/sound';
 import {
@@ -125,6 +126,15 @@ export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
         </p>
       ) : null}
 
+      {project.listing ? (
+        <p className="mono publish-flow__price">
+          Guide price · NPR {Number(project.listing.price ?? 0).toLocaleString()}
+          {project.listing.suggestedPrice
+            ? ` · admin suggests NPR ${Number(project.listing.suggestedPrice).toLocaleString()}`
+            : ''}
+        </p>
+      ) : null}
+
       {checks ? (
         <div className={`publish-flow__checks ${checks.ok ? 'is-ok' : 'is-error'}`}>
           <p className="mono">
@@ -147,6 +157,18 @@ export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
 
       {canSubmit ? (
         <div className="publish-flow__actions">
+          {isOwner && !(Number(project.listing?.price ?? 0) > 0) ? (
+            <p className="mono publish-flow__warn">Set a guide price above before submitting for review.</p>
+          ) : null}
+          {isOwner && (project.listing?.pricingNote || project.listing?.suggestedPrice) ? (
+            <div className="publish-flow__checks is-ok">
+              <p className="mono">Admin pricing guidance</p>
+              {project.listing?.suggestedPrice ? (
+                <p className="mono">Suggested · NPR {project.listing.suggestedPrice.toLocaleString()}</p>
+              ) : null}
+              {project.listing?.pricingNote ? <p className="mono">· {project.listing.pricingNote}</p> : null}
+            </div>
+          ) : null}
           <button type="button" className="btn btn--solid btn--sm" onClick={submit} disabled={busy}>
             {busy ? 'Running checks…' : state === 'draft' ? 'Submit for review' : 'Fix and resubmit'}
           </button>
@@ -236,6 +258,10 @@ export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
                 Supersede
               </button>
             </div>
+          ) : project.preview ? (
+            <p className="mono publish-flow__hint">
+              Purchase this plan from the <Link to="/market">market</Link> to use a copy.
+            </p>
           ) : (
             <button
               type="button"

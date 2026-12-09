@@ -4,6 +4,8 @@ import { useAuth } from '../auth/AuthProvider';
 import { formatDate, useDb } from '../lib/store';
 import { readBlueprintDocument } from '../blueprint/useBlueprint';
 import { fetchSharedPlan } from '../lib/studioSync';
+import { startPlanPurchase } from '../lib/market';
+import { copyPublished } from '../lib/publishing';
 import { PlanCanvas, type Selection } from '../components/blueprint/PlanCanvas';
 import '../styles/blueprint.css';
 import '../styles/shared-plan.css';
@@ -29,6 +31,8 @@ export function SharedPlan() {
   const [remoteError, setRemoteError] = useState('');
   const [serverAccess, setServerAccess] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [buying, setBuying] = useState(false);
+  const [buyError, setBuyError] = useState('');
 
   const shareValid = Boolean(
     token && share && share.token === token && !share.revoked && new Date(share.expiresAt).getTime() > Date.now(),
@@ -139,12 +143,64 @@ export function SharedPlan() {
         </div>
         <div className="sp-top__actions">
           {onMarket ? <Link className="btn btn--sm" to="/market">All market plans</Link> : null}
+          {onMarket && !project.preview && user && user.id !== project.ownerId ? (
+            <button
+              type="button"
+              className="btn btn--solid btn--sm"
+              onClick={() => {
+                const id = copyPublished(project, user.name, user.id);
+                navigate(`/blueprint/${id}`);
+              }}
+            >
+              Use as copy
+            </button>
+          ) : null}
           <Link className="btn btn--sm" to="/">Close sheet</Link>
         </div>
       </header>
 
       <div className="sp-title">
         <h1>{project.name}</h1>
+        {project.preview ? (
+          <div className="sp-locked">
+            <p className="mono sp-locked__kicker">Preview · full sheet locked</p>
+            <p className="sp-locked__lede">
+              Buy this plan for <strong>NPR {project.listing?.price.toLocaleString()}</strong> to unlock the full
+              drawing, furniture and room details in your studio.
+            </p>
+            {buyError ? <p className="mono sp-locked__error">{buyError}</p> : null}
+            {user ? (
+              <button
+                type="button"
+                className="btn btn--solid btn--sm"
+                disabled={buying}
+                onClick={() => {
+                  setBuyError('');
+                  setBuying(true);
+                  void startPlanPurchase(project.id).then((result) => {
+                    setBuying(false);
+                    if (!result.ok) {
+                      setBuyError(result.error);
+                      return;
+                    }
+                    if (result.data.alreadyOwned) {
+                      window.location.reload();
+                      return;
+                    }
+                    if (result.data.paymentUrl) window.location.assign(result.data.paymentUrl);
+                    else setBuyError('The payment could not be started.');
+                  });
+                }}
+              >
+                {buying ? 'Opening Khalti…' : `Buy securely · NPR ${project.listing?.price.toLocaleString()}`}
+              </button>
+            ) : (
+              <Link className="btn btn--solid btn--sm" to="/signin" state={{ from: `/plan/${project.id}` }}>
+                Sign in to buy this plan
+              </Link>
+            )}
+          </div>
+        ) : null}
         {saved && saved.floors.length > 1 ? (
           <div className="sp-floors" role="tablist" aria-label="Floors">
             {saved.floors.map((entry) => (

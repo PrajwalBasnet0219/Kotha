@@ -126,7 +126,12 @@ export type ProjectRecord = {
     price: number;
     status: 'pending' | 'published' | 'rejected';
     note?: string;
+    /** Admin pricing guidance shown to the plan owner. */
+    pricingNote?: string;
+    suggestedPrice?: number;
   };
+  /** True when only the public preview drawing is loaded (needs purchase). */
+  preview?: boolean;
   /** Private-by-default publishing state. Older records fall back to `status`. */
   lifecycle?: LifecycleState;
   /** The sealed version that went to review. */

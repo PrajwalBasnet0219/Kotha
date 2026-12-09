@@ -80,6 +80,17 @@ export type CheckResult = {
 
 /** The automated gate from the publishing flow: no review, no publish. */
 export async function runChecks(project: ProjectRecord, dbProjects: ProjectRecord[]): Promise<CheckResult> {
+  const price = Number(project.listing?.price ?? 0);
+  if (!Number.isFinite(price) || price <= 0) {
+    return {
+      ok: false,
+      issues: ['Set a guide price before submitting for review.'],
+      warnings: [],
+      hash: '',
+      rooms: 0,
+      area: 0,
+    };
+  }
   const doc = readDoc(project.id);
   const issues: string[] = [];
   const warnings: string[] = [];
@@ -250,6 +261,9 @@ export function reviewProject(
   if (decision === 'publish' && state !== 'approved') {
     return { ok: false, error: 'Approve this version before publishing it.' };
   }
+  if (decision === 'publish' && !(Number(project.listing?.price ?? 0) > 0)) {
+    return { ok: false, error: 'Set a guide price before publishing this plan.' };
+  }
   const admin = sessionAdmin();
   if (!admin) return { ok: false, error: 'Admin review is required.' };
   if (admin.id === project.ownerId) return { ok: false, error: 'The plan author cannot sign off their own plan.' };
@@ -275,6 +289,7 @@ export function reviewProject(
               ...published,
               publishedAt: new Date().toISOString(),
               listing: {
+                ...(entry.listing ?? { price: 0, status: 'pending' as const }),
                 price: entry.listing?.price ?? 0,
                 status: 'published' as const,
                 note: entry.listing?.note ?? '',
@@ -306,6 +321,9 @@ export function adminPublishProject(
   const current = getDb().projects.find((entry) => entry.id === project.id) ?? project;
   const state = lifecycleOf(current);
   if (state === 'published') return { ok: true };
+  if (!(Number(current.listing?.price ?? 0) > 0)) {
+    return { ok: false, error: 'Set a guide price before publishing this plan.' };
+  }
   const admin = sessionAdmin();
   if (!admin) return { ok: false, error: 'Admin review is required.' };
   if (admin.id === current.ownerId) return { ok: false, error: 'The plan author cannot sign off their own plan.' };

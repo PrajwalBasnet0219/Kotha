@@ -1,11 +1,11 @@
-.ghost-fibers-container {
+.soft-aurora {
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
 }
 
-.ghost-fibers-canvas {
+.soft-aurora__canvas {
   position: absolute;
   inset: 0;
   display: block;

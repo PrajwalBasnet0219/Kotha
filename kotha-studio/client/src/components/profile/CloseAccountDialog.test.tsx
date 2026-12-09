@@ -5,9 +5,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CloseAccountDialog } from './CloseAccountDialog';
 import { setTheme } from '../../lib/theme';
 
-vi.mock('../reactbits/GhostFibers', () => ({
-  default: ({ className, glowColor, lineColor, secondaryColor, lightMode }: { className?: string; glowColor?: string; lineColor?: string; secondaryColor?: string; lightMode?: boolean }) => (
-    <span className={className} aria-hidden="true" data-fiber-color={glowColor} data-line-color={lineColor} data-secondary-color={secondaryColor} data-light-mode={String(lightMode)} />
+vi.mock('../reactbits/SoftAurora', () => ({
+  default: ({ className, color1, color2, lightMode }: { className?: string; color1?: string; color2?: string; lightMode?: boolean }) => (
+    <span className={className} aria-hidden="true" data-aurora-color={color1} data-aurora-shade={color2} data-light-mode={String(lightMode)} />
   ),
 }));
 
@@ -46,12 +46,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('CloseAccountDialog GhostFibers dialog background', () => {
-  it('renders GhostFibers + progressive color and restores it after early release', () => {
+describe('CloseAccountDialog SoftAurora dialog background', () => {
+  it('renders SoftAurora + progressive hold and restores it after early release', () => {
     const clock = setupClock();
     const { button } = renderDialog();
     expect(button).toHaveClass('close-dialog__neon');
-    expect(screen.getByRole('dialog').querySelector('.close-dialog__neon-glyphs')).not.toBeNull();
+    expect(screen.getByRole('dialog').querySelector('.close-dialog__aurora')).not.toBeNull();
     expect(button.style.getPropertyValue('--hold')).toBe('0');
 
     fireEvent.pointerDown(button, { pointerId: 1 });
@@ -78,22 +78,20 @@ describe('CloseAccountDialog GhostFibers dialog background', () => {
     expect(button.style.getPropertyValue('--hold')).toBe('1');
   });
 
-  it('uses pure black fibers in light mode + pure white in dark mode', () => {
+  it('uses black ink in light mode + white ink in dark mode', () => {
     setTheme('light');
     const light = renderDialog();
-    let fibers = screen.getByRole('dialog').querySelector('.close-dialog__neon-glyphs')!;
-    expect(fibers.getAttribute('data-fiber-color')).toBe('#000000');
-    expect(fibers.getAttribute('data-line-color')).toBe('#000000');
-    expect(fibers.getAttribute('data-secondary-color')).toBe('#000000');
-    expect(fibers.getAttribute('data-light-mode')).toBe('true');
+    let aurora = screen.getByRole('dialog').querySelector('.close-dialog__aurora')!;
+    expect(aurora.getAttribute('data-aurora-color')).toBe('#000000');
+    expect(aurora.getAttribute('data-aurora-shade')).toBe('#5b5f66');
+    expect(aurora.getAttribute('data-light-mode')).toBe('true');
     light.unmount();
 
     setTheme('dark');
     renderDialog();
-    fibers = screen.getByRole('dialog').querySelector('.close-dialog__neon-glyphs')!;
-    expect(fibers.getAttribute('data-fiber-color')).toBe('#ffffff');
-    expect(fibers.getAttribute('data-line-color')).toBe('#ffffff');
-    expect(fibers.getAttribute('data-secondary-color')).toBe('#ffffff');
-    expect(fibers.getAttribute('data-light-mode')).toBe('false');
+    aurora = screen.getByRole('dialog').querySelector('.close-dialog__aurora')!;
+    expect(aurora.getAttribute('data-aurora-color')).toBe('#ffffff');
+    expect(aurora.getAttribute('data-aurora-shade')).toBe('#8f9298');
+    expect(aurora.getAttribute('data-light-mode')).toBe('false');
   });
 });

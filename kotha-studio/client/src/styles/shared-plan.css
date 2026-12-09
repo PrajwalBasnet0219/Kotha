@@ -170,3 +170,26 @@
     transition: none;
   }
 }
+
+/* ---------------------------------------------------------------- locked market preview */
+.sp-locked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin-top: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper-2);
+}
+.sp-locked__kicker {
+  width: 100%;
+  font-size: 10px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--ink-38);
+}
+.sp-locked__lede { flex: 1 1 320px; font-size: 13.5px; line-height: 1.6; color: var(--ink-55); }
+.sp-locked__lede strong { color: var(--ink); }
+.sp-locked__error { width: 100%; font-size: 11px; color: #b3261e; }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import GhostFibers from '../reactbits/GhostFibers';
+import SoftAurora from '../reactbits/SoftAurora';
 import { useTheme } from '../../lib/theme';
 
 type Props = {
@@ -17,7 +17,8 @@ const HOLD_MS = 5000;
 export function CloseAccountDialog({ open, email, busy = false, onCancel, onConfirm }: Props) {
   const [hold, setHold] = useState(0); // 0..1
   const theme = useTheme();
-  const fiberColor = theme === 'dark' ? '#ffffff' : '#000000';
+  const ink = theme === 'dark' ? '#ffffff' : '#000000';
+  const shade = theme === 'dark' ? '#8f9298' : '#5b5f66';
   const [shown, setShown] = useState(false);
   const raf = useRef(0);
   const start = useRef(0);
@@ -90,22 +91,19 @@ export function CloseAccountDialog({ open, email, busy = false, onCancel, onConf
         className="dialog__card close-dialog__card"
         style={{ ['--hold' as string]: String(hold) }}
       >
-        <GhostFibers
-          className="close-dialog__neon-glyphs"
-          aria-hidden="true"
-          glowColor={fiberColor}
-          lineColor={fiberColor}
-          secondaryColor={fiberColor}
+        <SoftAurora
+          className="close-dialog__aurora"
+          color1={ink}
+          color2={shade}
           lightMode={theme === 'light'}
-          speed={0.18}
-          grain={0}
-          vignette={0}
-          sparkle={0}
-          foldGlow={0}
+          speed={reduced ? 0 : 0.16}
+          scale={1.15}
+          brightness={theme === 'light' ? 1.05 : 1.2}
+          opacity={theme === 'light' ? 0.55 : 0.62}
+          spectrum={0}
           intro={false}
-          mouseInteraction={false}
-          pulseOnClick={false}
-          paused={reduced || hold === 0}
+          enableMouseInteraction={false}
+          clickPulse={false}
         />
         <p className="mono close-dialog__kicker">Irreversible</p>
         <h2 className="dialog__title" id="close-account-title">Delete this account?</h2>

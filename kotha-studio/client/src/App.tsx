@@ -25,6 +25,7 @@ const Profile = lazy(() => import('./pages/Profile').then((m) => ({ default: m.P
 const Designers = lazy(() => import('./pages/Designers').then((m) => ({ default: m.Designers })));
 const SharedPlan = lazy(() => import('./pages/SharedPlan').then((m) => ({ default: m.SharedPlan })));
 const Market = lazy(() => import('./pages/Market').then((m) => ({ default: m.Market })));
+const PurchaseReturn = lazy(() => import('./pages/PurchaseReturn').then((m) => ({ default: m.PurchaseReturn })));
 const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
 const DesignerProfile = lazy(() =>
   import('./pages/DesignerProfile').then((m) => ({ default: m.DesignerProfile })),
@@ -132,6 +133,14 @@ export default function App() {
               />
               <Route path="/designers" element={<Designers />} />
               <Route path="/market" element={<Market />} />
+              <Route
+                path="/checkout/return"
+                element={
+                  <RequireAuth>
+                    <PurchaseReturn />
+                  </RequireAuth>
+                }
+              />
               <Route
                 path="/settings"
                 element={
