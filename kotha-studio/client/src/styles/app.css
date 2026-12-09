@@ -1486,11 +1486,13 @@
   right: 0;
   top: calc(100% + 10px);
   z-index: 80;
-  width: min(304px, calc(100vw - 32px));
+  width: min(320px, calc(100vw - 32px));
   border: 1px solid var(--ink);
-  background: var(--paper);
+  background: var(--paper-2);
   color: var(--ink);
-  box-shadow: 0 30px 70px -36px rgba(0, 0, 0, 0.55);
+  box-shadow:
+    inset 0 0 0 1px var(--hair-2),
+    0 30px 70px -36px rgba(0, 0, 0, 0.55);
   overflow: hidden;
   animation: account-menu-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -1498,8 +1500,15 @@
 .account__menu::before {
   content: '';
   display: block;
-  height: 3px;
-  background: var(--ink);
+  height: 6px;
+  border-bottom: 1px solid var(--hair);
+  background:
+    repeating-linear-gradient(
+      115deg,
+      var(--ink) 0 1px,
+      transparent 1px 7px
+    ),
+    var(--paper-3);
 }
 
 .account__head {
@@ -1507,8 +1516,22 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 15px 16px 12px;
+  padding: 14px 16px 12px;
   border-bottom: 1px solid var(--hair);
+  background: var(--paper);
+}
+
+.account__head-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.account__kicker {
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-38);
 }
 
 .account__email {
@@ -1524,8 +1547,9 @@
 
 .account__role {
   flex: 0 0 auto;
-  padding: 3px 6px;
+  padding: 4px 7px;
   border: 1px solid var(--hair);
+  background: var(--paper-3);
   font-size: 9px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1538,6 +1562,7 @@
 }
 
 .account__item {
+  position: relative;
   display: grid;
   grid-template-columns: 26px 1fr auto;
   align-items: center;
@@ -1549,9 +1574,14 @@
   background: transparent;
   color: var(--ink);
   text-align: left;
-  font-size: 12.5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
   cursor: pointer;
-  transition: background-color 0.16s, color 0.16s, padding-left 0.2s;
+  transition:
+    background-color 0.16s var(--ease),
+    color 0.16s var(--ease),
+    padding-left 0.2s var(--ease);
 }
 
 .account__item:hover,
@@ -1576,8 +1606,9 @@
 }
 
 .account__label {
-  font-family: var(--font-ui);
-  letter-spacing: 0.02em;
+  font-family: var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .account__arrow {
@@ -1595,12 +1626,12 @@
 .account__item--signout {
   border-top: 1px solid var(--hair);
   border-bottom: 0;
-  color: #b3261e;
+  color: #a33a2a;
 }
 
 .account__item--signout:hover,
 .account__item--signout:focus-visible {
-  background: #b3261e;
+  background: #a33a2a;
   color: #fff;
 }
 
@@ -1621,6 +1652,11 @@
   .account__arrow {
     animation: none;
     transition: none;
+  }
+
+  .account__item:hover,
+  .account__item:focus-visible {
+    padding-left: 16px;
   }
 }
 

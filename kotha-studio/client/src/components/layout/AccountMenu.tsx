@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { roleHome, useAuth } from '../../auth/AuthProvider';
-import { isOwnerEmail } from '../../lib/store';
+import { isOwnerEmail, roleLabel } from '../../lib/store';
 
 type AccountMenuProps = {
   /** Open the panel upward — used inside the workspace sidebars. */
@@ -67,10 +67,13 @@ export function AccountMenu({ up = false, compact = false }: AccountMenuProps) {
       {open ? (
         <div className="account__menu" role="menu" aria-label="Account navigation">
           <div className="account__head">
-            <span className="mono account__email" title={user.email}>
-              {user.email}
-            </span>
-            <span className="mono account__role">{user.role}</span>
+            <div className="account__head-copy">
+              <span className="mono account__kicker">Signed in</span>
+              <span className="mono account__email" title={user.email}>
+                {user.email}
+              </span>
+            </div>
+            <span className="mono account__role">{roleLabel(user.role)}</span>
           </div>
           <div className="account__list">
             {items.map((item, index) => (
