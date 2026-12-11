@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { useDb, profileImage, type UserRecord } from '../lib/store';
 import { fetchPerson } from '../lib/studioSync';
@@ -35,8 +35,6 @@ export function DesignerProfile() {
   const profile = designer?.profile ?? {};
   const website = safeLink(profile.website);
 
-  const [searchParams] = useSearchParams();
-  const [profileOpen, setProfileOpen] = useState(searchParams.get('expand') === '1');
   const [picker, setPicker] = useState<'avatar' | 'banner' | null>(null);
 
   const avatar = profileImage(profile);
@@ -208,16 +206,7 @@ export function DesignerProfile() {
             </div>
             </div>
 
-            {profileOpen ? (
-              <ProfileBoard user={designer} own={user?.id === designer.id} />
-            ) : (
-              <div className="profile-collapsed">
-                <p className="mono profile-section__title">Profile is folded</p>
-                <button type="button" className="btn btn--solid btn--sm" onClick={() => setProfileOpen(true)}>
-                  Unfold full profile
-                </button>
-              </div>
-            )}
+            <ProfileBoard user={designer} own={user?.id === designer.id} />
           </>
         )}
       </main>

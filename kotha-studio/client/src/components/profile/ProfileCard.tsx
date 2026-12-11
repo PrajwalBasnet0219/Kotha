@@ -61,7 +61,7 @@ export function ProfileCard({ designer }: { designer: UserRecord }) {
     };
   }, [avatar, designer.name, profile.headline, profile.location, profile.years]);
 
-  const openProfile = () => navigate(`/designers/${designer.id}?expand=1`);
+  const openProfile = () => navigate(`/designers/${designer.id}`);
   const press = useRef<{ x: number; y: number; t: number } | null>(null);
 
   return (
