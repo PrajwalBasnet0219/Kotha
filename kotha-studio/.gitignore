@@ -19,8 +19,9 @@ __hero-test.html
 
 # ---------------------------------------------------------------- local-only material
 # Notes, task briefs and presentation exports that are not needed to run the app.
-MENTIONS.txt
-LANDING_PAGE_CONTENT_AND_SHOWCASE.txt
+*.txt
+!client/public/llms.txt
+!client/public/robots.txt
 *.pptx
 /Profile *.png
 
