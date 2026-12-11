@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import Aurora from '../reactbits/Aurora';
 import { ThemeToggle } from '../ui/ThemeToggle';
 
 export type AccessKind = 'signin' | 'signup' | 'admin';
@@ -119,6 +120,22 @@ export function AccessShell({ kind, role = 'client', step, eyebrow, title, lede,
   return (
     <div className={`ax ax--${kind}`}>
       <aside className="ax-art">
+        <Aurora
+          className="ax-art__aurora"
+          colorStops={['#f1f0ec', '#6f6f69', '#f1f0ec']}
+          amplitude={0.85}
+          blend={0.55}
+          speed={0.6}
+          height={0.5}
+          scale={1.15}
+          glow={0.5}
+          brightness={0.7}
+          layers={2}
+          opacity={0.42}
+          intro
+          mouseInteraction
+        />
+
         <div className="ax-art__top">
           <Link to="/" className="brand ax-art__brand">
             <svg className="brand__mark" viewBox="0 0 24 24">

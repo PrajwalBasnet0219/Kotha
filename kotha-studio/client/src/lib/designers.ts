@@ -27,15 +27,17 @@ function toUserRecord(entry: ServerDesigner): UserRecord {
   };
 }
 
-/** Public directory of designer accounts saved server-side. */
-export async function fetchServerDesigners(): Promise<UserRecord[]> {
+/** Public directory of designer accounts saved server-side. `null` means the
+ *  request failed, so callers can keep a local fallback instead of pretending
+ *  the directory is empty. */
+export async function fetchServerDesigners(): Promise<UserRecord[] | null> {
   try {
     const response = await fetch(`${API_BASE}/designers`, { credentials: 'include' });
-    if (!response.ok) return [];
+    if (!response.ok) return null;
     const body = (await response.json()) as { data?: ServerDesigner[] };
     return (body.data ?? []).map(toUserRecord);
   } catch {
-    return [];
+    return null;
   }
 }
 

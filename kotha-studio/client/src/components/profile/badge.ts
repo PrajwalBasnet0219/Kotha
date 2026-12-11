@@ -45,24 +45,13 @@ export async function makeBadgeImage(
     ctx.drawImage(image, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
   };
 
-  // Full-bleed photo face, used on the designer's own profile page.
+  // Full-bleed photo face: the lanyard is the person's picture, not a text
+  // card. Name and details stay on the back; the sheet face is only the
+  // fallback when no photo exists (or an image cannot be loaded).
   if (!back && fullPhoto && avatarSrc) {
     const image = await load(avatarSrc);
     if (image) {
       drawCover(image, 0, 0, canvas.width, canvas.height);
-      const fade = ctx.createLinearGradient(0, 760, 0, 1080);
-      fade.addColorStop(0, 'rgba(0,0,0,0)');
-      fade.addColorStop(1, 'rgba(0,0,0,0.78)');
-      ctx.fillStyle = fade;
-      ctx.fillRect(0, 760, canvas.width, 320);
-      ctx.fillStyle = '#ffffff';
-      ctx.textAlign = 'center';
-      ctx.font = '56px Georgia, serif';
-      ctx.fillText(name, cx, 934);
-      ctx.font = '26px Georgia, serif';
-      ctx.fillText(headline || 'Designer at Kotha Studio', cx, 984);
-      ctx.font = '18px monospace';
-      ctx.fillText('KOTHA STUDIO · DESIGNER', cx, 1032);
       return canvas.toDataURL('image/png');
     }
   }

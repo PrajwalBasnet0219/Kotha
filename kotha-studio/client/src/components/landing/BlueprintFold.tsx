@@ -95,30 +95,38 @@ export function BlueprintFold() {
           <ul className="spec-list">
             <li>
               <span className="mono">Draw</span>
-              <span>From a blank sheet, at real scale</span>
+              <span>Wall, room, stair and balcony at real scale</span>
             </li>
             <li>
-              <span className="mono">Snap</span>
-              <span>100 mm grid · 15° rotation</span>
+              <span className="mono">Openings</span>
+              <span>Door and window styles on any wall</span>
             </li>
             <li>
-              <span className="mono">Scale</span>
-              <span>Two points, one real distance</span>
+              <span className="mono">Place</span>
+              <span>Furniture at its real footprint</span>
             </li>
             <li>
-              <span className="mono">Rooms</span>
-              <span>Three, joined by shared walls</span>
+              <span className="mono">Annotate</span>
+              <span>Dimensions, notes, sketch and measure</span>
+            </li>
+            <li>
+              <span className="mono">Floors</span>
+              <span>Add, rename and reorder; the 3D room follows</span>
+            </li>
+            <li>
+              <span className="mono">Command</span>
+              <span>Type a command for repeatable moves</span>
             </li>
           </ul>
 
           <p className="feature__note">
-            Set the scale once and every dimension is real.
+            Set the scale once and every wall, opening and dimension is real.
           </p>
         </div>
 
         <div className="feature__stage blueprint" ref={stageRef} aria-hidden="true">
           <p className="hud hud--tl mono">Sheet A-01 · ground floor</p>
-          <p className="hud hud--tr mono">1:50 @ A3</p>
+          <p className="hud hud--tr mono">1:50 @ A4</p>
 
           <div className="sheet-wrap" ref={wrapRef}>
             <div className="sheet__shadow" />
@@ -140,10 +148,11 @@ export function BlueprintFold() {
           </div>
 
           <div className="hud hud--bl mono">
-            <span>Draw</span>
-            <span>Snap</span>
-            <span>Scale</span>
-            <span>Extrude</span>
+            <span>Wall</span>
+            <span>Room</span>
+            <span>Stair</span>
+            <span>Opening</span>
+            <span>Furniture</span>
           </div>
           <p className="hud hud--br mono">mm · Asia/Kathmandu</p>
         </div>

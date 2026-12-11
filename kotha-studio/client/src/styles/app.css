@@ -2380,6 +2380,33 @@
   line-height: 1.5;
 }
 
+/* The real review trace. Every step is emitted by the publishing functions. */
+.publish-flow__trace {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px dashed var(--hair);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.publish-flow__trace.is-error {
+  color: #a33a2a;
+}
+
+[data-theme='dark'] .publish-flow__trace.is-error {
+  color: #ef9d92;
+}
+
+.publish-flow__trace .thought-line__steps {
+  gap: 4px;
+}
+
+.publish-flow__trace .thought-line__step-text {
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+}
+
 .publish-flow__price {
   padding-top: 8px;
   border-top: 1px dashed var(--hair);

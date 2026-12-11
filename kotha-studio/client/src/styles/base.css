@@ -47,7 +47,7 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  scrollbar-gutter: stable;
+  scrollbar-gutter: auto;
 }
 
 html.lenis,

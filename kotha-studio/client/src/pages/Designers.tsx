@@ -13,13 +13,15 @@ export function Designers() {
   const { user } = useAuth();
   const [query, setQuery] = useState('');
   const [specialty, setSpecialty] = useState('All');
-  const [serverDesigners, setServerDesigners] = useState<Awaited<ReturnType<typeof fetchServerDesigners>>>([]);
+  const [serverDesigners, setServerDesigners] = useState<Awaited<ReturnType<typeof fetchServerDesigners>>>(null);
 
   useEffect(() => {
     let alive = true;
     const load = () => {
       void fetchServerDesigners().then((list) => {
-        if (alive) setServerDesigners(list);
+        // Keep the last successful server snapshot on a failed poll. `null`
+        // only falls back to the local cache before the first answer.
+        if (alive && list) setServerDesigners(list);
       });
     };
     load();
@@ -39,13 +41,24 @@ export function Designers() {
   }, []);
 
   const designers = useMemo(() => {
-    const merged = new Map<string, (typeof db.users)[number]>();
-    for (const entry of serverDesigners) merged.set(entry.id, entry);
-    for (const entry of db.users) {
-      if (entry.role !== 'designer') continue;
-      merged.set(entry.id, { ...merged.get(entry.id), ...entry });
+    // The server directory is authoritative once it answers: a deleted or
+    // removed account must not linger in a browser that still has an old local
+    // cache. Local profile fields are only layered onto people the server has.
+    if (serverDesigners) {
+      const local = new Map(db.users.map((entry) => [entry.id, entry]));
+      return serverDesigners.map((entry) => {
+        const cached = local.get(entry.id);
+        return cached
+          ? {
+              ...entry,
+              ...cached,
+              id: entry.id,
+              profile: { ...entry.profile, ...cached.profile },
+            }
+          : entry;
+      });
     }
-    return [...merged.values()];
+    return db.users.filter((entry) => entry.role === 'designer');
   }, [db.users, serverDesigners]);
 
   const specialties = useMemo(() => {

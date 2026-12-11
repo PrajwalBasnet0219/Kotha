@@ -5,7 +5,7 @@ const QUESTIONS = [
   },
   {
     q: 'Who sees my plan?',
-    a: 'Only you, until you share it. Expiring read-only links are the single way in, and you can revoke them at any time. Approved market sheets are public; new accounts need the 6-digit email code.',
+    a: 'Only you, until you share it. Expiring read-only links are the single way in, and you can revoke them at any time. Approved market sheets are public.',
   },
   {
     q: 'What can I take away?',
@@ -24,7 +24,7 @@ export function Faq() {
       <div className="faq__inner">
         <header className="faq__head">
           <p className="kicker">
-            <span className="kicker__num">06</span>
+            <span className="kicker__num">09</span>
             Questions
           </p>
           <h2 id="faq-title" className="faq__title">

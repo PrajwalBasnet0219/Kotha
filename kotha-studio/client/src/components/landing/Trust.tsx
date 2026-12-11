@@ -27,7 +27,7 @@ export function Trust() {
     <section className="trust" aria-labelledby="trust-title">
       <div className="trust__inner">
         <header className="trust__head">
-          <p className="kicker"><span className="kicker__num">05</span>Trust</p>
+          <p className="kicker"><span className="kicker__num">08</span>Trust</p>
           <h2 id="trust-title" className="trust__title">Clear rules. Real output.</h2>
         </header>
         <ul className="trust__grid">

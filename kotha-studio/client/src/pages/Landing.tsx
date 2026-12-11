@@ -5,8 +5,9 @@ import { Hero } from '../components/hero/Hero';
 import { BlueprintFold } from '../components/landing/BlueprintFold';
 import { RoomBuild } from '../components/landing/RoomBuild';
 import { Showcase } from '../components/landing/Showcase';
-import { Collection } from '../components/landing/Collection';
+import { Workspace } from '../components/landing/Workspace';
 import { Studio } from '../components/landing/Studio';
+import { Account } from '../components/landing/Account';
 import { Handover } from '../components/landing/Handover';
 import { Faq } from '../components/landing/Faq';
 import { Trust } from '../components/landing/Trust';
@@ -14,16 +15,16 @@ import { Closing } from '../components/landing/Closing';
 import { ScrollTrigger, reducedMotion } from '../lib/motion';
 
 const REGISTER = [
-  'Plan A-01 · ground floor',
-  'Scale 1:50 @ A3',
+  'Blueprint editor · 100 mm grid',
+  'Scale 1:50 @ A4',
   'Walls 120 mm',
-  'Living 4.20 × 3.60 m',
-  'Area 15.12 m²',
-  'Perimeter 15.60 m',
-  'Door D1 · 900 mm',
-  'Window W1 · 1200 mm',
-  'Grid 100 mm',
-  'Height 2800 mm',
+  'Doors and windows on the wall line',
+  'Furniture at real footprints',
+  'Print / PDF · SVG · CSV · JSON',
+  'Live cursors and notes',
+  'Read-only links expire',
+  'Admin review before market',
+  'Published plans ordered by likes',
   'Drawn in Kathmandu',
   'All dimensions in millimetres',
 ];
@@ -80,9 +81,10 @@ export function Landing() {
         <RegisterStrip />
         <BlueprintFold />
         <RoomBuild />
+        <Workspace />
         <Showcase />
-        <Collection />
         <Studio />
+        <Account />
         <Handover />
         <Trust />
         <Faq />

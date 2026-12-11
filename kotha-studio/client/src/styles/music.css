@@ -83,8 +83,8 @@
 }
 
 .sound.is-open .sound__panel {
-  width: min(260px, calc(100vw - 84px));
-  max-width: min(260px, calc(100vw - 84px));
+  width: min(288px, calc(100vw - 84px));
+  max-width: min(288px, calc(100vw - 84px));
   opacity: 1;
   transform: translateX(0);
   padding: 12px 14px 14px;
@@ -104,23 +104,29 @@
 
 .sound__range {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  margin-bottom: 10px;
 }
 
-.sound__range span {
-  font-size: 12px;
+.sound__range > span {
+  font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-55);
   white-space: nowrap;
 }
 
-.sound__range input {
-  flex: 1;
-  accent-color: var(--ink);
-  min-width: 0;
+.sound__wake {
+  --ws-height: 34px;
+  font-family: var(--font-mono);
+}
+
+.sound__wake .wake-slider__value {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--ink-55);
 }
 
 .sound__toggle {

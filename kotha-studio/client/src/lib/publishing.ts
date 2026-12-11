@@ -78,8 +78,15 @@ export type CheckResult = {
   area: number;
 };
 
+/** Reports a real step only after the studio has completed it. */
+export type PublishProgress = (step: string) => void;
+
 /** The automated gate from the publishing flow: no review, no publish. */
-export async function runChecks(project: ProjectRecord, dbProjects: ProjectRecord[]): Promise<CheckResult> {
+export async function runChecks(
+  project: ProjectRecord,
+  dbProjects: ProjectRecord[],
+  progress?: PublishProgress,
+): Promise<CheckResult> {
   const price = Number(project.listing?.price ?? 0);
   if (!Number.isFinite(price) || price <= 0) {
     return {
@@ -91,6 +98,7 @@ export async function runChecks(project: ProjectRecord, dbProjects: ProjectRecor
       area: 0,
     };
   }
+  progress?.('Guide price checked');
   const doc = readDoc(project.id);
   const issues: string[] = [];
   const warnings: string[] = [];
@@ -98,6 +106,7 @@ export async function runChecks(project: ProjectRecord, dbProjects: ProjectRecor
   if (!doc || !doc.floors.length) {
     return { ok: false, issues: ['There is no saved blueprint for this plan yet.'], warnings, hash: '', rooms: 0, area: 0 };
   }
+  progress?.('Saved blueprint read');
 
   let rooms = 0;
   let area = 0;
@@ -136,12 +145,15 @@ export async function runChecks(project: ProjectRecord, dbProjects: ProjectRecor
       }
     });
   });
+  progress?.(`Measured ${rooms} room${rooms === 1 ? '' : 's'} · ${area.toFixed(2)} m²`);
 
   if (!rooms && !doc.floors.some((floor) => floor.walls.length)) {
     issues.push('The sheet is empty. Draw at least one room or wall before submitting.');
   }
 
   const hash = await fingerprintDoc(doc);
+  progress?.('Geometry fingerprinted');
+
   const duplicate = dbProjects.find(
     (entry) =>
       entry.id !== project.id &&
@@ -153,6 +165,7 @@ export async function runChecks(project: ProjectRecord, dbProjects: ProjectRecor
       `Similarity flag: this geometry matches “${duplicate.name}” by ${duplicate.owner}. Copies must carry credit.`,
     );
   }
+  progress?.('Compared with the published library');
 
   return { ok: issues.length === 0, issues, warnings, hash, rooms, area };
 }
@@ -192,8 +205,13 @@ function setState(project: ProjectRecord, state: LifecycleState): ProjectRecord 
 
 export type SubmitResult = CheckResult & { ok: boolean };
 
-export async function submitForReview(project: ProjectRecord, actor: string, allProjects: ProjectRecord[]): Promise<SubmitResult> {
-  const checks = await runChecks(project, allProjects);
+export async function submitForReview(
+  project: ProjectRecord,
+  actor: string,
+  allProjects: ProjectRecord[],
+  progress?: PublishProgress,
+): Promise<SubmitResult> {
+  const checks = await runChecks(project, allProjects, progress);
   if (!checks.ok) return checks;
 
   const firstTime = !allProjects.some(
@@ -203,6 +221,8 @@ export async function submitForReview(project: ProjectRecord, actor: string, all
       (entry.lifecycle === 'published' || entry.lifecycle === 'approved'),
   );
   const escalated = firstTime || checks.warnings.length > 0;
+  const version = (project.seal?.version ?? 0) + 1;
+  progress?.(`Checked owner history · ${escalated ? 'owner sign-off flagged' : 'standard review'}`);
 
   mutate((current) =>
     withActivity(
@@ -216,7 +236,7 @@ export async function submitForReview(project: ProjectRecord, actor: string, all
               hash: checks.hash,
               at: new Date().toISOString(),
               by: actor,
-              version: (entry.seal?.version ?? 0) + 1,
+              version,
             },
             escalated,
             reviews: [
@@ -238,6 +258,7 @@ export async function submitForReview(project: ProjectRecord, actor: string, all
     ),
   );
 
+  progress?.(`Sealed v${version} and queued for admin review`);
   return checks;
 }
 
@@ -248,6 +269,7 @@ export function reviewProject(
   actor: string,
   decision: Decision,
   note?: string,
+  progress?: PublishProgress,
 ): { ok: boolean; error?: string } {
   const state = lifecycleOf(project);
   if (decision === 'approve') {
@@ -267,6 +289,7 @@ export function reviewProject(
   const admin = sessionAdmin();
   if (!admin) return { ok: false, error: 'Admin review is required.' };
   if (admin.id === project.ownerId) return { ok: false, error: 'The plan author cannot sign off their own plan.' };
+  progress?.('Reviewer access and plan state confirmed');
 
   mutate((current) =>
     withActivity(
@@ -310,6 +333,21 @@ export function reviewProject(
       `${decision === 'approve' ? 'approved' : decision === 'changes' ? 'requested changes on' : decision === 'reject' ? 'rejected' : decision === 'publish' ? 'published' : decision === 'unpublish' ? 'unpublished' : 'superseded'} “${project.name}”`,
     ),
   );
+
+  const action =
+    decision === 'approve'
+      ? 'Approved the sealed version'
+      : decision === 'changes'
+        ? 'Requested changes and returned the plan'
+        : decision === 'reject'
+          ? 'Rejected the plan'
+          : decision === 'publish'
+            ? 'Published the listing to the market'
+            : decision === 'unpublish'
+              ? 'Removed the listing from the market'
+              : 'Marked the version superseded';
+  progress?.(action);
+  progress?.('Wrote the decision to the review log');
   return { ok: true };
 }
 
@@ -317,6 +355,7 @@ export function reviewProject(
 export function adminPublishProject(
   project: ProjectRecord,
   actor: string,
+  progress?: PublishProgress,
 ): { ok: boolean; error?: string } {
   const current = getDb().projects.find((entry) => entry.id === project.id) ?? project;
   const state = lifecycleOf(current);
@@ -324,10 +363,11 @@ export function adminPublishProject(
   if (!(Number(current.listing?.price ?? 0) > 0)) {
     return { ok: false, error: 'Set a guide price before publishing this plan.' };
   }
+  progress?.('Guide price confirmed');
   const admin = sessionAdmin();
   if (!admin) return { ok: false, error: 'Admin review is required.' };
   if (admin.id === current.ownerId) return { ok: false, error: 'The plan author cannot sign off their own plan.' };
-  if (state === 'approved') return reviewProject(current, actor, 'publish');
+  if (state === 'approved') return reviewProject(current, actor, 'publish', undefined, progress);
 
   if (!['submitted', 'in-review'].includes(state)) {
     return { ok: false, error: 'Submit this plan for review before marking it ready.' };
@@ -335,19 +375,26 @@ export function adminPublishProject(
 
   let approvedProject: ProjectRecord | undefined;
   if (current.escalated) {
-    const signedOff = ownerSignOff(current, actor, 'Escalated submission signed off for publishing.');
+    const signedOff = ownerSignOff(current, actor, 'Escalated submission signed off for publishing.', progress);
     if (!signedOff.ok) return signedOff;
     approvedProject = getDb().projects.find((entry) => entry.id === current.id);
   } else {
-    const approved = reviewProject(current, actor, 'approve');
+    const approved = reviewProject(current, actor, 'approve', undefined, progress);
     if (!approved.ok) return approved;
     approvedProject = getDb().projects.find((entry) => entry.id === current.id);
   }
 
-  return approvedProject ? reviewProject(approvedProject, actor, 'publish') : { ok: false, error: 'Plan not found.' };
+  return approvedProject
+    ? reviewProject(approvedProject, actor, 'publish', undefined, progress)
+    : { ok: false, error: 'Plan not found.' };
 }
 
-export function ownerSignOff(project: ProjectRecord, actor: string, note?: string): { ok: boolean; error?: string } {
+export function ownerSignOff(
+  project: ProjectRecord,
+  actor: string,
+  note?: string,
+  progress?: PublishProgress,
+): { ok: boolean; error?: string } {
   const currentProject = getDb().projects.find((entry) => entry.id === project.id) ?? project;
   const admin = sessionAdmin();
   if (!admin) return { ok: false, error: 'Admin sign-off is required.' };
@@ -356,6 +403,7 @@ export function ownerSignOff(project: ProjectRecord, actor: string, note?: strin
     return { ok: false, error: 'This plan must be submitted for review first.' };
   }
   if (!currentProject.escalated) return { ok: false, error: 'This plan is not awaiting owner sign-off.' };
+  progress?.('Escalated submission confirmed');
 
   mutate((current) =>
     withActivity(
@@ -371,6 +419,8 @@ export function ownerSignOff(project: ProjectRecord, actor: string, note?: strin
       `signed off “${currentProject.name}”`,
     ),
   );
+  progress?.('Recorded owner sign-off on the sealed version');
+  progress?.('Wrote the sign-off to the review log');
   return { ok: true };
 }
 

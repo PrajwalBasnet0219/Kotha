@@ -1,39 +1,36 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import FlexCarousel from '../reactbits/FlexCarousel';
+import DecayCard from '../reactbits/DecayCard';
 import type { FlexCarouselItem } from '../reactbits/FlexCarousel';
+import { Reveal } from '../motion/Reveal';
 import { useDb } from '../../lib/store';
 import { projectSheet } from './planSheets';
 import { PlanViewer } from './PlanViewer';
 import { refreshPublicMarket } from '../../lib/studioSync';
 
+/**
+ * Showcase is the live market, not a demo reel: only admin-approved, published
+ * sheets appear here, ordered by likes. React Bits DecayCard gives each real
+ * sheet a quiet dissolve under the pointer; opening the card hands the same
+ * item to PlanViewer for inspection.
+ */
 export function Showcase() {
   const db = useDb();
   const [viewer, setViewer] = useState<FlexCarouselItem | null>(null);
-  const [narrow, setNarrow] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches,
-  );
-
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 760px)');
-    const sync = () => setNarrow(mq.matches);
-    sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
-  }, []);
 
   useEffect(() => {
     void refreshPublicMarket();
   }, []);
 
-  const items = useMemo(() => {
+  const plans = useMemo(() => {
     return [...db.projects]
       .filter((project) => project.listing?.status === 'published')
       .sort((a, b) => (b.likes?.length ?? 0) - (a.likes?.length ?? 0))
       .slice(0, 5)
-      .map((project) =>
-        projectSheet(project.name, `${project.rooms} rooms · ${project.area.toFixed(1)} m²`),
-      );
+      .map((project) => ({
+        project,
+        sheet: projectSheet(project.name, `${project.rooms} rooms · ${project.area.toFixed(1)} m²`),
+      }));
   }, [db.projects]);
 
   return (
@@ -42,61 +39,87 @@ export function Showcase() {
         <header className="showcase__head">
           <div>
             <p className="kicker">
-              <span className="kicker__num">—</span>
+              <span className="kicker__num">04</span>
               Showcase
             </p>
             <h2 id="showcase-title" className="feature__title blueprint-type">
               See how a plan becomes a room.
             </h2>
           </div>
-          <div className="showcase__intro">
+          <Reveal className="showcase__intro">
             <p className="showcase__note">
-              Real plans from the studio, drawn to scale in 2D and walked through in 3D.
-              Open any sheet to inspect the full drawing.
+              Popular market sheets, ordered by likes. Move across a card to wake the drawing, then
+              open it to inspect the full sheet.
             </p>
             <Link to="/signup" className="btn btn--sm">
               Start a plan
             </Link>
-          </div>
+          </Reveal>
         </header>
 
         <div className="showcase__stage">
-          {items.length ? (
-            <FlexCarousel
-              items={items}
-              preset="ribbon"
-              intro="none"
-              cardHeight={narrow ? 0.56 : 0.62}
-              gap={narrow ? 12 : 18}
-              radius={14}
-              fit="landscape"
-              bend={narrow ? 0.12 : 0.34}
-              reach={narrow ? 0.2 : 0.34}
-              captions
-              autoplay
-              interval={6}
-              captureWheel={false}
-              focusOnClick={false}
-              selectOnClick
-              draggable={false}
-              drift={0}
-              className="showcase__carousel"
-              style={{ height: narrow ? 330 : 440 }}
-              onSelect={(_, item) => setViewer(item)}
-            />
+          {plans.length ? (
+            <div className="showcase__grid">
+              {plans.map(({ project, sheet }, index) => (
+                <figure key={project.id} className="showcase__item">
+                  <button
+                    type="button"
+                    className="showcase__card"
+                    onClick={() => setViewer(sheet)}
+                    aria-label={`Open ${project.name}, ${project.rooms} rooms, ${project.area.toFixed(1)} square metres`}
+                  >
+                    <DecayCard
+                      className="showcase__decay"
+                      image={sheet.src}
+                      width="100%"
+                      height="100%"
+                      intensity={0.34}
+                      sensitivity={0.55}
+                      hoverDecay={0.06}
+                      recovery={0.72}
+                      grain={0.2}
+                      detail={4}
+                      pattern={index + 2}
+                      idle={0.22}
+                      flow={0}
+                      chroma={0}
+                      travel={14}
+                      tilt={3.5}
+                      scope="card"
+                      radius={3}
+                    />
+                    <span className="showcase__frame" aria-hidden="true" />
+                  </button>
+                  <figcaption className="showcase__caption">
+                    <span className="showcase__title">{project.name}</span>
+                    <span className="mono showcase__meta">
+                      {project.owner} · {project.likes?.length ?? 0} like
+                      {(project.likes?.length ?? 0) === 1 ? '' : 's'}
+                    </span>
+                    <span className="mono showcase__open">Open sheet</span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
           ) : (
             <div className="showcase__empty">
               <h3>No approved plans yet.</h3>
               <p>Approved market sheets appear here, ordered by likes. No sample plans are shown.</p>
-              <Link to="/studio" className="btn btn--sm">Start a plan</Link>
+              <Link to="/studio" className="btn btn--sm">
+                Start a plan
+              </Link>
             </div>
           )}
         </div>
 
-        {items.length ? <p className="mono showcase__hint">Click a sheet to open it</p> : null}
+        {plans.length ? (
+          <p className="mono showcase__hint">
+            Hover to wake the sheet · Click or press Enter to open the drawing
+          </p>
+        ) : null}
       </div>
 
-      {viewer && <PlanViewer item={viewer} onClose={() => setViewer(null)} />}
+      {viewer ? <PlanViewer item={viewer} onClose={() => setViewer(null)} /> : null}
     </section>
   );
 }

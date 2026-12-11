@@ -49,6 +49,7 @@ export function ProfileCard({ designer }: { designer: UserRecord }) {
     Promise.all([
       makeBadgeImage(designer.name, profile.headline ?? '', profile.location ?? '', false, {
         avatarSrc: avatar,
+        fullPhoto: true,
         meta,
       }),
       makeBadgeImage(designer.name, profile.headline ?? '', profile.location ?? '', true, { meta }),

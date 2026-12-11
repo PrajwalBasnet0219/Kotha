@@ -228,8 +228,30 @@ export function Admin() {
     );
   };
 
-  const removeProject = (id: string) => {
-    const project = db.projects.find((entry) => entry.id === id);
+  /**
+   * Market actions use the same review path as the studio: approval, escalated
+   * owner sign-off when required, publishing, and the audit log. No direct
+   * listing-status toggle can bypass it.
+   */
+  const publishListing = (project: ProjectRecord) => {
+    const result = adminPublishProject(project, actor);
+    if (!result.ok) {
+      pushNotice(result.error ?? 'That plan cannot be published yet.', 'error');
+      return;
+    }
+    pushNotice(`Published “${project.name}” to the market.`, 'ok');
+  };
+
+  const rejectListing = (project: ProjectRecord) => {
+    const result = reviewProject(project, actor, 'reject', 'Listing rejected from the market queue.');
+    if (!result.ok) {
+      pushNotice(result.error ?? 'That plan cannot be rejected yet.', 'error');
+      return;
+    }
+    pushNotice(`Rejected “${project.name}” in the review log.`, 'ok');
+  };
+
+  const removeProject = (id: string) => {    const project = db.projects.find((entry) => entry.id === id);
     if (!project) return;
     if (!window.confirm(`Remove “${project.name}”?`)) return;
     void removeRemoteProject(id);
@@ -710,20 +732,15 @@ export function Admin() {
                         <button
                           type="button"
                           className="link-btn"
-                          onClick={() =>
-                            project.listing &&
-                            setListing(project.id, { ...project.listing, status: 'published' })
-                          }
+                          onClick={() => publishListing(project)}
+                          disabled={project.listing?.status === 'published'}
                         >
-                          Approve
+                          {project.listing?.status === 'published' ? 'Published' : 'Publish'}
                         </button>
                         <button
                           type="button"
                           className="link-btn"
-                          onClick={() =>
-                            project.listing &&
-                            setListing(project.id, { ...project.listing, status: 'rejected' })
-                          }
+                          onClick={() => rejectListing(project)}
                         >
                           Reject
                         </button>

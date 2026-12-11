@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider';
 import { sound } from '../../lib/sound';
+import ThoughtLine from '../reactbits/ThoughtLine';
+import '../reactbits/ThoughtLine.css';
 import {
   formatDate,
   lifecycleLabel,
@@ -27,7 +29,33 @@ type Props = {
   onSubmitted?: () => void;
 };
 
+type Decision = Parameters<typeof reviewProject>[2];
+
+type Trace = {
+  label: string;
+  doneLabel: string;
+  steps: string[];
+  working: boolean;
+  tone: 'ok' | 'error';
+};
+
 const STEPS = ['Draft', 'Checks', 'Sealed', 'Review', 'Published'] as const;
+
+const DECISION_COPY: Record<Decision, { label: string; done: string }> = {
+  approve: { label: 'Reviewing the sealed plan', done: 'Approved — ready to publish' },
+  changes: { label: 'Reviewing the sealed plan', done: 'Changes requested' },
+  reject: { label: 'Reviewing the sealed plan', done: 'Rejected' },
+  publish: { label: 'Publishing to the market', done: 'Live on the market' },
+  unpublish: { label: 'Updating the market listing', done: 'Removed from the market' },
+  supersede: { label: 'Superseding the version', done: 'Version superseded' },
+};
+
+/** One paint so a real operation has a moment to show before it finishes. */
+const nextFrame = () =>
+  new Promise<void>((resolve) => {
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
+    else setTimeout(resolve, 0);
+  });
 
 function stepIndex(project: ProjectRecord): number {
   const state = lifecycleOf(project);
@@ -42,6 +70,9 @@ function stepIndex(project: ProjectRecord): number {
  * The publishing flow from the studio's flow map: private draft, automated
  * checks, sealed version, human review, owner sign-off when escalated, and a
  * published plan in the library. Every action is written to the review log.
+ *
+ * The ThoughtLine is driven by those real operations — it reports each step
+ * only after the check, seal, approval or listing write actually happened.
  */
 export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
   const { user } = useAuth();
@@ -50,6 +81,14 @@ export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [trace, setTrace] = useState<Trace | null>(null);
+
+  useEffect(() => {
+    setChecks(null);
+    setMessage(null);
+    setTrace(null);
+    setNote('');
+  }, [project.id]);
 
   if (!user) return null;
   const state = lifecycleOf(project);
@@ -65,25 +104,103 @@ export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
     setBusy(true);
     setMessage(null);
     sound.processing();
-    const result = await submitForReview(project, user.name, db.projects);
+    const label = 'Checking and sealing the plan';
+    const doneLabel = 'Sealed and queued for admin review';
+    const steps: string[] = [];
+    const push = (step: string) => {
+      steps.push(step);
+      setTrace({ label, doneLabel, steps: [...steps], working: true, tone: 'ok' });
+    };
+    setTrace({ label, doneLabel, steps: [], working: true, tone: 'ok' });
+    await nextFrame();
+    const result = await submitForReview(project, user.name, db.projects, push);
     setChecks(result);
     setBusy(false);
     if (result.ok) {
       sound.success();
       setMessage('Checks passed. The version is sealed and queued for review.');
+      setTrace({ label, doneLabel, steps: [...steps], working: false, tone: 'ok' });
       onSubmitted?.();
     } else {
       sound.error();
       setMessage('Fix the listed items, then submit again.');
+      setTrace({
+        label,
+        doneLabel: 'Checks stopped — fix the items below',
+        steps: [...steps, `Stopped: ${result.issues[0] ?? 'a check did not pass'}`],
+        working: false,
+        tone: 'error',
+      });
     }
   };
 
-  const decide = (decision: Parameters<typeof reviewProject>[2]) => {
-    const result = reviewProject(project, user.name, decision, note.trim() || undefined);
-    if (result.ok) sound.success();
-    else sound.error();
-    setMessage(result.ok ? 'Recorded in the review log.' : result.error ?? 'That action is not allowed.');
-    if (result.ok) setNote('');
+  const decide = async (decision: Decision) => {
+    if (busy) return;
+    const copy = DECISION_COPY[decision];
+    setBusy(true);
+    setMessage(null);
+    sound.processing();
+    const steps: string[] = [];
+    const push = (step: string) => {
+      steps.push(step);
+      setTrace({ label: copy.label, doneLabel: copy.done, steps: [...steps], working: true, tone: 'ok' });
+    };
+    setTrace({ label: copy.label, doneLabel: copy.done, steps: [], working: true, tone: 'ok' });
+    await nextFrame();
+    const result = reviewProject(project, user.name, decision, note.trim() || undefined, push);
+    setBusy(false);
+    if (result.ok) {
+      sound.success();
+      setMessage('Recorded in the review log.');
+      setNote('');
+      setTrace({ label: copy.label, doneLabel: copy.done, steps: [...steps], working: false, tone: 'ok' });
+    } else {
+      sound.error();
+      const error = result.error ?? 'That action is not allowed.';
+      setMessage(error);
+      setTrace({
+        label: copy.label,
+        doneLabel: 'Review action stopped',
+        steps: [...steps, `Stopped: ${error}`],
+        working: false,
+        tone: 'error',
+      });
+    }
+  };
+
+  const signOff = async () => {
+    if (busy) return;
+    setBusy(true);
+    setMessage(null);
+    sound.processing();
+    const label = 'Recording owner sign-off';
+    const doneLabel = 'Signed off — ready to publish';
+    const steps: string[] = [];
+    const push = (step: string) => {
+      steps.push(step);
+      setTrace({ label, doneLabel, steps: [...steps], working: true, tone: 'ok' });
+    };
+    setTrace({ label, doneLabel, steps: [], working: true, tone: 'ok' });
+    await nextFrame();
+    const result = ownerSignOff(project, user.name, note.trim() || undefined, push);
+    setBusy(false);
+    if (result.ok) {
+      sound.success();
+      setMessage('Owner sign-off recorded.');
+      setNote('');
+      setTrace({ label, doneLabel, steps: [...steps], working: false, tone: 'ok' });
+    } else {
+      sound.error();
+      const error = result.error ?? 'That action is not allowed.';
+      setMessage(error);
+      setTrace({
+        label,
+        doneLabel: 'Sign-off stopped',
+        steps: [...steps, `Stopped: ${error}`],
+        working: false,
+        tone: 'error',
+      });
+    }
   };
 
   return (
@@ -112,6 +229,22 @@ export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
           );
         })}
       </ol>
+
+      {trace ? (
+        <ThoughtLine
+          label={trace.label}
+          doneLabel={trace.doneLabel}
+          glyph="dot"
+          steps={trace.steps}
+          working={trace.working}
+          collapsible={false}
+          collapseOnSettle={false}
+          showTimer={false}
+          settleAfter={0}
+          fontSize={11}
+          className={`publish-flow__trace${trace.tone === 'error' ? ' is-error' : ''}`}
+        />
+      ) : null}
 
       {project.seal ? (
         <p className="publish-flow__seal mono">
@@ -169,7 +302,7 @@ export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
               {project.listing?.pricingNote ? <p className="mono">· {project.listing.pricingNote}</p> : null}
             </div>
           ) : null}
-          <button type="button" className="btn btn--solid btn--sm" onClick={submit} disabled={busy}>
+          <button type="button" className="btn btn--solid btn--sm" onClick={() => void submit()} disabled={busy}>
             {busy ? 'Running checks…' : state === 'draft' ? 'Submit for review' : 'Fix and resubmit'}
           </button>
           {state === 'changes-requested' || state === 'rejected' ? (
@@ -189,13 +322,28 @@ export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
                 <textarea rows={2} value={note} onChange={(event) => setNote(event.target.value)} />
               </label>
               <div className="publish-flow__row">
-                <button type="button" className="btn btn--solid btn--sm" onClick={() => decide('approve')}>
+                <button
+                  type="button"
+                  className="btn btn--solid btn--sm"
+                  onClick={() => void decide('approve')}
+                  disabled={busy}
+                >
                   Approve
                 </button>
-                <button type="button" className="btn btn--sm" onClick={() => decide('changes')}>
+                <button
+                  type="button"
+                  className="btn btn--sm"
+                  onClick={() => void decide('changes')}
+                  disabled={busy}
+                >
                   Request changes
                 </button>
-                <button type="button" className="btn btn--sm" onClick={() => decide('reject')}>
+                <button
+                  type="button"
+                  className="btn btn--sm"
+                  onClick={() => void decide('reject')}
+                  disabled={busy}
+                >
                   Reject
                 </button>
               </div>
@@ -209,14 +357,8 @@ export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
               <button
                 type="button"
                 className="btn btn--solid btn--sm"
-                onClick={() => {
-                  const result = ownerSignOff(project, user.name, note.trim() || undefined);
-                  setMessage(result.ok ? 'Owner sign-off recorded.' : result.error ?? 'That action is not allowed.');
-                  if (result.ok) {
-                    sound.success();
-                    setNote('');
-                  } else sound.error();
-                }}
+                onClick={() => void signOff()}
+                disabled={busy}
               >
                 Sign off this version
               </button>
@@ -234,7 +376,12 @@ export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
       {state === 'approved' ? (
         <div className="publish-flow__actions">
           {isAdmin ? (
-            <button type="button" className="btn btn--solid btn--sm" onClick={() => decide('publish')}>
+            <button
+              type="button"
+              className="btn btn--solid btn--sm"
+              onClick={() => void decide('publish')}
+              disabled={busy}
+            >
               Publish to the library
             </button>
           ) : (
@@ -251,10 +398,20 @@ export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
           </p>
           {isAdmin || isOwner ? (
             <div className="publish-flow__row">
-              <button type="button" className="btn btn--sm" onClick={() => decide('unpublish')}>
+              <button
+                type="button"
+                className="btn btn--sm"
+                onClick={() => void decide('unpublish')}
+                disabled={busy}
+              >
                 Unpublish
               </button>
-              <button type="button" className="btn btn--sm" onClick={() => decide('supersede')}>
+              <button
+                type="button"
+                className="btn btn--sm"
+                onClick={() => void decide('supersede')}
+                disabled={busy}
+              >
                 Supersede
               </button>
             </div>

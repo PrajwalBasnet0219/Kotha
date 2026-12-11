@@ -11,7 +11,7 @@ const STEPS = [
   { label: 'Floor', range: 0.18 },
   { label: 'Walls', range: 0.45 },
   { label: 'Openings', range: 0.6 },
-  { label: 'Preview', range: 0.8 },
+  { label: 'Furniture', range: 0.86 },
 ];
 
 export function RoomBuild() {
@@ -95,7 +95,8 @@ export function RoomBuild() {
           <CraftText as="h2" text="The plan stands up." className="feature__title blueprint-type" />
 
           <p className="feature__lede">
-            Walls extrude at your thickness. Doors and windows cut where you drew them.
+            Walls extrude at the thickness you drew. Doors and windows cut where you drew them, and
+            furniture sits at its real footprint.
           </p>
 
           <ol className="build-steps">
@@ -115,7 +116,8 @@ export function RoomBuild() {
           </ol>
 
           <p className="feature__note">
-            The drawing, given height.
+            Drag to orbit, or free-roam with W/S/A/D and Q/E. The model uses the same millimetres as
+            the sheet.
           </p>
         </div>
 
@@ -143,7 +145,7 @@ export function RoomBuild() {
             <span ref={barRef} />
           </div>
 
-          <p className="hud hud--br mono">Scroll builds · no drag required</p>
+          <p className="hud hud--br mono">Scroll builds · orbit or WASD to look</p>
         </div>
       </div>
     </section>

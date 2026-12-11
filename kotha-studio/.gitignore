@@ -8,6 +8,7 @@ coverage/
 *.log
 npm-debug.log*
 .DS_Store
+Thumbs.db
 .vscode/
 .idea/
 *.tsbuildinfo
@@ -15,3 +16,28 @@ npm-debug.log*
 uploads/
 tmp/
 __hero-test.html
+
+# ---------------------------------------------------------------- local-only material
+# Notes, task briefs and presentation exports that are not needed to run the app.
+MENTIONS.txt
+LANDING_PAGE_CONTENT_AND_SHOWCASE.txt
+*.pptx
+/Profile *.png
+
+# Environment variants. Examples are templates, not secrets, so keep them.
+.env*
+!.env.example
+!**/.env.example
+*.env
+*atlas-credentials*.env
+
+# Local caches, scratch files and archives.
+.cache/
+.turbo/
+.vercel/
+*.zip
+*.tgz
+*.bak
+*.orig
+*.rej
+*.tmp

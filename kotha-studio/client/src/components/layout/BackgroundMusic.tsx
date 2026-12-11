@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import WakeSlider from '../reactbits/WakeSlider';
 
 const MUSIC_ROUTES = /^\/(market|designers(\/[^/]+)?)?$/;
 const MUTE_KEY = 'kotha:music-muted';
@@ -209,22 +210,33 @@ export function BackgroundMusic() {
           <span>Room tone</span>
           <span>{muted ? 'Muted' : playing ? 'Playing' : 'Waiting for a tap'}</span>
         </p>
-        <label className="sound__range">
+        <div className="sound__range">
           <span className="mono">Volume</span>
-          <input
-            type="range"
-            min="0"
-            max="100"
+          <WakeSlider
+            className="sound__wake"
             value={Math.round(level * 100)}
-            onChange={(event) => {
-              const next = Number(event.target.value) / 100;
-              setLevel(next);
+            min={0}
+            max={100}
+            step={1}
+            bars={22}
+            height={34}
+            restHeight={7}
+            gap={3}
+            fillColor="var(--ink)"
+            trackColor="var(--hair)"
+            crestColor="var(--ink-55)"
+            showValue
+            formatValue={(next) => `${Math.round(next)}%`}
+            ariaLabel="Music volume"
+            onChange={(next) => {
+              const value = next / 100;
+              setLevel(value);
               if (!muted && audioRef.current && !audioRef.current.paused) {
-                fadeTo(audioRef.current, TARGET_VOLUME * next);
+                fadeTo(audioRef.current, TARGET_VOLUME * value);
               }
             }}
           />
-        </label>
+        </div>
         <button
           type="button"
           className="sound__toggle mono"
