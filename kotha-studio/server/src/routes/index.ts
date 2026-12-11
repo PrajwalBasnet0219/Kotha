@@ -5,7 +5,7 @@ import { studioRouter } from './studio';
 import { marketRouter } from './market';
 import { collabHttpRouter } from './collabHttp';
 import { ok, asyncHandler } from '../utils/http';
-import { mailEnabled, resendEnabled } from '../config/env';
+import { mailEnabled } from '../config/env';
 import { User } from '../models';
 
 export const API_VERSION = '1.0.0';
@@ -17,7 +17,7 @@ apiRouter.get('/health', (_req, res) =>
     ok: true,
     uptime: Math.round(process.uptime() * 1000) / 1000,
     version: API_VERSION,
-    mail: resendEnabled ? 'resend' : mailEnabled ? 'smtp' : 'none',
+    mail: mailEnabled ? 'smtp' : 'none',
   }),
 );
 

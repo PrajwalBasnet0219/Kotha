@@ -39,13 +39,6 @@ const schema = z.object({
   SMTP_USER: z.string().optional().default(''),
   SMTP_PASS: z.string().optional().default(''),
   MAIL_FROM: z.string().default('Kotha Studio <no-reply@kotha.studio>'),
-  // Optional HTTPS mail sender (Resend). Works on hosts that block SMTP ports;
-  // when present it is tried before SMTP. Free key at resend.com; verify the
-  // sender address/domain; paste the key into the host environment.
-  RESEND_API_KEY: z.string().optional().default(''),
-  // Provider selection. 'auto' = Resend then SMTP fallback; 'resend' = only
-  // Resend; 'smtp' = only Gmail SMTP. Default 'auto'.
-  MAIL_PROVIDER: z.enum(['auto', 'resend', 'smtp']).default('auto'),
 
   // 'true' (default) requires a Gmail 6-digit code for sign-up. Set 'false' to
   // create accounts without verification (temporary). NOT a hardcoded secret.
@@ -129,7 +122,6 @@ export const corsOrigins = [env.CLIENT_URL, 'http://localhost:5173', 'http://127
 
 export const mailEnabled = Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
 export const emailVerificationRequired = env.EMAIL_VERIFICATION_REQUIRED;
-export const resendEnabled = Boolean(env.RESEND_API_KEY.trim());
 export const khaltiEnabled = Boolean(env.KHALTI_SECRET_KEY);
 
 

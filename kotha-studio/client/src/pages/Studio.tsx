@@ -20,6 +20,7 @@ import { LikeButton } from '../components/ui/LikeButton';
 import { PublishFlow } from '../components/publish/PublishFlow';
 import { DistortionWave } from '../components/libraries/DistortionWave';
 import { MiniPlan } from '../components/landing/MiniPlan';
+import { BlueprintThumbnail } from '../components/landing/BlueprintThumbnail';
 import { StudioDesignPanel } from '../components/studio/StudioDesignPanel';
 import { removePlanInvitee, removeRemoteProject } from '../lib/studioSync';
 import { fetchPlanPurchases, type PlanPurchase } from '../lib/market';
@@ -468,7 +469,10 @@ export function Studio() {
                 {purchases.map((purchase) => (
                   <article key={purchase.id} className="plan-card">
                     <div className="plan-card__thumb">
-                      <MiniPlan />
+                      <BlueprintThumbnail
+                        projectId={purchase.projectId}
+                        projectName={purchase.name || 'Market plan'}
+                      />
                       <span className="plan-card__status plan-card__status--ready">Owned</span>
                     </div>
                     <div className="plan-card__body">

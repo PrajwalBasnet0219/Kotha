@@ -35,7 +35,7 @@ never in the repo.
    - `OWNER_EMAILS` — comma-separated admin addresses, provisioned server-side.
      Admins are never created by public registration.
    - `EMAIL_VERIFICATION_REQUIRED=true`.
-   - `RESEND_API_KEY` and `MAIL_FROM`, or `SMTP_*`; see step 3.
+   - `MAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`; see step 3.
    - `TRUST_PROXY=1`; Vercel terminates TLS and forwards a trusted proxy hop.
    - Leave `VITE_API_URL` empty: the client calls `/api/v1` on its own origin.
    - Leave `VITE_COLLAB_URL` unset; live rooms use the API's shared `/api/v1`
@@ -66,23 +66,11 @@ code by email. Codes expire after five minutes, allow five attempts, and share
 per-account, per-IP, and per-email throttles. Reset requests return the same
 reply whether or not an address is registered.
 
-### A. Resend over HTTPS (recommended)
+### SMTP with Nodemailer
 
-Vercel Functions block outbound SMTP on ports 25 and 587; Resend sends over
-HTTPS. A free tier exists.
-
-1. Create a free account at resend.com.
-2. **Domains** → verify your domain (or use `onboarding@resend.dev` for testing).
-3. `MAIL_FROM` must use a verified address.
-4. **API Keys** → create a key.
-5. Set:
-   - `RESEND_API_KEY` = the key
-   - `MAIL_FROM` = `Kotha Studio <your-gmail@gmail.com>` (or a verified address
-     on your domain)
-6. `SMTP_*` is optional; the server tries Resend first, then SMTP.
-   `GET /api/v1/health` shows `mail: "resend"` when it is active.
-
-### B. SMTP (only if outbound SMTP is allowed)
+Use a host that permits outbound SMTP. Vercel plan restrictions on SMTP ports
+must be checked; do not add another mail provider unless Nodemailer alone is
+not enough.
 
 1. Enable 2-Step Verification in your mailbox and create an app password.
 2. Set:
@@ -91,6 +79,7 @@ HTTPS. A free tier exists.
    - `SMTP_USER` = your mailbox address
    - `SMTP_PASS` = the app password, not your mailbox password
    - `MAIL_FROM` = `Kotha Studio <your-gmail@gmail.com>`
+3. `GET /api/v1/health` shows `mail: "smtp"` when it is active.
 
 ### Test the flow
 
@@ -100,8 +89,8 @@ password change (`POST /api/v1/admin/users/password`, then
 `POST /api/v1/admin/users/password/verify`) sends the code to the admin's own
 inbox; it is not sent to the target user's inbox.
 
-Without a provider the API logs the code (development only); production needs
-`RESEND_API_KEY` or `SMTP_*`. Login stays email + password — no email code.
+Without a provider the API logs only that no email was sent (development only);
+production needs `SMTP_*`. Login stays email + password — no email code.
 
 ## 4. Google login — not used
 
