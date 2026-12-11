@@ -11,7 +11,9 @@ import {
   setListing,
   lifecycleLabel,
   lifecycleOf,
+  profileImage,
 } from '../lib/store';
+import { safeImageSrc } from '../lib/safe';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { AccountMenu } from '../components/layout/AccountMenu';
 import { LikeButton } from '../components/ui/LikeButton';
@@ -20,15 +22,29 @@ import { DistortionWave } from '../components/libraries/DistortionWave';
 import { MiniPlan } from '../components/landing/MiniPlan';
 import { StudioDesignPanel } from '../components/studio/StudioDesignPanel';
 import { removePlanInvitee, removeRemoteProject } from '../lib/studioSync';
+import { fetchPlanPurchases, type PlanPurchase } from '../lib/market';
+
+type StudioTab = 'plans' | 'collaboration' | 'history' | 'purchases';
+
+const TABS: Array<{ id: StudioTab; label: string }> = [
+  { id: 'plans', label: 'Plans' },
+  { id: 'collaboration', label: 'Collaboration' },
+  { id: 'history', label: 'History' },
+  { id: 'purchases', label: 'Purchases' },
+];
 
 export function Studio() {
   const { user } = useAuth();
   const db = useDb();
+  const avatar = safeImageSrc(profileImage(user?.profile));
 
-  const [tab, setTab] = useState<'plans' | 'collaboration' | 'history'>('plans');
+  const [tab, setTab] = useState<StudioTab>('plans');
   const [selected, setSelected] = useState<string | null>(null);
   const [wavePlan, setWavePlan] = useState<string | null>(null);
   const [listingPrice, setListingPrice] = useState('');
+  const [purchases, setPurchases] = useState<PlanPurchase[]>([]);
+  const [purchasesState, setPurchasesState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [purchaseError, setPurchaseError] = useState('');
 
   useEffect(() => {
     setWavePlan(null);
@@ -62,6 +78,26 @@ export function Studio() {
         : db.activity;
     return entries.slice(0, 40);
   }, [db.activity, user]);
+
+  useEffect(() => {
+    if (tab !== 'purchases' || !user) return;
+    let alive = true;
+    setPurchasesState('loading');
+    setPurchaseError('');
+    void fetchPlanPurchases().then((result) => {
+      if (!alive) return;
+      if (!result.ok) {
+        setPurchasesState('error');
+        setPurchaseError(result.error);
+        return;
+      }
+      setPurchases(result.data);
+      setPurchasesState('ready');
+    });
+    return () => {
+      alive = false;
+    };
+  }, [tab, user]);
 
   const createPlan = () => {
     if (!user) return;
@@ -115,15 +151,15 @@ export function Studio() {
         </Link>
 
         <nav className="shell__nav" aria-label="Workspace">
-          {(['plans', 'collaboration', 'history'] as const).map((item, index) => (
+          {TABS.map((item, index) => (
             <button
-              key={item}
+              key={item.id}
               type="button"
-              className={`shell__nav-btn ${tab === item ? 'is-active' : ''}`}
-              onClick={() => setTab(item)}
+              className={`shell__nav-btn ${tab === item.id ? 'is-active' : ''}`}
+              onClick={() => setTab(item.id)}
             >
               <span className="mono">{String(index + 1).padStart(2, '0')}</span>
-              {item === 'plans' ? 'Plans' : item === 'collaboration' ? 'Collaboration' : 'History'}
+              {item.label}
             </button>
           ))}
         </nav>
@@ -139,12 +175,18 @@ export function Studio() {
           <div>
             <p className="mono shell__kicker">Workspace · {roleLabel(user.role)}</p>
             <h1 className="shell__title">
-              {tab === 'plans' ? 'Plans.' : tab === 'collaboration' ? 'Collaboration.' : 'History.'}
+              {tab === 'plans'
+                ? 'Plans.'
+                : tab === 'collaboration'
+                  ? 'Collaboration.'
+                  : tab === 'history'
+                    ? 'History.'
+                    : 'Purchases.'}
             </h1>
           </div>
           <div className="shell__user">
             <span className="shell__avatar" aria-hidden="true">
-              {user.name.slice(0, 1).toUpperCase()}
+              {avatar ? <img src={avatar} alt="" /> : user.name.slice(0, 1).toUpperCase()}
             </span>
             <div>
               <p className="shell__user-name">{user.name}</p>
@@ -383,6 +425,69 @@ export function Studio() {
                 ))}
               </div>
             )}
+          </div>
+        ) : null}
+
+        {tab === 'purchases' ? (
+          <div className="studio-purchases">
+            <div className="studio-plans__head">
+              <p className="mono">
+                {purchases.length.toString().padStart(2, '0')} owned plan
+                {purchases.length === 1 ? '' : 's'}
+              </p>
+              <Link className="btn btn--sm" to="/market">
+                Browse market
+              </Link>
+            </div>
+
+            {purchasesState === 'loading' ? (
+              <div className="empty">
+                <p className="mono">Loading purchases…</p>
+              </div>
+            ) : null}
+
+            {purchasesState === 'error' ? (
+              <div className="empty">
+                <p className="empty__title">Purchases could not load.</p>
+                <p className="mono">{purchaseError}</p>
+              </div>
+            ) : null}
+
+            {purchasesState === 'ready' && purchases.length === 0 ? (
+              <div className="empty">
+                <p className="empty__title">No purchases yet.</p>
+                <p className="mono">Plans you buy from the market appear here with the full sheet unlocked.</p>
+                <Link className="btn" to="/market">
+                  Browse the market
+                </Link>
+              </div>
+            ) : null}
+
+            {purchasesState === 'ready' && purchases.length ? (
+              <div className="plan-grid">
+                {purchases.map((purchase) => (
+                  <article key={purchase.id} className="plan-card">
+                    <div className="plan-card__thumb">
+                      <MiniPlan />
+                      <span className="plan-card__status plan-card__status--ready">Owned</span>
+                    </div>
+                    <div className="plan-card__body">
+                      <h3>{purchase.name || 'Market plan'}</h3>
+                      <p className="mono">By {purchase.owner || 'Kotha designer'}</p>
+                      <p className="mono">NPR {(purchase.amountPaisa / 100).toLocaleString()}</p>
+                      <p className="mono plan-card__date">
+                        {purchase.paidAt ? `Paid ${formatDate(purchase.paidAt)}` : 'Payment recorded'}
+                      </p>
+                      <div className="detail__actions">
+                        <Link className="btn btn--solid btn--sm" to={`/plan/${purchase.projectId}`}>
+                          Open sheet
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : null}
           </div>
         ) : null}
 

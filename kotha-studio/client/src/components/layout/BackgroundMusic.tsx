@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import WakeSlider from '../reactbits/WakeSlider';
+import {
+  MUSIC_MUTE_EVENT,
+  MUSIC_VOLUME_KEY,
+  readMusicMuted,
+  writeMusicMuted,
+} from '../../lib/music';
 
 const MUSIC_ROUTES = /^\/(market|designers(\/[^/]+)?)?$/;
-const MUTE_KEY = 'kotha:music-muted';
 // v2: the old key defaulted to 72%; the studio now starts at 10%.
-const VOLUME_KEY = 'kotha:music-volume:v2';
+const VOLUME_KEY = MUSIC_VOLUME_KEY;
 const TARGET_VOLUME = 1;
 const FADE_MS = 2200;
 const DEFAULT_LEVEL = 0.1;
@@ -23,14 +28,6 @@ function readNumber(key: string, fallback: number): number {
   }
 }
 
-function readMuted(): boolean {
-  try {
-    return window.localStorage.getItem(MUTE_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Background music for the public pages only (landing, market and designer
  * profiles). The track fades in after the first gesture allowed by the browser
@@ -43,10 +40,26 @@ export function BackgroundMusic() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fadeRef = useRef<number | null>(null);
   const targetRef = useRef(0);
-  const [muted, setMuted] = useState(readMuted);
+  const [muted, setMuted] = useState(readMusicMuted);
   const [level, setLevel] = useState(() => readNumber(VOLUME_KEY, DEFAULT_LEVEL));
   const [playing, setPlaying] = useState(false);
   const [open, setOpen] = useState(false);
+  const mutedRef = useRef(muted);
+
+  // The nav speaker and this panel share the same preference.
+  useEffect(() => {
+    mutedRef.current = muted;
+  }, [muted]);
+
+  useEffect(() => {
+    const sync = () => setMuted(readMusicMuted());
+    window.addEventListener(MUSIC_MUTE_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(MUSIC_MUTE_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
 
   const stopFade = () => {
     if (fadeRef.current !== null) {
@@ -77,12 +90,13 @@ export function BackgroundMusic() {
 
   const start = useCallback(() => {
     const audio = audioRef.current;
-    if (!audio || !enabled || muted) return;
+    if (!audio || !enabled || mutedRef.current) return;
     // Already running (route return, second gesture): keep the current fade.
     if (!audio.paused && !audio.ended && audio.volume > 0) {
       setPlaying(true);
       return;
     }
+    audio.muted = false;
     audio.volume = 0;
     const attempt = audio.play();
     if (!attempt) {
@@ -92,11 +106,18 @@ export function BackgroundMusic() {
     }
     attempt
       .then(() => {
+        // A mute pressed while play() was pending still has to win.
+        if (mutedRef.current) {
+          audio.pause();
+          audio.volume = 0;
+          setPlaying(false);
+          return;
+        }
         setPlaying(true);
         fadeTo(audio, TARGET_VOLUME * level);
       })
       .catch(() => setPlaying(false));
-  }, [enabled, muted, level, fadeTo]);
+  }, [enabled, level, fadeTo]);
 
   const stop = useCallback(() => {
     const audio = audioRef.current;
@@ -172,13 +193,30 @@ export function BackgroundMusic() {
   }, [enabled, muted, playing, start]);
 
   useEffect(() => {
+    writeMusicMuted(muted);
+  }, [muted]);
+
+  useEffect(() => {
     try {
-      window.localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
       window.localStorage.setItem(VOLUME_KEY, String(level));
     } catch {
       /* private mode: the session still works */
     }
-  }, [muted, level]);
+  }, [level]);
+
+  // Mute is a hard stop. A 2.2 s fade is right when the route changes, but a
+  // person pressing mute expects silence now, even if play() is still pending.
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.muted = muted;
+    if (muted) {
+      stopFade();
+      audio.volume = 0;
+      audio.pause();
+      setPlaying(false);
+    }
+  }, [muted]);
 
   if (!enabled) return null;
 

@@ -1018,6 +1018,24 @@ summary:focus-visible {
   }
 }
 
+/* Light/dark switch: colours cross-fade for a moment, then the helper class is
+   removed so normal hover/transform easing is untouched. */
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-switching,
+  html.theme-switching body,
+  html.theme-switching body *,
+  html.theme-switching body *::before,
+  html.theme-switching body *::after {
+    transition:
+      color 0.42s ease,
+      background-color 0.42s ease,
+      border-color 0.42s ease,
+      fill 0.42s ease,
+      stroke 0.42s ease,
+      box-shadow 0.42s ease !important;
+  }
+}
+
 /* Dropdowns: a sharp sheet control, not a browser widget. The closed box is
    fully styled; open menus still follow the OS but inherit the sheet colours. */
 select {

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { roleHome, useAuth } from '../../auth/AuthProvider';
-import { isOwnerEmail, roleLabel } from '../../lib/store';
+import { isOwnerEmail, profileImage, roleLabel } from '../../lib/store';
+import { safeImageSrc } from '../../lib/safe';
 
 type AccountMenuProps = {
   /** Open the panel upward — used inside the workspace sidebars. */
@@ -43,6 +44,7 @@ export function AccountMenu({ up = false, compact = false }: AccountMenuProps) {
   if (!user) return null;
 
   const workspace = isOwnerEmail(user.email) ? '/studio' : roleHome(user.role);
+  const avatar = safeImageSrc(profileImage(user.profile));
   const items = [
     { to: workspace, label: 'Workspace' },
     { to: '/profile', label: 'Profile' },
@@ -61,7 +63,9 @@ export function AccountMenu({ up = false, compact = false }: AccountMenuProps) {
         aria-haspopup="menu"
         onClick={() => setOpen((value) => !value)}
       >
-        <span className="account__avatar">{user.name.slice(0, 1).toUpperCase()}</span>
+        <span className="account__avatar">
+          {avatar ? <img src={avatar} alt="" /> : user.name.slice(0, 1).toUpperCase()}
+        </span>
         {!compact ? <span className="account__name">{user.name.split(' ')[0]}</span> : null}
       </button>
       {open ? (

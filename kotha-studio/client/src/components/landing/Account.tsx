@@ -17,72 +17,72 @@ export function Account() {
   return (
     <section id="account" className="feature feature--account">
       <div className="feature__inner feature__inner--account">
-        <div className="feature__stage account" ref={boardRef}>
-          <div className="account__sheet">
-            <div className="account__sheet-head mono">
+        <div className="feature__stage accountstage" ref={boardRef}>
+          <div className="accountstage__sheet">
+            <div className="accountstage__sheet-head mono">
               <span>Profile</span>
               <span>Private editor</span>
             </div>
 
-            <div className="account__media">
-              <span className="account__avatar">Y</span>
-              <div className="account__cover">
+            <div className="accountstage__media">
+              <span className="accountstage__avatar">Y</span>
+              <div className="accountstage__cover">
                 <span className="mono">Cover banner</span>
               </div>
             </div>
 
-            <div className="account__fields">
-              <span className="account__field">
+            <div className="accountstage__fields">
+              <span className="accountstage__field">
                 <span className="mono">Display name</span>
                 <span>Your name</span>
               </span>
-              <span className="account__field">
+              <span className="accountstage__field">
                 <span className="mono">Headline</span>
                 <span>Your practice, in one line</span>
               </span>
-              <span className="account__field">
+              <span className="accountstage__field">
                 <span className="mono">Studio</span>
                 <span>Your studio</span>
               </span>
-              <span className="account__field">
+              <span className="accountstage__field">
                 <span className="mono">Location</span>
                 <span>Your city</span>
               </span>
-              <span className="account__field">
+              <span className="accountstage__field">
                 <span className="mono">Specialities</span>
                 <span>Residential · Interiors · 3D</span>
               </span>
-              <span className="account__field">
+              <span className="accountstage__field">
                 <span className="mono">Availability</span>
                 <span>Taking new plans</span>
               </span>
             </div>
 
-            <div className="account__tools mono">
+            <div className="accountstage__tools mono">
               <span>Avatar crop</span>
               <span>Cover crop</span>
               <span>Saved</span>
             </div>
           </div>
 
-          <figure className="account__card">
-            <div className="account__card-cover">
+          <figure className="accountstage__card">
+            <div className="accountstage__card-cover">
               <span className="mono">Public designer card</span>
             </div>
-            <span className="account__card-avatar">Y</span>
+            <span className="accountstage__card-avatar">Y</span>
             <figcaption>
-              <p className="account__card-name">Your name</p>
-              <p className="account__card-line">Your practice, in one line</p>
-              <p className="mono account__card-meta">Your studio · Your city</p>
-              <span className="account__card-available">
+              <p className="accountstage__card-name">Your name</p>
+              <p className="accountstage__card-line">Your practice, in one line</p>
+              <p className="mono accountstage__card-meta">Your studio · Your city</p>
+              <span className="accountstage__card-available">
                 <i />
                 Taking new plans
               </span>
-              <span className="account__card-link mono">View profile</span>
+              <span className="accountstage__card-link mono">View profile</span>
             </figcaption>
           </figure>
 
-          <p className="account__lanyard mono">Lanyard card · the profile photo, not a text card</p>
+          <p className="accountstage__lanyard mono">Lanyard card · the profile photo, not a text card</p>
         </div>
 
         <Reveal className="feature__copy">

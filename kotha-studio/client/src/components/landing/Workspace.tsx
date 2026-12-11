@@ -199,10 +199,6 @@ export function Workspace() {
             ) : null}
           </div>
 
-          <div className="workspace__foot mono">
-            <span>MongoDB-backed account</span>
-            <span>Stored on the studio server</span>
-          </div>
         </div>
       </div>
     </section>

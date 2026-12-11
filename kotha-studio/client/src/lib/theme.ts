@@ -4,16 +4,37 @@ export type Theme = 'light' | 'dark';
 
 const KEY = 'kotha:theme';
 const EVENT = 'kotha:theme';
+const SWITCH_CLASS = 'theme-switching';
 const listeners = new Set<() => void>();
+let switchTimer: number | null = null;
 
 export function getTheme(): Theme {
   if (typeof document === 'undefined') return 'light';
   return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 }
 
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
 function paint(theme: Theme): void {
-  document.documentElement.dataset.theme = theme;
-  document.documentElement.style.colorScheme = theme;
+  const root = document.documentElement;
+  const changing = Boolean(root.dataset.theme) && root.dataset.theme !== theme;
+  const reduced = changing ? prefersReducedMotion() : false;
+  if (changing && !reduced) {
+    root.classList.add(SWITCH_CLASS);
+    if (switchTimer !== null) window.clearTimeout(switchTimer);
+    switchTimer = window.setTimeout(() => {
+      root.classList.remove(SWITCH_CLASS);
+      switchTimer = null;
+    }, 480);
+  }
+  root.dataset.theme = theme;
+  root.style.colorScheme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', theme === 'dark' ? '#0d0d0c' : '#f1f0ec');
   listeners.forEach((listener) => listener());
@@ -56,7 +77,7 @@ export function initTheme(): void {
   paint(window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 }
 
-/** Keep theme switching immediate; only short colour/border transitions remain. */
+/** Switch the sheet theme; a short colour transition smooths the change. */
 export function toggleTheme(): void {
   setTheme(getTheme() === 'dark' ? 'light' : 'dark');
 }

@@ -1,5 +1,4 @@
 import { toggleTheme, useTheme } from '../../lib/theme';
-import { sound } from '../../lib/sound';
 import { SoundToggle } from './SoundToggle';
 
 type ThemeToggleProps = {
@@ -23,11 +22,7 @@ export function ThemeToggle({ className = '', showLabel = false }: ThemeTogglePr
         className={`theme-toggle ${className}`.trim()}
         aria-label={`Switch to ${next} mode`}
         title={`Switch to ${next} mode`}
-        onClick={() => {
-          toggleTheme();
-          if (theme === 'dark') sound.toggleOn();
-          else sound.toggleOff();
-        }}
+        onClick={() => toggleTheme()}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" className="theme-toggle__icon">
           {theme === 'dark' ? (

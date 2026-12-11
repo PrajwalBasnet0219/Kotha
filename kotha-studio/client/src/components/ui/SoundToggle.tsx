@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { setSoundEnabled, soundEnabled } from '../../lib/sound';
+import { MUSIC_MUTE_EVENT, readMusicMuted, writeMusicMuted } from '../../lib/music';
 
 /**
- * A small speaker control beside the theme toggle. Sound is on by default but
- * never plays before the first gesture; the choice is remembered per device.
+ * The speaker beside the theme toggle is the same music mute as the small
+ * panel on public pages. One preference, one icon, one silent result.
  */
 export function SoundToggle({
   className = '',
@@ -12,24 +12,29 @@ export function SoundToggle({
   className?: string;
   showLabel?: boolean;
 }) {
-  const [on, setOn] = useState(soundEnabled);
+  const [on, setOn] = useState(() => !readMusicMuted());
 
   useEffect(() => {
-    const sync = () => setOn(soundEnabled());
-    window.addEventListener('kotha:sound', sync);
-    return () => window.removeEventListener('kotha:sound', sync);
+    const sync = () => setOn(!readMusicMuted());
+    window.addEventListener(MUSIC_MUTE_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(MUSIC_MUTE_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
   }, []);
 
   return (
     <button
       type="button"
       className={`theme-toggle sound-toggle ${className}`.trim()}
-      aria-label={on ? 'Turn interface sound off' : 'Turn interface sound on'}
+      aria-label={on ? 'Mute background music' : 'Turn background music on'}
       aria-pressed={on}
-      title={on ? 'Interface sound on' : 'Interface sound off'}
+      title={on ? 'Music on' : 'Music muted'}
       onClick={() => {
-        setSoundEnabled(!on);
-        setOn(!on);
+        const next = !on;
+        setOn(next);
+        writeMusicMuted(!next);
       }}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true" className="theme-toggle__icon">
@@ -49,7 +54,7 @@ export function SoundToggle({
           <path d="M15.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
         )}
       </svg>
-      {showLabel ? <span className="theme-toggle__label mono">{on ? 'Sound' : 'Muted'}</span> : null}
+      {showLabel ? <span className="theme-toggle__label mono">{on ? 'Music' : 'Muted'}</span> : null}
     </button>
   );
 }

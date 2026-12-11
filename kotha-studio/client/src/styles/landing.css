@@ -2382,24 +2382,12 @@ html.plan-open body {
   color: var(--ink-38);
 }
 
-.workspace__foot {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 18px;
-  border-top: 1px solid var(--hair);
-  font-size: 9px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-38);
-}
-
 /* ---------------------------------------------------------------- account */
 .feature--account {
   background: var(--paper-2);
 }
 
-.account {
+.accountstage {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 220px;
   gap: 18px;
@@ -2408,7 +2396,7 @@ html.plan-open body {
   padding: clamp(18px, 2.4vw, 28px);
 }
 
-.account__sheet {
+.accountstage__sheet {
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -2417,7 +2405,7 @@ html.plan-open body {
   background: var(--paper);
 }
 
-.account__sheet-head {
+.accountstage__sheet-head {
   display: flex;
   justify-content: space-between;
   gap: 10px;
@@ -2427,11 +2415,11 @@ html.plan-open body {
   color: var(--ink-38);
 }
 
-.account__media {
+.accountstage__media {
   position: relative;
 }
 
-.account__cover {
+.accountstage__cover {
   display: flex;
   align-items: flex-end;
   height: 92px;
@@ -2442,14 +2430,14 @@ html.plan-open body {
     var(--paper-2);
 }
 
-.account__cover .mono {
+.accountstage__cover .mono {
   font-size: 9px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink-38);
 }
 
-.account__avatar {
+.accountstage__avatar {
   position: absolute;
   left: 14px;
   bottom: -20px;
@@ -2466,40 +2454,40 @@ html.plan-open body {
   font-size: 26px;
 }
 
-.account__fields {
+.accountstage__fields {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px 14px;
   margin-top: 26px;
 }
 
-.account__field {
+.accountstage__field {
   display: grid;
   gap: 3px;
   padding-bottom: 7px;
   border-bottom: 1px solid var(--hair);
 }
 
-.account__field .mono {
+.accountstage__field .mono {
   font-size: 8.5px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-38);
 }
 
-.account__field > span:last-child {
+.accountstage__field > span:last-child {
   font-size: 12px;
   color: var(--ink);
 }
 
-.account__tools {
+.accountstage__tools {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin-top: auto;
 }
 
-.account__tools span {
+.accountstage__tools span {
   padding: 4px 7px;
   border: 1px solid var(--hair);
   font-size: 9px;
@@ -2508,7 +2496,7 @@ html.plan-open body {
   color: var(--ink-55);
 }
 
-.account__card {
+.accountstage__card {
   position: relative;
   margin: 0;
   padding: 0 14px 16px;
@@ -2517,7 +2505,7 @@ html.plan-open body {
   box-shadow: 8px 8px 0 rgba(20, 20, 20, 0.06);
 }
 
-.account__card-cover {
+.accountstage__card-cover {
   display: flex;
   align-items: flex-end;
   height: 78px;
@@ -2529,14 +2517,14 @@ html.plan-open body {
     var(--paper-2);
 }
 
-.account__card-cover .mono {
+.accountstage__card-cover .mono {
   font-size: 8.5px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-38);
 }
 
-.account__card-avatar {
+.accountstage__card-avatar {
   position: relative;
   display: grid;
   place-items: center;
@@ -2551,20 +2539,20 @@ html.plan-open body {
   font-size: 24px;
 }
 
-.account__card-name {
+.accountstage__card-name {
   margin-top: 12px;
   font-family: var(--font-serif);
   font-size: 19px;
   line-height: 1.05;
 }
 
-.account__card-line {
+.accountstage__card-line {
   margin-top: 4px;
   font-size: 11.5px;
   color: var(--ink-55);
 }
 
-.account__card-meta {
+.accountstage__card-meta {
   margin-top: 6px;
   font-size: 8.5px;
   letter-spacing: 0.1em;
@@ -2572,7 +2560,7 @@ html.plan-open body {
   color: var(--ink-38);
 }
 
-.account__card-available {
+.accountstage__card-available {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -2581,14 +2569,14 @@ html.plan-open body {
   color: var(--ink-70);
 }
 
-.account__card-available i {
+.accountstage__card-available i {
   width: 5px;
   height: 5px;
   border-radius: 50%;
   background: var(--ink);
 }
 
-.account__card-link {
+.accountstage__card-link {
   display: block;
   margin-top: 14px;
   padding-top: 8px;
@@ -2599,7 +2587,7 @@ html.plan-open body {
   color: var(--ink-55);
 }
 
-.account__lanyard {
+.accountstage__lanyard {
   grid-column: 1 / -1;
   margin-top: 2px;
   padding-top: 10px;
@@ -2692,15 +2680,15 @@ html.plan-open body {
 /* ---------------------------------------------------------------- responsive additions */
 @media (max-width: 900px) {
   .feature__stage.workspace,
-  .feature__stage.account {
+  .feature__stage.accountstage {
     height: auto;
   }
 
-  .account {
+  .accountstage {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .account__card {
+  .accountstage__card {
     max-width: 280px;
   }
 }
@@ -2710,7 +2698,7 @@ html.plan-open body {
     min-height: 0;
   }
 
-  .account__fields {
+  .accountstage__fields {
     grid-template-columns: 1fr;
   }
 
@@ -2735,7 +2723,7 @@ html.plan-open body {
 
 /* Keep the section grid behind the real controls. */
 .workspace > *,
-.account > * {
+.accountstage > * {
   position: relative;
   z-index: 1;
 }

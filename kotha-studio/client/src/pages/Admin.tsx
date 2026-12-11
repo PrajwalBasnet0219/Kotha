@@ -11,8 +11,10 @@ import {
   setListing,
   pushNotice,
   lifecycleOf,
+  profileImage,
   type ProjectRecord,
 } from '../lib/store';
+import { safeImageSrc } from '../lib/safe';
 import { sheetSummary } from '../blueprint/library';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { AccountMenu } from '../components/layout/AccountMenu';
@@ -99,6 +101,7 @@ export function Admin() {
   if (!user || user.role !== 'admin') return null;
 
   const actor = user.name;
+  const adminAvatar = safeImageSrc(profileImage(user.profile));
 
   const library = useMemo(
     () => db.projects.map((project) => ({ project, sheet: sheetSummary(project.id) })),
@@ -369,7 +372,7 @@ export function Admin() {
           </div>
           <div className="shell__user">
             <span className="shell__avatar" aria-hidden="true">
-              {initials(user.name)}
+              {adminAvatar ? <img src={adminAvatar} alt="" /> : initials(user.name)}
             </span>
             <div>
               <p className="shell__user-name">{user.name}</p>
