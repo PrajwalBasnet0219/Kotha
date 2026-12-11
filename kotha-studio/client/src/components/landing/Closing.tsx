@@ -14,7 +14,7 @@ export function Closing() {
     <section id="start" className="closing">
       <div className="closing__inner">
         <p className="kicker">
-          <span className="kicker__num">10</span>
+          <span className="kicker__num">09</span>
           Begin
         </p>
 

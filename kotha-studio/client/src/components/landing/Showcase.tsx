@@ -65,7 +65,7 @@ export function Showcase() {
   }, [projects, previews]);
 
   return (
-    <section className="showcase" aria-labelledby="showcase-title">
+    <section id="showcase" className="showcase" aria-labelledby="showcase-title">
       <div className="showcase__inner">
         <header className="showcase__head">
           <div>

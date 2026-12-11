@@ -8,7 +8,6 @@ import { Showcase } from '../components/landing/Showcase';
 import { Workspace } from '../components/landing/Workspace';
 import { Studio } from '../components/landing/Studio';
 import { Account } from '../components/landing/Account';
-import { Handover } from '../components/landing/Handover';
 import { Faq } from '../components/landing/Faq';
 import { Trust } from '../components/landing/Trust';
 import { Closing } from '../components/landing/Closing';
@@ -85,7 +84,6 @@ export function Landing() {
         <Showcase />
         <Studio />
         <Account />
-        <Handover />
         <Trust />
         <Faq />
         <Closing />

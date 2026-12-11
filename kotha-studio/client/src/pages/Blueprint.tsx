@@ -634,7 +634,7 @@ export function Blueprint() {
       return;
     }
     setBlocks(readBlocks());
-    notify(`Block “${block.name}” saved to this device.`, 'ok');
+    notify(`Block “${block.name}” saved.`, 'ok');
   };
 
   const startInsertBlock = (query?: string) => {
@@ -889,7 +889,7 @@ export function Blueprint() {
             />
             <p className="mono bp-sub">
               {projectFloorName} · {doc.floors.length} floor{doc.floors.length === 1 ? '' : 's'} ·{' '}
-              {est.floorArea.toFixed(2)} m² · {viewOnly ? 'view only · shared link' : 'saved locally'}
+              {est.floorArea.toFixed(2)} m²{viewOnly ? ' · view only · shared link' : ''}
             </p>
           </div>
         </div>
@@ -1820,8 +1820,6 @@ export function Blueprint() {
                     Reset the plan
                   </button>
                 </div>
-
-                <p className="bp-note mono">Saved on this device.</p>
               </div>
             )}
           </section>
@@ -2016,8 +2014,7 @@ export function Blueprint() {
                 </>
               ) : (
                 <p className="bp-note mono">
-                  The plan stays private on this device. Turn the room on when you want to review it
-                  with a client or another designer.
+                  Turn the room on when you want to review it with a client or another designer.
                 </p>
               )}
             </div>

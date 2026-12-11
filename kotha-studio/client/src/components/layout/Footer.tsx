@@ -17,9 +17,10 @@ export function Footer() {
             <p className="footer__head mono">Sections</p>
             <a href="#blueprint">Blueprint</a>
             <a href="#room">Room</a>
-            <a href="#collection">Drawings</a>
+            <a href="#workspace">Workspace</a>
+            <a href="#showcase">Showcase</a>
             <a href="#studio">Studio</a>
-            <a href="#handover">Handover</a>
+            <a href="#account">Account</a>
           </div>
           <div>
             <p className="footer__head mono">Studio</p>
@@ -35,11 +36,11 @@ export function Footer() {
             </a>
           </div>
           <div>
-            <p className="footer__head mono">Specimen</p>
-            <span>Living 4.20 × 3.60 m</span>
-            <span>15.12 m² · 15.60 m perimeter</span>
-            <span>Wall 120 mm · Height 2800 mm</span>
-            <span>Scale 1:50 @ A3</span>
+            <p className="footer__head mono">Outputs</p>
+            <span>Print / PDF</span>
+            <span>Dimensioned SVG</span>
+            <span>Material schedule CSV</span>
+            <span>JSON snapshot</span>
           </div>
         </div>
       </div>
@@ -49,7 +50,7 @@ export function Footer() {
       <div className="footer__bottom">
         <p className="mono">© 2026 Kotha Studio · Gritfeat</p>
         <p className="mono">Kathmandu</p>
-        <p className="mono">mm · exports in PDF and SVG</p>
+        <p className="mono">Print / PDF · SVG · CSV · JSON</p>
       </div>
     </footer>
   );

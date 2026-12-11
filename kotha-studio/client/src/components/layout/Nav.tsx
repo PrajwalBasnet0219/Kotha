@@ -8,9 +8,10 @@ import { startScroll, stopScroll } from '../../lib/smooth';
 const LINKS = [
   { href: '#blueprint', label: 'Blueprint', id: 'blueprint' },
   { href: '#room', label: 'Room', id: 'room' },
-  { href: '#collection', label: 'Drawings', id: 'collection' },
+  { href: '#workspace', label: 'Workspace', id: 'workspace' },
+  { href: '#showcase', label: 'Showcase', id: 'showcase' },
   { href: '#studio', label: 'Studio', id: 'studio' },
-  { href: '#handover', label: 'Handover', id: 'handover' },
+  { href: '#account', label: 'Account', id: 'account' },
 ];
 
 export function Nav() {
