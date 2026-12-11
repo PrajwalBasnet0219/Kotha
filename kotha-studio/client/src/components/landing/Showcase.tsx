@@ -4,34 +4,65 @@ import DecayCard from '../reactbits/DecayCard';
 import type { FlexCarouselItem } from '../reactbits/FlexCarousel';
 import { Reveal } from '../motion/Reveal';
 import { useDb } from '../../lib/store';
-import { projectSheet } from './planSheets';
 import { PlanViewer } from './PlanViewer';
+import { fetchBlueprintThumbnailSrc } from './BlueprintThumbnail';
 import { refreshPublicMarket } from '../../lib/studioSync';
 
 /**
  * Showcase is the live market, not a demo reel: only admin-approved, published
  * sheets appear here, ordered by likes. React Bits DecayCard gives each real
  * sheet a quiet dissolve under the pointer; opening the card hands the same
- * item to PlanViewer for inspection.
+ * actual blueprint preview to PlanViewer for inspection.
  */
 export function Showcase() {
   const db = useDb();
   const [viewer, setViewer] = useState<FlexCarouselItem | null>(null);
+  const [previews, setPreviews] = useState<Record<string, string>>({});
 
   useEffect(() => {
     void refreshPublicMarket();
   }, []);
 
-  const plans = useMemo(() => {
+  const projects = useMemo(() => {
     return [...db.projects]
       .filter((project) => project.listing?.status === 'published')
       .sort((a, b) => (b.likes?.length ?? 0) - (a.likes?.length ?? 0))
-      .slice(0, 5)
-      .map((project) => ({
-        project,
-        sheet: projectSheet(project.name, `${project.rooms} rooms · ${project.area.toFixed(1)} m²`),
-      }));
+      .slice(0, 5);
   }, [db.projects]);
+
+  useEffect(() => {
+    let alive = true;
+    void Promise.all(
+      projects.map(async (project) => {
+        const src = await fetchBlueprintThumbnailSrc(project.id, project.name);
+        return [project.id, src] as const;
+      }),
+    ).then((entries) => {
+      if (!alive) return;
+      setPreviews(
+        Object.fromEntries(entries.filter(([, src]) => Boolean(src))) as Record<string, string>,
+      );
+    });
+    return () => {
+      alive = false;
+    };
+  }, [projects]);
+
+  const plans = useMemo(() => {
+    return projects.map((project) => {
+      const src = previews[project.id];
+      const meta = `${project.rooms} rooms · ${project.area.toFixed(1)} m²`;
+      const sheet: FlexCarouselItem | null = src
+        ? {
+            src,
+            alt: `Real blueprint preview of ${project.name}`,
+            title: project.name,
+            subtitle: `${project.owner} · ${meta}`,
+          }
+        : null;
+      return { project, sheet };
+    });
+  }, [projects, previews]);
 
   return (
     <section className="showcase" aria-labelledby="showcase-title">
@@ -65,29 +96,36 @@ export function Showcase() {
                   <button
                     type="button"
                     className="showcase__card"
-                    onClick={() => setViewer(sheet)}
+                    onClick={() => sheet && setViewer(sheet)}
                     aria-label={`Open ${project.name}, ${project.rooms} rooms, ${project.area.toFixed(1)} square metres`}
+                    disabled={!sheet}
                   >
-                    <DecayCard
-                      className="showcase__decay"
-                      image={sheet.src}
-                      width="100%"
-                      height="100%"
-                      intensity={0.34}
-                      sensitivity={0.55}
-                      hoverDecay={0.06}
-                      recovery={0.72}
-                      grain={0.2}
-                      detail={4}
-                      pattern={index + 2}
-                      idle={0.22}
-                      flow={0}
-                      chroma={0}
-                      travel={14}
-                      tilt={3.5}
-                      scope="card"
-                      radius={3}
-                    />
+                    {sheet ? (
+                      <DecayCard
+                        className="showcase__decay"
+                        image={sheet.src}
+                        width="100%"
+                        height="100%"
+                        intensity={0.34}
+                        sensitivity={0.55}
+                        hoverDecay={0.06}
+                        recovery={0.72}
+                        grain={0.2}
+                        detail={4}
+                        pattern={index + 2}
+                        idle={0.22}
+                        flow={0}
+                        chroma={0}
+                        travel={14}
+                        tilt={3.5}
+                        scope="card"
+                        radius={3}
+                      />
+                    ) : (
+                      <span className="showcase__no-sheet mono" aria-hidden="true">
+                        No sheet
+                      </span>
+                    )}
                     <span className="showcase__frame" aria-hidden="true" />
                   </button>
                   <figcaption className="showcase__caption">
@@ -96,7 +134,7 @@ export function Showcase() {
                       {project.owner} · {project.likes?.length ?? 0} like
                       {(project.likes?.length ?? 0) === 1 ? '' : 's'}
                     </span>
-                    <span className="mono showcase__open">Open sheet</span>
+                    <span className="mono showcase__open">{sheet ? 'Open sheet' : 'No sheet'}</span>
                   </figcaption>
                 </figure>
               ))}

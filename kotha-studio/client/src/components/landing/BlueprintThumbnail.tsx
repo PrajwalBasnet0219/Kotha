@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import type { Floor, Pt } from '../../blueprint/types';
 import type { BlueprintDoc } from '../../blueprint/types';
 import { pointOnWall, wallLength, wallSegmentsFor } from '../../blueprint/geometry';
@@ -122,4 +123,51 @@ export function BlueprintThumbnail({ projectId, projectName = '' }: { projectId:
   const svg = useMemo(() => renderSvg(projectId, projectName), [projectId, projectName, revision]);
   if (!svg) return <span className="blueprint-thumbnail blueprint-thumbnail--empty mono" aria-hidden="true">No sheet</span>;
   return svg;
+}
+
+/** Standalone SVG data URL for canvas/WebGL consumers such as Showcase. */
+export function blueprintThumbnailSrc(projectId: string, projectName = ''): string | null {
+  const svg = renderSvg(projectId, projectName);
+  if (!svg) return null;
+  const markup = renderToStaticMarkup(svg).replaceAll('currentColor', '#1a1917');
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
+}
+
+/** Pull the saved sheet, then render its first-floor blueprint preview. */
+export async function fetchBlueprintThumbnailSrc(projectId: string, projectName = ''): Promise<string | null> {
+  await fetchSharedPlan(projectId).catch(() => undefined);
+  return blueprintThumbnailSrc(projectId, projectName);
+}
+
+async function fetchBlueprintDocumentSnapshot(projectId: string, projectName = ''): Promise<string | null> {
+  await fetchSharedPlan(projectId).catch(() => undefined);
+  try {
+    if (!window.localStorage.getItem(keyFor(projectId))) return null;
+    return JSON.stringify(readBlueprintDocument(projectId, projectName), null, 2);
+  } catch {
+    return null;
+  }
+}
+
+/** Real saved-document JSON preview for output panels. */
+export function BlueprintSnapshot({ projectId, projectName = '' }: { projectId: string; projectName?: string }) {
+  const [snapshot, setSnapshot] = useState<string | null>(null);
+  const [checked, setChecked] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    setChecked(false);
+    void fetchBlueprintDocumentSnapshot(projectId, projectName).then((value) => {
+      if (!alive) return;
+      setSnapshot(value);
+      setChecked(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [projectId, projectName]);
+
+  if (!checked) return <span className="plotroom__empty mono">Loading…</span>;
+  if (!snapshot) return <span className="plotroom__empty mono">No sheet</span>;
+  return <pre className="plotroom__code-block mono">{snapshot}</pre>;
 }

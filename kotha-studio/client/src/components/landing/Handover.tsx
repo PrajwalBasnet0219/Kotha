@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { CraftText } from '../motion/CraftText';
 import { Reveal } from '../motion/Reveal';
 import { useStageDrift } from '../../lib/scrollFx';
-import { PlotPlanArt } from './sheetArt';
+import { useDb } from '../../lib/store';
+import { BlueprintSnapshot, BlueprintThumbnail } from './BlueprintThumbnail';
 
 type Paper = 'A4' | 'A3' | 'A2' | 'Letter';
 type Output = 'pdf' | 'svg' | 'csv' | 'json';
@@ -26,32 +27,26 @@ const SCHEDULE = [
   ['Furniture', 'Footprint · rotation'],
 ];
 
-/** The JSON preview mirrors the saved document shape, not a fake project. */
-const SNAPSHOT = `{
-  "name": "…",
-  "wallHeight": 2800,
-  "floors": [
-    {
-      "name": "Ground floor",
-      "walls": [{ "a": "…", "b": "…", "thickness": 120 }],
-      "openings": [{ "kind": "door", "width": 900 }],
-      "rooms": [{ "name": "…", "points": ["…"] }],
-      "furniture": [{ "name": "…", "x": 0, "y": 0 }]
-    }
-  ]
-}`;
-
 /**
  * The plot room mirrors the real export panel in the blueprint editor:
  * file name, 1:50 scale, A4/A3/A2/Letter paper, a viewport preview and the
  * four real outputs. It is a preview of the panel, not a fake download.
  */
 export function Handover() {
+  const db = useDb();
   const previewRef = useRef<HTMLElement>(null);
   const [paper, setPaper] = useState<Paper>('A4');
   const [scale, setScale] = useState(50);
   const [output, setOutput] = useState<Output>('pdf');
   const [name, setName] = useState('ground-floor');
+
+  const project = useMemo(() => {
+    return (
+      db.projects.find((entry) => entry.listing?.status === 'published') ??
+      db.projects[0] ??
+      null
+    );
+  }, [db.projects]);
 
   useStageDrift(previewRef, { from: 20, to: -16, rotateFrom: 0.34 });
 
@@ -191,11 +186,17 @@ export function Handover() {
                   </tbody>
                 </table>
               ) : output === 'json' ? (
-                <pre className="plotroom__code-block mono">{SNAPSHOT}</pre>
-              ) : (
-                <div className="plotroom__art" key={`${output}-${paper}-${scale}`}>
-                  <PlotPlanArt dimensions rooms openings />
+                project ? (
+                  <BlueprintSnapshot projectId={project.id} projectName={project.name} />
+                ) : (
+                  <span className="plotroom__empty mono">No blueprint yet. Create a plan to see its real preview.</span>
+                )
+              ) : project ? (
+                <div className="plotroom__art" key={`${project.id}-${output}-${paper}-${scale}`}>
+                  <BlueprintThumbnail projectId={project.id} projectName={project.name} />
                 </div>
+              ) : (
+                <span className="plotroom__empty mono">No blueprint yet. Create a plan to see its real preview.</span>
               )}
             </div>
 

@@ -1272,6 +1272,22 @@
   height: 100%;
 }
 
+.showcase__no-sheet {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  background: var(--paper-2);
+  color: var(--ink-38);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.showcase__card:disabled {
+  cursor: default;
+}
+
 .showcase__frame {
   position: absolute;
   inset: 8.33%;
@@ -1878,6 +1894,18 @@ html.plan-open body {
   width: 100%;
   height: 100%;
   display: block;
+}
+
+.plotroom__empty {
+  position: absolute;
+  inset: 14px;
+  display: grid;
+  place-items: center;
+  color: var(--ink-38);
+  text-align: center;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .plotroom__table {
