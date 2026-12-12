@@ -190,7 +190,9 @@ function sessionAdmin(): ReturnType<typeof getDb>['users'][number] | undefined {
 }
 
 function stamp(project: ProjectRecord, actor: string, action: string, note?: string): ProjectRecord {
-  const entry = { id: uid('rev'), actor, action, note, at: new Date().toISOString() };
+  // Omit the key entirely when there is no note: a null/undefined note in
+  // the sync payload is rejected by the server and blocks every plan.
+  const entry = { id: uid('rev'), actor, action, ...(note ? { note } : {}), at: new Date().toISOString() };
   return { ...project, reviews: [entry, ...(project.reviews ?? [])].slice(0, 60) };
 }
 

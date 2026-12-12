@@ -121,6 +121,12 @@ function incomingProject(project: ProjectRecord): Record<string, unknown> {
     ...project,
     id: project.id,
     projectId: project.id,
+    // Legacy local/server rows can carry note: null; strip it so one bad
+    // review cannot reject the whole sync payload (400 loop).
+    reviews: (project.reviews ?? []).map((entry) => ({
+      ...entry,
+      note: entry.note ? entry.note : undefined,
+    })),
     blueprint: readSavedBlueprint(project.id),
   };
 }

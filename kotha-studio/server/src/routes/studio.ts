@@ -47,20 +47,22 @@ const listingSchema = z
   .object({
     price: z.coerce.number().min(0).default(0),
     status: z.enum(['pending', 'published', 'rejected']).default('pending'),
-    note: z.string().max(500).optional().default(''),
+    note: z.string().max(500).nullish().default(''),
     /** Admin pricing guidance, visible to the plan owner. */
-    pricingNote: z.string().max(500).optional().default(''),
+    pricingNote: z.string().max(500).nullish().default(''),
     suggestedPrice: z.coerce.number().min(0).optional(),
   })
   .nullable()
   .optional();
 
 const reviewSchema = z.object({
-  id: z.string().min(1).max(120).optional(),
-  actor: z.string().trim().max(80).optional(),
+  id: z.string().min(1).max(120).nullish(),
+  actor: z.string().trim().max(80).nullish(),
   action: z.string().trim().min(1).max(300),
-  note: z.string().max(2000).optional(),
-  at: z.string().max(40).optional(),
+  // Legacy rows carry note: null (written before this schema existed);
+  // accept and normalize instead of rejecting the whole sync forever.
+  note: z.string().max(2000).nullish(),
+  at: z.string().max(40).nullish(),
 });
 
 const MAX_BLUEPRINT_BYTES = 2 * 1024 * 1024;
@@ -560,13 +562,16 @@ studioRouter.post(
         id: entry.id || `rev_${randomBytes(6).toString('hex')}`,
         actor: userName,
         action: entry.action.slice(0, 300),
-        note: entry.note?.slice(0, 2000),
+        ...(entry.note ? { note: String(entry.note).slice(0, 2000) } : {}),
         at: entry.at || now,
       }));
       const reviewMap = new Map<string, Record<string, unknown>>();
-      for (const entry of (existing?.reviews ?? []) as Array<Record<string, unknown>>) {
-        const key = String(entry.id ?? '');
-        if (key) reviewMap.set(key, entry);
+      for (const rawEntry of (existing?.reviews ?? []) as Array<Record<string, unknown>>) {
+        const key = String(rawEntry.id ?? '');
+        if (!key) continue;
+        // Normalize legacy rows: a null note must not round-trip back out.
+        const { note, ...rest } = rawEntry;
+        reviewMap.set(key, note ? { ...rest, note: String(note).slice(0, 2000) } : rest);
       }
       for (const entry of incomingReviews) reviewMap.set(entry.id, entry);
       const reviews = [...reviewMap.values()]
