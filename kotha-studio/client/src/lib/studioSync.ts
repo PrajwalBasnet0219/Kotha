@@ -82,7 +82,13 @@ async function tokenOrRefresh(): Promise<string> {
 async function request<T>(path: string, options: RequestInit = {}): Promise<T | null> {
   try {
     const response = await fetch(`${API_BASE}${path}`, { credentials: 'include', ...options });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      // Surface the server's reason (e.g. validation field paths) instead of
+      // discarding it — a silent null hid why syncs kept failing.
+      const detail = await response.text().catch(() => '');
+      console.warn(`[kotha] ${options.method ?? 'GET'} ${path} failed (${response.status}): ${detail.slice(0, 600)}`);
+      return null;
+    }
     const body = (await response.json()) as ApiBody<T>;
     return (body.data ?? null) as T | null;
   } catch {
