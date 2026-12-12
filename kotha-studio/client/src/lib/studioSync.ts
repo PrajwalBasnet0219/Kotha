@@ -18,6 +18,33 @@ let queued = false;
 let applyingRemote = false;
 let syncEtag = '';
 let syncEtagUser = '';
+let syncPushFailed = false;
+
+const SYNCED_IDS_KEY = 'kotha:synced-project-ids';
+
+/**
+ * Projects the server has acknowledged at least once on this device.
+ * An authoritative snapshot may only prune ids from this set: a plan that
+ * exists only locally (its push failed validation/size/session) must never
+ * be deleted by a pull — that is how submitted plans vanished locally.
+ */
+function readSyncedIds(): Set<string> {
+  try {
+    const raw = window.localStorage.getItem(SYNCED_IDS_KEY);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+    return new Set(Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function writeSyncedIds(ids: Set<string>): void {
+  try {
+    window.localStorage.setItem(SYNCED_IDS_KEY, JSON.stringify([...ids]));
+  } catch {
+    /* tracking is best-effort; keeping the plan locally is the safe side */
+  }
+}
 
 function accessToken(): string { return readAccessToken(); }
 
@@ -176,17 +203,25 @@ function mergeRemote(
 
       const removedBlueprints: string[] = [];
 
-      // Authoritative sync: drop local entries no longer on the server
-      // (deleted here or on any other account) + clear their cached sheets.
+      // Authoritative sync: drop local entries the server once knew but no
+      // longer returns (deleted here or on any other account) + clear their
+      // cached sheets. Entries the server has NEVER acknowledged are kept:
+      // their push failed or is still pending, so deleting them here would
+      // destroy the only copy (this deleted submitted plans locally).
       if (options.authoritative) {
         const serverIds = new Set(
           projects.map((remote) => String(remote.id ?? remote.projectId ?? '').trim()).filter(Boolean),
         );
+        const syncedIds = readSyncedIds();
         for (const key of [...projectMap.keys()]) {
           if (serverIds.has(key)) continue;
+          if (!syncedIds.has(key)) continue;
           projectMap.delete(key);
           removedBlueprints.push(key);
+          syncedIds.delete(key);
         }
+        for (const id of serverIds) syncedIds.add(id);
+        writeSyncedIds(syncedIds);
       }
 
       const userMap = new Map(current.users.map((user) => [user.id, user]));
@@ -321,7 +356,15 @@ export async function pushStudioToServer(): Promise<void> {
   try {
     const payload = { projects: projectsToSend(), activity: activityToSend() };
     const data = await authedRequest<SyncPayload>('/studio/sync', { method: 'POST', body: JSON.stringify(payload) });
-    if (!data) return;
+    if (!data) {
+      // Validation/size/session failure: keep every local plan, remember the
+      // failure so the periodic tick retries the push before pulling, and say
+      // so in the console instead of failing silently forever.
+      syncPushFailed = true;
+      console.warn('[kotha] studio sync push failed; plans stay on this device and will retry.');
+      return;
+    }
+    syncPushFailed = false;
     mergeRemote(data.projects ?? [], data.users ?? [], data.activity ?? [], { authoritative: true });
   } finally {
     pushing = false;
@@ -438,7 +481,12 @@ export function startStudioSync(): () => void {
   started = true;
   const onChange = () => scheduleStudioPush();
   const onBlueprint = () => scheduleStudioPush(1500);
-  const onServerChanged = () => void pullStudioFromServer();
+  const onServerChanged = () => {
+    // Retry a failed push before pulling, so an authoritative snapshot can
+    // never race ahead of work that only exists locally.
+    if (syncPushFailed) void pushStudioToServer();
+    else void pullStudioFromServer();
+  };
   const onSession = () => {
     syncEtag = '';
     syncEtagUser = sessionUserId();

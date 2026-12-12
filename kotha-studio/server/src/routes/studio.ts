@@ -63,7 +63,7 @@ const reviewSchema = z.object({
   at: z.string().max(40).optional(),
 });
 
-const MAX_BLUEPRINT_BYTES = 512 * 1024;
+const MAX_BLUEPRINT_BYTES = 2 * 1024 * 1024;
 
 const finiteNumber = z.number().finite();
 const pointSchema = z.object({ x: finiteNumber, y: finiteNumber }).passthrough();
@@ -170,7 +170,7 @@ const blueprintSchema = z
     } catch {
       return false;
     }
-  }, { message: 'The drawing is larger than the 512 KB limit.' });
+  }, { message: 'The drawing is larger than the size limit.' });
 
 const projectSchema = z.object({
   id: z.string().min(1).max(120).optional(),
