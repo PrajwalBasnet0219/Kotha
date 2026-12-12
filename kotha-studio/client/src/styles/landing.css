@@ -579,8 +579,9 @@
   position: relative;
   width: 100%;
   max-width: 620px;
-  background: #f8f6ef;
-  border: 1px solid rgba(20, 20, 20, 0.24);
+  /* Theme-aware sheet: a hardcoded paper colour stayed white in dark mode. */
+  background: var(--paper);
+  border: 1px solid var(--hair);
   box-shadow: 0 30px 60px -40px rgba(20, 20, 20, 0.55);
 }
 
@@ -629,9 +630,19 @@
   overflow: hidden;
 }
 
+.studio__paper.is-client .mini-plan {
+  opacity: 0.62;
+}
+
+.studio__paper .mini-plan {
+  transition: opacity 0.3s var(--ease);
+}
+
 .mini-plan {
   width: 100%;
   height: auto;
+  /* MiniPlan strokes use currentColor so the drawing follows the theme ink. */
+  color: var(--ink);
 }
 
 .cursor {
@@ -1230,29 +1241,56 @@
 .showcase__stage {
   position: relative;
   border: 1px solid var(--hair);
-  background: var(--hair);
+  background: var(--paper);
   overflow: hidden;
 }
 
-/* A market wall of real sheets. The first two plans carry more width, the
-   remaining three close the row, so five published plans sit together. */
-.showcase__grid {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 1px;
-}
-
-.showcase__item {
+/* DecayCard + FlexCarousel combination: the featured sheet on the left, its
+   details beside it, and the carousel strip of every published sheet below. */
+.showcase__combo {
   display: flex;
   flex-direction: column;
-  grid-column: span 2;
-  margin: 0;
+}
+
+.showcase__featured {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(240px, 1fr);
   background: var(--paper);
 }
 
-.showcase__item:nth-child(1),
-.showcase__item:nth-child(2) {
-  grid-column: span 3;
+.showcase__details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  padding: clamp(20px, 2.6vw, 36px);
+  border-left: 1px solid var(--hair);
+}
+
+.showcase__count {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--ink-38);
+}
+
+.showcase__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* The FlexCarousel is the primary surface: a tall stage the sheets bend
+   through. It stays mounted (hidden) while a sheet is expanded, so going
+   back returns to the same carousel position. */
+.showcase__carousel {
+  height: clamp(410px, 58vh, 560px);
+  background: var(--paper);
+}
+
+.showcase__carousel.is-hidden {
+  display: none;
 }
 
 .showcase__card {
@@ -1300,46 +1338,18 @@
   outline-offset: -3px;
 }
 
-.showcase__caption {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 14px 16px 16px;
-  border-top: 1px solid var(--hair);
-}
-
 .showcase__title {
+  margin: 0;
   font-family: var(--font-serif);
-  font-size: 19px;
-  line-height: 1.1;
+  font-size: clamp(26px, 2.4vw, 38px);
+  font-weight: 400;
+  line-height: 1.05;
 }
 
 .showcase__meta {
-  font-size: 9px;
+  margin: 0;
+  font-size: 10px;
   letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-38);
-}
-
-.showcase__open {
-  margin-top: 6px;
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-55);
-  transition: color 0.2s, transform 0.2s;
-}
-
-.showcase__card:hover + .showcase__caption .showcase__open,
-.showcase__card:focus-visible + .showcase__caption .showcase__open {
-  color: var(--ink);
-  transform: translateX(3px);
-}
-
-.showcase__hint {
-  margin-top: 18px;
-  font-size: 11px;
-  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-38);
 }
@@ -1349,26 +1359,17 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .showcase__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .showcase__item,
-  .showcase__item:nth-child(1),
-  .showcase__item:nth-child(2) {
-    grid-column: span 1;
-  }
-}
-
-@media (max-width: 600px) {
-  .showcase__grid {
+  .showcase__featured {
     grid-template-columns: minmax(0, 1fr);
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .showcase__open {
-    transition: none;
+  .showcase__details {
+    border-top: 1px solid var(--hair);
+    border-left: 0;
+  }
+
+  .showcase__carousel {
+    height: 410px;
   }
 }
 
@@ -2410,222 +2411,6 @@ html.plan-open body {
   color: var(--ink-38);
 }
 
-/* ---------------------------------------------------------------- account */
-.feature--account {
-  background: var(--paper-2);
-}
-
-.accountstage {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 220px;
-  gap: 18px;
-  align-items: start;
-  min-height: 560px;
-  padding: clamp(18px, 2.4vw, 28px);
-}
-
-.accountstage__sheet {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 16px;
-  border: 1px solid var(--hair);
-  background: var(--paper);
-}
-
-.accountstage__sheet-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-38);
-}
-
-.accountstage__media {
-  position: relative;
-}
-
-.accountstage__cover {
-  display: flex;
-  align-items: flex-end;
-  height: 92px;
-  padding: 8px;
-  border: 1px solid var(--hair);
-  background:
-    repeating-linear-gradient(135deg, transparent 0 9px, var(--hair-2) 9px 10px),
-    var(--paper-2);
-}
-
-.accountstage__cover .mono {
-  font-size: 9px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-38);
-}
-
-.accountstage__avatar {
-  position: absolute;
-  left: 14px;
-  bottom: -20px;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 58px;
-  height: 58px;
-  border: 1px solid var(--ink);
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--paper);
-  font-family: var(--font-serif);
-  font-size: 26px;
-}
-
-.accountstage__fields {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px 14px;
-  margin-top: 26px;
-}
-
-.accountstage__field {
-  display: grid;
-  gap: 3px;
-  padding-bottom: 7px;
-  border-bottom: 1px solid var(--hair);
-}
-
-.accountstage__field .mono {
-  font-size: 8.5px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-38);
-}
-
-.accountstage__field > span:last-child {
-  font-size: 12px;
-  color: var(--ink);
-}
-
-.accountstage__tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: auto;
-}
-
-.accountstage__tools span {
-  padding: 4px 7px;
-  border: 1px solid var(--hair);
-  font-size: 9px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-55);
-}
-
-.accountstage__card {
-  position: relative;
-  margin: 0;
-  padding: 0 14px 16px;
-  border: 1px solid var(--ink);
-  background: var(--paper);
-  box-shadow: 8px 8px 0 rgba(20, 20, 20, 0.06);
-}
-
-.accountstage__card-cover {
-  display: flex;
-  align-items: flex-end;
-  height: 78px;
-  margin: 0 -14px;
-  padding: 8px 14px;
-  border-bottom: 1px solid var(--hair);
-  background:
-    repeating-linear-gradient(135deg, transparent 0 9px, var(--hair-2) 9px 10px),
-    var(--paper-2);
-}
-
-.accountstage__card-cover .mono {
-  font-size: 8.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-38);
-}
-
-.accountstage__card-avatar {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  margin-top: -28px;
-  border: 1px solid var(--ink);
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--paper);
-  font-family: var(--font-serif);
-  font-size: 24px;
-}
-
-.accountstage__card-name {
-  margin-top: 12px;
-  font-family: var(--font-serif);
-  font-size: 19px;
-  line-height: 1.05;
-}
-
-.accountstage__card-line {
-  margin-top: 4px;
-  font-size: 11.5px;
-  color: var(--ink-55);
-}
-
-.accountstage__card-meta {
-  margin-top: 6px;
-  font-size: 8.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-38);
-}
-
-.accountstage__card-available {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 10px;
-  font-size: 10.5px;
-  color: var(--ink-70);
-}
-
-.accountstage__card-available i {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--ink);
-}
-
-.accountstage__card-link {
-  display: block;
-  margin-top: 14px;
-  padding-top: 8px;
-  border-top: 1px solid var(--hair);
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-55);
-}
-
-.accountstage__lanyard {
-  grid-column: 1 / -1;
-  margin-top: 2px;
-  padding-top: 10px;
-  border-top: 1px solid var(--hair);
-  font-size: 9px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-38);
-}
-
 /* ---------------------------------------------------------------- studio roles */
 .studio__roles {
   display: flex;
@@ -2707,27 +2492,14 @@ html.plan-open body {
 
 /* ---------------------------------------------------------------- responsive additions */
 @media (max-width: 900px) {
-  .feature__stage.workspace,
-  .feature__stage.accountstage {
+  .feature__stage.workspace {
     height: auto;
-  }
-
-  .accountstage {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .accountstage__card {
-    max-width: 280px;
   }
 }
 
 @media (max-width: 640px) {
   .workspace {
     min-height: 0;
-  }
-
-  .accountstage__fields {
-    grid-template-columns: 1fr;
   }
 
   .plotroom__row--outputs {
@@ -2750,8 +2522,7 @@ html.plan-open body {
 }
 
 /* Keep the section grid behind the real controls. */
-.workspace > *,
-.accountstage > * {
+.workspace > * {
   position: relative;
   z-index: 1;
 }

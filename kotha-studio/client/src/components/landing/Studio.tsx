@@ -13,9 +13,23 @@ const TOOLS: Record<Role, string[]> = {
   client: ['Select', 'Hand', 'Sketch', 'Eraser', 'Human', 'Furniture', 'Note', 'Measure'],
 };
 
+const ROLE_COPY: Record<Role, { comment: string; tag: string; foot: [string, string] }> = {
+  designer: {
+    comment: 'Invite by email. Structural tools stay with you; every edit lands on the same saved sheet.',
+    tag: 'Designer view · full tool set',
+    foot: ['Read-only links expire', 'Revoke any time'],
+  },
+  client: {
+    comment: 'Client view. Sketch, notes and measure are open; structural tools and sharing stay locked.',
+    tag: 'Client view · sketch and notes',
+    foot: ['Structural tools locked', 'Shared by invitation'],
+  },
+};
+
 export function Studio() {
   const boardRef = useRef<HTMLDivElement>(null);
   const [role, setRole] = useState<Role>('designer');
+  const copy = ROLE_COPY[role];
 
   useStageDrift(boardRef, { from: 32, to: -20, rotateFrom: 0.55 });
 
@@ -34,7 +48,7 @@ export function Studio() {
               <span className="mono">Invite only</span>
             </div>
 
-            <div className="studio__paper">
+            <div className={`studio__paper ${role === 'client' ? 'is-client' : ''}`}>
               <MiniPlan />
               <span className="cursor cursor--a" aria-hidden="true">
                 <svg viewBox="0 0 12 16">
@@ -50,8 +64,8 @@ export function Studio() {
               </span>
               <div className="studio__comment">
                 <span className="studio__pin" aria-hidden="true" />
-                <p>Invite by email. Cursors, notes and edits stay on the same saved sheet.</p>
-                <span className="mono">Read-only share · review log</span>
+                <p>{copy.comment}</p>
+                <span className="mono">{copy.tag}</span>
               </div>
             </div>
 
@@ -78,8 +92,8 @@ export function Studio() {
             </ul>
 
             <div className="studio__foot">
-              <span className="mono">Read-only links expire</span>
-              <span className="mono">Revoke any time</span>
+              <span className="mono">{copy.foot[0]}</span>
+              <span className="mono">{copy.foot[1]}</span>
             </div>
           </div>
         </div>
@@ -122,10 +136,6 @@ export function Studio() {
             </Link>
           </div>
 
-          <p className="feature__note">
-            Read-only links can be revoked without removing the plan. Review actions are written to
-            the same audit log.
-          </p>
         </Reveal>
       </div>
     </section>

@@ -36,10 +36,22 @@ export function SharedPlan() {
   const [buying, setBuying] = useState(false);
   const [buyError, setBuyError] = useState('');
   const [viewMode, setViewMode] = useState<'2d' | '3d'>('2d');
+  const [renderMode, setRenderMode] = useState<'wireframe' | 'shaded' | 'technical'>('technical');
+  const [surfaceOpacity, setSurfaceOpacity] = useState(1);
+  const [ghostOpacity, setGhostOpacity] = useState(0.16);
+  const [showGrid, setShowGrid] = useState(true);
+  const [showRoof, setShowRoof] = useState(true);
+  const [stackFloors, setStackFloors] = useState(false);
+  const [autoRotate, setAutoRotate] = useState(false);
+  const [orbitCommand, setOrbitCommand] = useState<{ id: number; delta: number } | null>(null);
+  const [resetKey, setResetKey] = useState(0);
 
   const shareValid = Boolean(
     token && share && share.token === token && !share.revoked && new Date(share.expiresAt).getTime() > Date.now(),
   );
+  const origin = (location.state as { from?: string; label?: string } | null) ?? null;
+  const closeTo = origin?.from || '/';
+  const closeLabel = origin ? `Back to ${origin.label || 'admin'}` : 'Close sheet';
   const onMarket = project?.listing?.status === 'published';
   const allowed = Boolean(project && (shareValid || onMarket || serverAccess));
 
@@ -129,7 +141,7 @@ export function SharedPlan() {
             ? 'Checking the shared studio server for your access.'
             : remoteError || 'Share links last seven days and can be revoked at any time. Ask the owner for a new one, or open the plan from your studio.'}
         </p>
-        {!remoteLoading ? <Link className="btn btn--solid" to="/studio">Back to the studio</Link> : null}
+        {!remoteLoading ? <Link className="btn btn--solid btn--sm" to={closeTo}>{closeLabel}</Link> : null}
       </>,
     );
   }
@@ -164,7 +176,7 @@ export function SharedPlan() {
               Copy sheet
             </button>
           ) : null}
-          <Link className="btn btn--sm" to="/">Close sheet</Link>
+          <Link className="btn btn--sm" to={closeTo}>{closeLabel}</Link>
         </div>
       </header>
 
@@ -251,20 +263,119 @@ export function SharedPlan() {
       <div className="sp-canvas">
         {floor ? (
           viewMode === '3d' ? (
-            <div className="sp-scene">
-              <Scene3D
-                floor={floor}
-                floors={saved?.floors ?? []}
-                stacked={false}
-                wallHeight={saved?.wallHeight ?? 2800}
-                ghostOpacity={saved?.ghostOpacity ?? 0.16}
-                selectedId={null}
-                onSelect={() => undefined}
-                onMoveFurniture={() => undefined}
-                onMoveOpening={() => undefined}
-                renderMode="technical"
-              />
-            </div>
+            <>
+              <details className="sp-view-settings" open>
+                <summary className="mono">3D settings</summary>
+                <div className="sp-view-settings__grid">
+                  <label className="sp-set">
+                    <span className="mono">View</span>
+                    <select
+                      value={renderMode}
+                      onChange={(event) => setRenderMode(event.target.value as typeof renderMode)}
+                    >
+                      <option value="shaded">Shaded</option>
+                      <option value="technical">Technical</option>
+                      <option value="wireframe">Wireframe</option>
+                    </select>
+                  </label>
+                  <label className="sp-set">
+                    <span className="mono">Surface</span>
+                    <input
+                      type="range"
+                      min={0.2}
+                      max={1}
+                      step={0.05}
+                      value={surfaceOpacity}
+                      onChange={(event) => setSurfaceOpacity(Number(event.target.value))}
+                    />
+                    <em className="mono">{Math.round(surfaceOpacity * 100)}%</em>
+                  </label>
+                  <label className="sp-set">
+                    <span className="mono">Ghost walls</span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={0.5}
+                      step={0.02}
+                      value={ghostOpacity}
+                      onChange={(event) => setGhostOpacity(Number(event.target.value))}
+                    />
+                    <em className="mono">{Math.round(ghostOpacity * 100)}%</em>
+                  </label>
+                  <label className="sp-set sp-set--check">
+                    <input
+                      type="checkbox"
+                      checked={showGrid}
+                      onChange={(event) => setShowGrid(event.target.checked)}
+                    />
+                    <span className="mono">Grid</span>
+                  </label>
+                  <label className="sp-set sp-set--check">
+                    <input
+                      type="checkbox"
+                      checked={showRoof}
+                      onChange={(event) => setShowRoof(event.target.checked)}
+                    />
+                    <span className="mono">Roof</span>
+                  </label>
+                  {saved && saved.floors.length > 1 ? (
+                    <label className="sp-set sp-set--check">
+                      <input
+                        type="checkbox"
+                        checked={stackFloors}
+                        onChange={(event) => setStackFloors(event.target.checked)}
+                      />
+                      <span className="mono">Stack floors</span>
+                    </label>
+                  ) : null}
+                </div>
+                <div className="sp-view-settings__camera" role="group" aria-label="Camera">
+                  <button
+                    type="button"
+                    onClick={() => setOrbitCommand((current) => ({ id: (current?.id ?? 0) + 1, delta: -30 }))}
+                  >
+                    Left
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOrbitCommand((current) => ({ id: (current?.id ?? 0) + 1, delta: 30 }))}
+                  >
+                    Right
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={autoRotate}
+                    className={autoRotate ? 'is-active' : ''}
+                    onClick={() => setAutoRotate((value) => !value)}
+                  >
+                    Spin
+                  </button>
+                  <button type="button" onClick={() => setResetKey((value) => value + 1)}>
+                    Reset
+                  </button>
+                </div>
+              </details>
+              <div className="sp-scene">
+                <Scene3D
+                  floor={floor}
+                  floors={saved?.floors ?? []}
+                  stacked={stackFloors}
+                  wallHeight={saved?.wallHeight ?? 2800}
+                  ghostOpacity={ghostOpacity}
+                  surfaceOpacity={surfaceOpacity}
+                  showGrid={showGrid}
+                  showRoof={showRoof}
+                  autoRotate={autoRotate}
+                  orbitCommand={orbitCommand}
+                  resetKey={resetKey}
+                  selectedId={null}
+                  onSelect={() => undefined}
+                  onMoveFurniture={() => undefined}
+                  onMoveOpening={() => undefined}
+                  renderMode={renderMode}
+                />
+              </div>
+            </>
           ) : (
             <PlanCanvas
               floor={floor}

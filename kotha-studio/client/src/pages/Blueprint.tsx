@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { mutate, uid, useDb } from '../lib/store';
 import { roomFor, rememberRoom, useCollab } from '../lib/collab';
@@ -91,6 +91,10 @@ export function Blueprint() {
   const db = useDb();
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const origin = (location.state as { from?: string; label?: string } | null) ?? null;
+  const backTo = origin?.from || '/studio';
+  const backLabel = origin?.label || 'Studio';
   const project = db.projects.find((entry) => entry.id === projectId) ?? null;
   const projectKey = projectId ?? 'unknown';
   const sharedRoom = searchParams.get('room') ?? '';
@@ -864,8 +868,8 @@ export function Blueprint() {
         <div className="empty">
           <p className="empty__title">That plan is not on the board.</p>
           <p className="empty__lede">Open the studio and choose a plan, or create a new one.</p>
-          <Link className="btn btn--solid" to="/studio">
-            Back to the studio
+          <Link className="btn btn--solid" to={backTo}>
+            Back to {backLabel === 'Studio' ? 'the studio' : backLabel}
           </Link>
         </div>
       </div>
@@ -876,8 +880,8 @@ export function Blueprint() {
     <div className="bp-shell">
       <header className="bp-top">
         <div className="bp-top__left">
-          <Link to="/studio" className="bp-back mono" aria-label="Back to the studio">
-            Studio
+          <Link to={backTo} className="bp-back mono" aria-label={`Back to ${backLabel}`}>
+            {backLabel}
           </Link>
           <div>
             <input
@@ -1344,65 +1348,67 @@ export function Blueprint() {
                 </div>
               ) : (
                 <div className="bp-scene">
-                  <label className="bp-scene__rendermode mono">
-                    <span>View style</span>
-                    <select
-                      value={renderMode}
-                      onChange={(event) => setRenderMode(event.target.value as 'wireframe' | 'shaded' | 'technical')}
-                    >
-                      <option value="wireframe">Wireframe</option>
-                      <option value="shaded">Shaded</option>
-                      <option value="technical">Technical</option>
-                    </select>
-                  </label>
-                  <div className="bp-scene__orbit" role="group" aria-label="3D camera">
-                    <button
-                      type="button"
-                      className="bp-scene__orbit-btn mono"
-                      onClick={() => orbit(-30)}
-                      title="Turn 30° left"
-                    >
-                      Left
-                    </button>
-                    <button
-                      type="button"
-                      className={`bp-scene__orbit-btn mono ${autoRotate ? 'is-active' : ''}`}
-                      onClick={() => setAutoRotate((value) => !value)}
-                      title="Slowly spin the whole room"
-                      aria-pressed={autoRotate}
-                    >
-                      {autoRotate ? 'Stop spin' : 'Auto spin'}
-                    </button>
-                    <button
-                      type="button"
-                      className="bp-scene__orbit-btn mono"
-                      onClick={() => orbit(30)}
-                      title="Turn 30° right"
-                    >
-                      Right
-                    </button>
-                    <button
-                      type="button"
-                      className="bp-scene__orbit-btn mono"
-                      onClick={() => {
-                        setAutoRotate(false);
-                        setResetKey((value) => value + 1);
-                      }}
-                      title="Return to the opening view"
-                    >
-                      Reset view
-                    </button>
-                  </div>
-                  {doc.floors.length > 1 ? (
-                    <label className="bp-scene__toggle mono">
-                      <input
-                        type="checkbox"
-                        checked={stackFloors}
-                        onChange={(event) => setStackFloors(event.target.checked)}
-                      />
-                      <span>Stack all {doc.floors.length} floors</span>
+                  <div className="bp-scene__toolbar">
+                    <label className="bp-scene__rendermode mono">
+                      <span>View style</span>
+                      <select
+                        value={renderMode}
+                        onChange={(event) => setRenderMode(event.target.value as 'wireframe' | 'shaded' | 'technical')}
+                      >
+                        <option value="wireframe">Wireframe</option>
+                        <option value="shaded">Shaded</option>
+                        <option value="technical">Technical</option>
+                      </select>
                     </label>
-                  ) : null}
+                    <div className="bp-scene__orbit" role="group" aria-label="3D camera">
+                      <button
+                        type="button"
+                        className="bp-scene__orbit-btn mono"
+                        onClick={() => orbit(-30)}
+                        title="Turn 30° left"
+                      >
+                        Left
+                      </button>
+                      <button
+                        type="button"
+                        className="bp-scene__orbit-btn mono"
+                        onClick={() => orbit(30)}
+                        title="Turn 30° right"
+                      >
+                        Right
+                      </button>
+                      <button
+                        type="button"
+                        className={`bp-scene__orbit-btn mono ${autoRotate ? 'is-active' : ''}`}
+                        onClick={() => setAutoRotate((value) => !value)}
+                        title="Slowly spin the whole room"
+                        aria-pressed={autoRotate}
+                      >
+                        {autoRotate ? 'Stop spin' : 'Auto spin'}
+                      </button>
+                      <button
+                        type="button"
+                        className="bp-scene__orbit-btn mono"
+                        onClick={() => {
+                          setAutoRotate(false);
+                          setResetKey((value) => value + 1);
+                        }}
+                        title="Return to the opening view"
+                      >
+                        Reset view
+                      </button>
+                    </div>
+                    {doc.floors.length > 1 ? (
+                      <label className="bp-scene__toggle mono">
+                        <input
+                          type="checkbox"
+                          checked={stackFloors}
+                          onChange={(event) => setStackFloors(event.target.checked)}
+                        />
+                        <span>Stack all {doc.floors.length} floors</span>
+                      </label>
+                    ) : null}
+                  </div>
                   <Scene3D
                     floor={floor}
                     floors={doc.floors}
@@ -1696,20 +1702,20 @@ export function Blueprint() {
                     <button
                       type="button"
                       className="btn btn--sm roof-balcony-toggle"
-                      aria-pressed={floor.roof.includeBalcony ?? true}
+                      aria-pressed={floor.roof.includeBalcony ?? false}
                       onClick={() =>
                         updateFloor((current) => ({
                           ...current,
                           roof: current.roof
                             ? {
                                 ...current.roof,
-                                includeBalcony: !(current.roof.includeBalcony ?? true),
+                                includeBalcony: !(current.roof.includeBalcony ?? false),
                               }
                             : current.roof,
                         }))
                       }
                     >
-                      Roof counts balcony · {(floor.roof.includeBalcony ?? true) ? 'on' : 'off'}
+                      Roof counts balcony · {(floor.roof.includeBalcony ?? false) ? 'on' : 'off'}
                     </button>
                   ) : null}
                   {floor.roof && floor.roof.type !== 'flat' ? (

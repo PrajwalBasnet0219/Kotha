@@ -114,11 +114,6 @@ export function RoomBuild() {
               </li>
             ))}
           </ol>
-
-          <p className="feature__note">
-            Drag to orbit, or free-roam with W/S/A/D and Q/E. The model uses the same millimetres as
-            the sheet.
-          </p>
         </div>
 
         <div className="feature__stage build">

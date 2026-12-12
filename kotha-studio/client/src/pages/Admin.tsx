@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import {
   useDb,
@@ -51,7 +51,15 @@ export function Admin() {
   const { user } = useAuth();
   const db = useDb();
 
-  const [tab, setTab] = useState<Tab>('overview');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [tab, setTab] = useState<Tab>(() => {
+    const requested = searchParams.get('tab');
+    return requested && (TABS as string[]).includes(requested) ? (requested as Tab) : 'overview';
+  });
+  const goTab = (next: Tab) => {
+    setTab(next);
+    setSearchParams(next === 'overview' ? {} : { tab: next }, { replace: true });
+  };
   const [peopleQuery, setPeopleQuery] = useState('');
   const [libraryQuery, setLibraryQuery] = useState('');
   const [activityQuery, setActivityQuery] = useState('');
@@ -350,7 +358,7 @@ export function Admin() {
               key={item}
               type="button"
               className={`shell__nav-btn ${tab === item ? 'is-active' : ''}`}
-              onClick={() => setTab(item)}
+              onClick={() => goTab(item)}
             >
               <span className="mono">{String(index + 1).padStart(2, '0')}</span>
               {TAB_LABEL[item]}
@@ -453,7 +461,7 @@ export function Admin() {
                     <span className="mono">{stats.pieces}</span>
                   </li>
                 </ul>
-                <button type="button" className="link-btn mono admin-panel__link" onClick={() => setTab('library')}>
+                <button type="button" className="link-btn mono admin-panel__link" onClick={() => goTab('library')}>
                   Open the library
                 </button>
               </section>
@@ -582,7 +590,11 @@ export function Admin() {
                       <td className="mono">{sheet ? sheet.furniture : '—'}</td>
                       <td className="mono">{formatDate(sheet?.savedAt ?? project.updatedAt)}</td>
                       <td className="admin-table__actions">
-                        <Link className="link-btn" to={`/blueprint/${project.id}`}>
+                        <Link
+                          className="link-btn"
+                          to={`/blueprint/${project.id}`}
+                          state={{ from: '/admin?tab=library', label: 'Library' }}
+                        >
                           Open sheet
                         </Link>
                       </td>
@@ -677,7 +689,11 @@ export function Admin() {
                     <td className="mono">{project.area ? `${project.area.toFixed(1)} m²` : '—'}</td>
                     <td className="mono">{formatDate(project.updatedAt)}</td>
                     <td className="admin-table__actions">
-                      <Link className="link-btn" to={`/plan/${project.id}`}>
+                      <Link
+                        className="link-btn"
+                        to={`/plan/${project.id}`}
+                        state={{ from: '/admin?tab=projects', label: 'Admin' }}
+                      >
                         Sheet
                       </Link>
                       <button type="button" className="link-btn" onClick={() => setReviewing(project)}>
@@ -729,7 +745,11 @@ export function Admin() {
                         />
                       </td>
                       <td className="admin-table__actions">
-                        <Link className="link-btn" to={`/plan/${project.id}`}>
+                        <Link
+                          className="link-btn"
+                          to={`/plan/${project.id}`}
+                          state={{ from: '/admin?tab=market', label: 'Admin' }}
+                        >
                           Sheet
                         </Link>
                         <button

@@ -236,6 +236,115 @@
   touch-action: none;
 }
 
+/* Compact, read-only 3D settings: the drawing stays the main surface. */
+.sp-view-settings {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 5;
+  width: min(270px, calc(100% - 28px));
+  border: 1px solid var(--hair);
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 24px rgba(20, 20, 20, 0.06);
+}
+
+.sp-view-settings > summary {
+  padding: 9px 12px;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-55);
+  cursor: pointer;
+  list-style: none;
+}
+
+.sp-view-settings > summary::-webkit-details-marker { display: none; }
+.sp-view-settings > summary::after { content: '−'; float: right; }
+.sp-view-settings:not([open]) > summary::after { content: '+'; }
+.sp-view-settings > summary:focus-visible { outline: 1px dashed var(--ink); outline-offset: -3px; }
+
+.sp-view-settings__grid {
+  display: grid;
+  gap: 9px;
+  padding: 0 12px 11px;
+}
+
+.sp-set {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 8px;
+}
+
+.sp-set > .mono {
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-38);
+}
+
+.sp-set select {
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--hair);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.sp-set input[type='range'] { width: 100%; accent-color: var(--ink); }
+
+.sp-set em {
+  font-size: 9px;
+  font-style: normal;
+  text-align: right;
+  color: var(--ink-55);
+}
+
+.sp-set--check {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.sp-set--check input { accent-color: var(--ink); }
+.sp-set--check .mono { color: var(--ink-55); }
+
+.sp-view-settings__camera {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid var(--hair);
+}
+
+.sp-view-settings__camera button {
+  padding: 7px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-55);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.sp-view-settings__camera button + button { border-left: 1px solid var(--hair); }
+.sp-view-settings__camera button:hover { color: var(--ink); }
+.sp-view-settings__camera button.is-active { background: var(--ink); color: var(--paper); }
+.sp-view-settings__camera button:focus-visible { outline: 1px dashed var(--ink); outline-offset: -3px; }
+
+@media (max-width: 640px) {
+  .sp-view-settings {
+    top: 8px;
+    right: 8px;
+    width: min(250px, calc(100% - 16px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-view-settings { backdrop-filter: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sp-view-toggle button { transition: none; }
 }

@@ -20,7 +20,6 @@ export function Footer() {
             <a href="#workspace">Workspace</a>
             <a href="#showcase">Showcase</a>
             <a href="#studio">Studio</a>
-            <a href="#account">Account</a>
           </div>
           <div>
             <p className="footer__head mono">Studio</p>

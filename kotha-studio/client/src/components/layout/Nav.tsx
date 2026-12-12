@@ -11,7 +11,6 @@ const LINKS = [
   { href: '#workspace', label: 'Workspace', id: 'workspace' },
   { href: '#showcase', label: 'Showcase', id: 'showcase' },
   { href: '#studio', label: 'Studio', id: 'studio' },
-  { href: '#account', label: 'Account', id: 'account' },
 ];
 
 export function Nav() {

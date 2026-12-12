@@ -4,6 +4,7 @@ import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { gsap, reducedMotion } from '../../lib/motion';
+import { useTheme } from '../../lib/theme';
 import { openingSpan, pointOnWall, polygonInsidePolygon, projectOnWall, snap, validateOpening, wallAngleAt, wallLength, wallSegmentsFor, visibleWalls } from '../../blueprint/geometry';
 import { roofFootprintPoints } from '../../blueprint/roof';
 import type { Floor, FurnitureItem, Human, Opening, Pt, Wall } from '../../blueprint/types';
@@ -18,6 +19,12 @@ type SceneProps = {
   ghostOpacity?: number;
   /** Drafting render mode for the 3D viewport. */
   renderMode?: 'wireframe' | 'shaded' | 'technical';
+  /** Multiplies the opacity of every surface (read-only view control). */
+  surfaceOpacity?: number;
+  /** Show the drafting grid under the room. */
+  showGrid?: boolean;
+  /** Show each floor's roof; hiding it reveals the rooms below. */
+  showRoof?: boolean;
   selectedId: string | null;
   onSelect: (kind: 'furniture' | 'opening', id: string) => void;
   onMoveFurniture: (id: string, x: number, y: number) => void;
@@ -58,8 +65,17 @@ type MaterialWithOriginal = THREE.Material & {
   opacity?: number;
 };
 
-function SceneRenderMode({ mode }: { mode: 'wireframe' | 'shaded' | 'technical' }) {
+function SceneRenderMode({
+  mode,
+  surfaceOpacity = 1,
+}: {
+  mode: 'wireframe' | 'shaded' | 'technical';
+  surfaceOpacity?: number;
+}) {
   const { scene, invalidate } = useThree();
+  const theme = useTheme();
+  const shade = Math.max(0.05, Math.min(1, surfaceOpacity));
+  const technicalColor = '#f2f0e9';
   useEffect(() => {
     scene.traverse((object) => {
       const mesh = object as THREE.Mesh;
@@ -88,6 +104,16 @@ function SceneRenderMode({ mode }: { mode: 'wireframe' | 'shaded' | 'technical' 
           opacity: number;
         };
         mat.userData.kothaRenderOriginal = original;
+        // Invisible helpers (the ground plane that only catches drags) must
+        // stay invisible in every mode; forcing their opacity to 1 painted a
+        // giant slab over the scene, especially obvious in dark mode.
+        if (original.opacity === 0) {
+          mat.opacity = 0;
+          mat.transparent = true;
+          mat.depthWrite = false;
+          mat.needsUpdate = true;
+          continue;
+        }
         if (mode === 'shaded') {
           if (typeof mat.wireframe === 'boolean') mat.wireframe = original.wireframe;
           if (mat.color && original.color) mat.color.copy(original.color);
@@ -95,29 +121,30 @@ function SceneRenderMode({ mode }: { mode: 'wireframe' | 'shaded' | 'technical' 
           if (typeof mat.roughness === 'number' && typeof original.roughness === 'number') mat.roughness = original.roughness;
           if (typeof mat.metalness === 'number' && typeof original.metalness === 'number') mat.metalness = original.metalness;
           if (mat.emissive && original.emissive) mat.emissive.copy(original.emissive);
-          mat.transparent = original.transparent;
-          mat.opacity = original.opacity;
+          mat.opacity = original.opacity * shade;
+          mat.transparent = original.transparent || shade < 1;
         } else if (mode === 'wireframe') {
           if (typeof mat.wireframe === 'boolean') mat.wireframe = true;
-          if (mat.color) mat.color.set('#141414');
+          if (mat.color) mat.color.set(theme === 'dark' ? '#f2f0e9' : '#141414');
           if ('map' in mat) mat.map = null;
-          mat.transparent = false;
-          mat.opacity = 1;
+          mat.opacity = shade;
+          mat.transparent = shade < 1;
         } else {
           if (typeof mat.wireframe === 'boolean') mat.wireframe = false;
-          if (mat.color) mat.color.set('#f2f0e9');
+          if (mat.color) mat.color.set(technicalColor);
           if ('map' in mat) mat.map = null;
           if (typeof mat.roughness === 'number') mat.roughness = 1;
           if (typeof mat.metalness === 'number') mat.metalness = 0;
           if (mat.emissive) mat.emissive.set('#000000');
-          mat.transparent = false;
-          mat.opacity = 1;
+          mat.opacity = shade;
+          mat.transparent = shade < 1;
         }
+        mat.depthWrite = mat.opacity >= 0.99;
         mat.needsUpdate = true;
       }
     });
     invalidate();
-  }, [mode, scene, invalidate, scene.children.length]);
+  }, [mode, shade, technicalColor, scene, invalidate, scene.children.length]);
   return null;
 }
 
@@ -823,7 +850,7 @@ function CameraRig({
   });
 
   const frame = useMemo(() => {
-    const distance = Math.max(7, span * 1.85);
+    const distance = Math.max(8, span * 1.55);
     return {
       position: new THREE.Vector3(
         cx + distance * 0.56,
@@ -899,6 +926,8 @@ function Scene({
   stacked,
   wallHeight,
   ghostOpacity = 0.16,
+  showGrid = true,
+  showRoof = true,
   selectedId,
   onSelect,
   onMoveFurniture,
@@ -907,6 +936,7 @@ function Scene({
   orbitCommand = null,
   resetKey = 0,
 }: SceneProps) {
+  const theme = useTheme();
   const [drag, setDrag] = useState<
     | { kind: 'furniture'; id: string; x: number; y: number }
     | { kind: 'opening'; id: string; wallId: string; offset: number }
@@ -987,7 +1017,7 @@ function Scene({
 
   return (
     <>
-      <color attach="background" args={['#f1f0ec']} />
+      <color attach="background" args={[theme === 'dark' ? '#141412' : '#f1f0ec']} />
       <ambientLight intensity={0.85} />
       <hemisphereLight args={['#ffffff', '#cfc9bd', 0.6]} />
       <directionalLight
@@ -999,10 +1029,12 @@ function Scene({
       />
       <directionalLight position={[bounds.cx - 5, totalHeight + 4, bounds.cz - 4]} intensity={0.4} />
 
-      <gridHelper
-        args={[Math.max(12, bounds.span * 2), 24, '#b9b4a8', '#ddd9d0']}
-        position={[bounds.cx, 0, bounds.cz]}
-      />
+      {showGrid ? (
+        <gridHelper
+          args={[Math.max(12, bounds.span * 2), 24, theme === 'dark' ? '#4a4942' : '#b9b4a8', theme === 'dark' ? '#2a2a24' : '#ddd9d0']}
+          position={[bounds.cx, 0, bounds.cz]}
+        />
+      ) : null}
 
       {lowerFloors.map((entry, index) => (
         <group key={`ghost-${entry.id}`} position={[0, -(lowerFloors.length - index) * step, 0]}>
@@ -1078,7 +1110,9 @@ function Scene({
             {isActive
               ? (entry.humans ?? []).map((human) => <HumanMesh key={human.id} human={human} />)
               : null}
-            <RoofMesh floor={entry} height={wallHeight} opacity={isActive ? 1 : ghostOpacity} />
+            {showRoof ? (
+              <RoofMesh floor={entry} height={wallHeight} opacity={isActive ? 1 : ghostOpacity} />
+            ) : null}
             {isActive
               ? entry.openings.map((opening) => {
                   const centre = wallPoint(
@@ -1116,7 +1150,7 @@ function Scene({
         ref={controlsRef}
         target={[bounds.cx, Math.max(1.1, totalHeight / 2), bounds.cz]}
         minDistance={2.5}
-        maxDistance={60}
+        maxDistance={Math.max(80, bounds.span * 2.4)}
         maxPolarAngle={Math.PI / 2.05}
         enableDamping
         autoRotate={autoRotate}
@@ -1141,7 +1175,7 @@ export function Scene3D(props: SceneProps) {
     <Canvas
       shadows
       dpr={[1, 1.6]}
-      camera={{ fov: 40, near: 0.1, far: 120, position: [9, 8, 11] }}
+      camera={{ fov: 40, near: 0.1, far: 600, position: [9, 8, 11] }}
       style={{ background: 'transparent' }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1149,7 +1183,7 @@ export function Scene3D(props: SceneProps) {
       }}
     >
       <Scene {...props} />
-      <SceneRenderMode mode={props.renderMode ?? 'shaded'} />
+      <SceneRenderMode mode={props.renderMode ?? 'shaded'} surfaceOpacity={props.surfaceOpacity ?? 1} />
     </Canvas>
   );
 }

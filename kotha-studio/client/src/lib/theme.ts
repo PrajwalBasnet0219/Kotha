@@ -25,20 +25,34 @@ function paint(theme: Theme): void {
   const root = document.documentElement;
   const changing = Boolean(root.dataset.theme) && root.dataset.theme !== theme;
   const reduced = changing ? prefersReducedMotion() : false;
+
+  const commit = () => {
+    root.dataset.theme = theme;
+    root.style.colorScheme = theme;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0d0d0c' : '#f1f0ec');
+    listeners.forEach((listener) => listener());
+    window.dispatchEvent(new CustomEvent<Theme>(EVENT, { detail: theme }));
+  };
+
   if (changing && !reduced) {
     root.classList.add(SWITCH_CLASS);
     if (switchTimer !== null) window.clearTimeout(switchTimer);
     switchTimer = window.setTimeout(() => {
       root.classList.remove(SWITCH_CLASS);
       switchTimer = null;
-    }, 480);
+    }, 520);
   }
-  root.dataset.theme = theme;
-  root.style.colorScheme = theme;
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', theme === 'dark' ? '#0d0d0c' : '#f1f0ec');
-  listeners.forEach((listener) => listener());
-  window.dispatchEvent(new CustomEvent<Theme>(EVENT, { detail: theme }));
+
+  // A view transition cross-fades the whole sheet, including canvases and
+  // images that CSS colour transitions cannot reach. Browsers without it (or
+  // with reduced motion) fall back to the class-based colour transition.
+  const doc = document as Document & { startViewTransition?: (callback: () => void) => unknown };
+  if (changing && !reduced && typeof doc.startViewTransition === 'function') {
+    doc.startViewTransition(commit);
+    return;
+  }
+  commit();
 }
 
 export function setTheme(theme: Theme): void {

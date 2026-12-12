@@ -1,52 +1,76 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import DecayCard from '../reactbits/DecayCard';
-import type { FlexCarouselItem } from '../reactbits/FlexCarousel';
+import FlexCarousel, { type FlexCarouselItem } from '../reactbits/FlexCarousel';
 import { Reveal } from '../motion/Reveal';
 import { useDb } from '../../lib/store';
+import { useTheme } from '../../lib/theme';
 import { PlanViewer } from './PlanViewer';
 import { fetchBlueprintThumbnailSrc } from './BlueprintThumbnail';
 import { refreshPublicMarket } from '../../lib/studioSync';
 
 /**
  * Showcase is the live market, not a demo reel: only admin-approved, published
- * sheets appear here, ordered by likes. React Bits DecayCard gives each real
- * sheet a quiet dissolve under the pointer; opening the card hands the same
- * actual blueprint preview to PlanViewer for inspection.
+ * sheets appear here (at most seven), ordered by likes. The React Bits
+ * FlexCarousel is the primary surface — drag or arrow through the real sheets,
+ * click (or press Enter) and the chosen sheet expands into a large DecayCard
+ * with a quiet dissolve under the pointer; opening that hands the same actual
+ * blueprint preview to PlanViewer.
  */
 export function Showcase() {
   const db = useDb();
+  const theme = useTheme();
   const [viewer, setViewer] = useState<FlexCarouselItem | null>(null);
+  const [focused, setFocused] = useState(0);
+  const [expanded, setExpanded] = useState<number | null>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
   const [previews, setPreviews] = useState<Record<string, string>>({});
 
+  // Re-sync from the live market on mount and whenever the tab is refocused,
+  // so the order always reflects current likes (most-liked first below).
   useEffect(() => {
     void refreshPublicMarket();
+    const onFocus = () => void refreshPublicMarket();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
   }, []);
 
   const projects = useMemo(() => {
     return [...db.projects]
       .filter((project) => project.listing?.status === 'published')
       .sort((a, b) => (b.likes?.length ?? 0) - (a.likes?.length ?? 0))
-      .slice(0, 5);
+      .slice(0, 7);
   }, [db.projects]);
+
+  // Fetch each sheet once per set of plans. Fetching from inside the effect
+  // merges the remote project back into the local store, which re-renders
+  // `projects`; depending on the array identity caused an endless refetch and
+  // left every card on "No sheet". The id/name key is stable across those
+  // re-renders.
+  const previewKey = useMemo(
+    () => `${theme}|${projects.map((project) => `${project.id}:${project.name}`).join('|')}`,
+    [projects, theme],
+  );
 
   useEffect(() => {
     let alive = true;
     void Promise.all(
       projects.map(async (project) => {
-        const src = await fetchBlueprintThumbnailSrc(project.id, project.name);
+        const src = await fetchBlueprintThumbnailSrc(project.id, project.name, 10 / 7, theme);
         return [project.id, src] as const;
       }),
     ).then((entries) => {
       if (!alive) return;
-      setPreviews(
-        Object.fromEntries(entries.filter(([, src]) => Boolean(src))) as Record<string, string>,
-      );
+      setPreviews((current) => ({
+        ...current,
+        ...(Object.fromEntries(entries.filter(([, src]) => Boolean(src))) as Record<string, string>),
+      }));
     });
     return () => {
       alive = false;
     };
-  }, [projects]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewKey]);
 
   const plans = useMemo(() => {
     return projects.map((project) => {
@@ -64,6 +88,28 @@ export function Showcase() {
     });
   }, [projects, previews]);
 
+  // Only sheets with a real preview enter the carousel; the featured card and
+  // the strip always share this order, so an index means the same plan in both.
+  const sheets = useMemo(
+    () => plans.filter((plan): plan is { project: (typeof plans)[number]['project']; sheet: FlexCarouselItem } => Boolean(plan.sheet)),
+    [plans],
+  );
+  const featuredIndex = Math.min(expanded ?? focused, Math.max(0, sheets.length - 1));
+  const featured = sheets[featuredIndex] ?? null;
+  const carouselItems = useMemo(() => sheets.map((plan) => plan.sheet), [sheets]);
+
+  // Leaving the expanded sheet: Escape goes back to the carousel, and focus
+  // lands on the back button when the sheet opens.
+  useEffect(() => {
+    if (expanded === null) return;
+    backRef.current?.focus({ preventScroll: true });
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setExpanded(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [expanded]);
+
   return (
     <section id="showcase" className="showcase" aria-labelledby="showcase-title">
       <div className="showcase__inner">
@@ -79,8 +125,8 @@ export function Showcase() {
           </div>
           <Reveal className="showcase__intro">
             <p className="showcase__note">
-              Popular market sheets, ordered by likes. Move across a card to wake the drawing, then
-              open it to inspect the full sheet.
+              Popular market sheets, ordered by likes. Drag through them, click one to open it
+              full width.
             </p>
             <Link to="/signup" className="btn btn--sm">
               Start a plan
@@ -90,55 +136,113 @@ export function Showcase() {
 
         <div className="showcase__stage">
           {plans.length ? (
-            <div className="showcase__grid">
-              {plans.map(({ project, sheet }, index) => (
-                <figure key={project.id} className="showcase__item">
+            featured ? (
+              <div className="showcase__combo">
+                {expanded !== null ? (
+                <div className="showcase__featured">
                   <button
                     type="button"
                     className="showcase__card"
-                    onClick={() => sheet && setViewer(sheet)}
-                    aria-label={`Open ${project.name}, ${project.rooms} rooms, ${project.area.toFixed(1)} square metres`}
-                    disabled={!sheet}
+                    onClick={() => setViewer(featured.sheet)}
+                    aria-label={`Open ${featured.project.name}, ${featured.project.rooms} rooms, ${featured.project.area.toFixed(1)} square metres`}
                   >
-                    {sheet ? (
-                      <DecayCard
-                        className="showcase__decay"
-                        image={sheet.src}
-                        width="100%"
-                        height="100%"
-                        intensity={0.34}
-                        sensitivity={0.55}
-                        hoverDecay={0.06}
-                        recovery={0.72}
-                        grain={0.2}
-                        detail={4}
-                        pattern={index + 2}
-                        idle={0.22}
-                        flow={0}
-                        chroma={0}
-                        travel={14}
-                        tilt={3.5}
-                        scope="card"
-                        radius={3}
-                      />
-                    ) : (
-                      <span className="showcase__no-sheet mono" aria-hidden="true">
-                        No sheet
-                      </span>
-                    )}
+                    <DecayCard
+                      key={featured.project.id}
+                      className="showcase__decay"
+                      image={featured.sheet.src}
+                      width="100%"
+                      height="100%"
+                      intensity={0.16}
+                      sensitivity={0.5}
+                      hoverDecay={0.08}
+                      recovery={0.34}
+                      grain={0.06}
+                      detail={3}
+                      pattern={featuredIndex + 2}
+                      idle={0.04}
+                      flow={0}
+                      chroma={0}
+                      travel={6}
+                      tilt={1.2}
+                      scope="card"
+                      radius={3}
+                    />
                     <span className="showcase__frame" aria-hidden="true" />
                   </button>
-                  <figcaption className="showcase__caption">
-                    <span className="showcase__title">{project.name}</span>
-                    <span className="mono showcase__meta">
-                      {project.owner} · {project.likes?.length ?? 0} like
-                      {(project.likes?.length ?? 0) === 1 ? '' : 's'}
-                    </span>
-                    <span className="mono showcase__open">{sheet ? 'Open sheet' : 'No sheet'}</span>
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
+
+                  <div className="showcase__details">
+                    <p className="mono showcase__count">
+                      {String(featuredIndex + 1).padStart(2, '0')} / {String(sheets.length).padStart(2, '0')}
+                    </p>
+                    <h3 className="showcase__title">{featured.project.name}</h3>
+                    <p className="mono showcase__meta">
+                      {featured.project.owner} · {featured.project.likes?.length ?? 0} like
+                      {(featured.project.likes?.length ?? 0) === 1 ? '' : 's'}
+                    </p>
+                    <p className="mono showcase__meta">
+                      {featured.project.rooms} room{featured.project.rooms === 1 ? '' : 's'} ·{' '}
+                      {featured.project.area.toFixed(1)} m²
+                    </p>
+                    <div className="showcase__actions">
+                      <button
+                        type="button"
+                        ref={backRef}
+                        className="btn btn--sm showcase__open-btn"
+                        onClick={() => setExpanded(null)}
+                      >
+                        Back to all sheets
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--solid btn--sm showcase__open-btn"
+                        onClick={() => setViewer(featured.sheet)}
+                      >
+                        Open sheet
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                ) : null}
+
+                <div
+                  className={`showcase__carousel${expanded !== null ? ' is-hidden' : ''}`}
+                  aria-hidden={expanded !== null || undefined}
+                >
+                  <FlexCarousel
+                    items={carouselItems}
+                    preset="arch"
+                    bend={0.15}
+                    tilt={0}
+                    dispersion={0.15}
+                    liquid={0}
+                    followCursor={false}
+                    intro="none"
+                    fit="natural"
+                    cardHeight={0.64}
+                    gap={16}
+                    radius={6}
+                    captions
+                    captureWheel={false}
+                    focusOnClick={false}
+                    autoplay={false}
+                    // Keeps drifting left on its own; the engine pauses the
+                    // row while the pointer hovers or focuses it (and stays
+                    // still under prefers-reduced-motion).
+                    drift={26}
+                    onChange={(index) => setFocused(index)}
+                    onSelect={(index) => {
+                      setFocused(index);
+                      setExpanded(index);
+                    }}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="showcase__empty">
+                <h3>No sheet drawn yet.</h3>
+                <p>These plans are published, but their owners have not saved a drawing to preview.</p>
+              </div>
+            )
           ) : (
             <div className="showcase__empty">
               <h3>No approved plans yet.</h3>
@@ -149,12 +253,6 @@ export function Showcase() {
             </div>
           )}
         </div>
-
-        {plans.length ? (
-          <p className="mono showcase__hint">
-            Hover to wake the sheet · Click or press Enter to open the drawing
-          </p>
-        ) : null}
       </div>
 
       {viewer ? <PlanViewer item={viewer} onClose={() => setViewer(null)} /> : null}

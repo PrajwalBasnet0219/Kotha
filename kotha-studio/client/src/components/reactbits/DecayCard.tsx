@@ -110,18 +110,20 @@ float roundedBox(vec2 p, vec2 extent, float r) {
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 
-vec3 sampleImage(vec2 view) {
-  vec2 uv = view / vec2(600.0, 750.0);
-  float card = 600.0 / 750.0;
+vec3 sampleImage(vec2 view, vec2 cardSize) {
+  vec2 uv = view / max(cardSize, vec2(1.0));
+  float card = cardSize.x / max(1.0, cardSize.y);
   float image = uImageSize.x / max(1.0, uImageSize.y);
   vec2 scale = card > image ? vec2(1.0, image / card) : vec2(card / image, 1.0);
   return texture(uImage, (uv - 0.5) * scale + 0.5).rgb;
 }
 
 void main() {
-  vec2 view = vec2(300.0, 375.0) + (vUv * uSize - uSize * 0.5) / uUnit;
-  float inside = min(min(view.x, 600.0 - view.x), min(view.y, 750.0 - view.y));
-  float rim = 1.0 - smoothstep(0.0, 160.0, inside);
+  vec2 cardSize = uSize / max(uUnit, 0.0001);
+  vec2 center = cardSize * 0.5;
+  vec2 view = center + (vUv * uSize - uSize * 0.5) / uUnit;
+  float inside = min(min(view.x, cardSize.x - view.x), min(view.y, cardSize.y - view.y));
+  float rim = 1.0 - smoothstep(0.0, min(cardSize.x, cardSize.y) * 0.42, inside);
   float drift = snoise(vec3(view * 0.004 + uSeed * 0.37, uTime * 0.12)) * 0.5 + 0.5;
   float idle = uIdle * mix(smoothstep(0.55, 0.95, drift) * 0.5, 0.25 + 0.75 * smoothstep(0.3, 0.8, drift), rim);
   float scale = uScale * mix(0.2, 1.0, rim) + idle * 120.0;
@@ -134,13 +136,13 @@ void main() {
     offset = scale * (vec2(red, blue) - 0.5);
   }
   vec2 source = view + offset;
-  float edge = roundedBox(source - vec2(300.0, 375.0), vec2(300.0, 375.0), uRadius);
+  float edge = roundedBox(source - center, cardSize * 0.5, uRadius);
   float alpha = (1.0 - smoothstep(-0.75 / uUnit, 0.75 / uUnit, edge)) * uReady;
-  vec3 color = sampleImage(source);
+  vec3 color = sampleImage(source, cardSize);
   if (uChroma > 0.0) {
     vec2 split = offset * uChroma * 0.08 + vec2(uChroma * min(scale, 200.0) * 0.012, 0.0);
-    color.r = sampleImage(source + split).r;
-    color.b = sampleImage(source - split).b;
+    color.r = sampleImage(source + split, cardSize).r;
+    color.b = sampleImage(source - split, cardSize).b;
   }
   color = mix(color, vec3(dot(color, vec3(0.2126, 0.7152, 0.0722))), uGray);
   fragColor = vec4(color * alpha, alpha);

@@ -101,11 +101,6 @@ export function Workspace() {
               See the market
             </Link>
           </div>
-
-          <p className="feature__note">
-            Nothing is public until it is approved and published. The market only shows real
-            published sheets.
-          </p>
         </Reveal>
 
         <div className="feature__stage workspace" ref={boardRef}>
@@ -181,7 +176,6 @@ export function Workspace() {
               <>
                 <div className="workspace__head">
                   <p className="mono">History · audit trail</p>
-                  <span className="mono workspace__count">Written, not animated</span>
                 </div>
                 <ul className="workspace__log">
                   {HISTORY.map(([action, note]) => (

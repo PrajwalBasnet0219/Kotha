@@ -61,7 +61,8 @@ export type Roof = {
   lift?: number;
   /**
    * Whether balcony areas are included in the roof footprint.
-   * Default true, preserving existing roofs; set false to leave balconies out.
+   * Defaults to false — the roof covers the house, not the open balcony —
+   * unless a plan explicitly opts in with `includeBalcony: true`.
    */
   includeBalcony?: boolean;
 };

@@ -310,6 +310,8 @@ button {
   align-items: center;
   gap: 10px;
   justify-self: start;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .brand__mark {
@@ -325,6 +327,7 @@ button {
   font-size: 12px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .nav__menu {
@@ -689,7 +692,17 @@ button {
 .footer__cols {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
+  gap: clamp(24px, 2.4vw, 44px);
+}
+
+/* Grid items must not size to the long email address and spill into the
+   next column (which also stretched its underline over the column). */
+.footer__cols > div {
+  min-width: 0;
+}
+
+.footer__cols a {
+  overflow-wrap: anywhere;
 }
 
 .footer__head {
@@ -889,9 +902,16 @@ button {
   }
 }
 
-@media (max-width: 1100px) {
+/* The six section links plus the account actions stop fitting on a laptop
+   before the 980px fold, so drop the index numbers and tighten the gaps
+   earlier. This keeps every label and the primary action fully visible. */
+@media (max-width: 1320px) {
   .nav__menu {
-    gap: 18px;
+    gap: clamp(12px, 1.4vw, 18px);
+  }
+
+  .nav__actions {
+    gap: clamp(8px, 0.9vw, 14px);
   }
 
   .nav__index {
@@ -1033,6 +1053,12 @@ summary:focus-visible {
       fill 0.42s ease,
       stroke 0.42s ease,
       box-shadow 0.42s ease !important;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.42s;
+    animation-timing-function: ease;
   }
 }
 

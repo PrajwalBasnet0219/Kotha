@@ -24,7 +24,7 @@ export function Faq() {
       <div className="faq__inner">
         <header className="faq__head">
           <p className="kicker">
-            <span className="kicker__num">08</span>
+            <span className="kicker__num">07</span>
             Questions
           </p>
           <h2 id="faq-title" className="faq__title">

@@ -7,7 +7,6 @@ import { RoomBuild } from '../components/landing/RoomBuild';
 import { Showcase } from '../components/landing/Showcase';
 import { Workspace } from '../components/landing/Workspace';
 import { Studio } from '../components/landing/Studio';
-import { Account } from '../components/landing/Account';
 import { Faq } from '../components/landing/Faq';
 import { Trust } from '../components/landing/Trust';
 import { Closing } from '../components/landing/Closing';
@@ -83,7 +82,6 @@ export function Landing() {
         <Workspace />
         <Showcase />
         <Studio />
-        <Account />
         <Trust />
         <Faq />
         <Closing />

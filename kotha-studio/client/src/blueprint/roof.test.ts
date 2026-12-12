@@ -39,15 +39,37 @@ function roof(includeBalcony?: boolean): Roof {
 }
 
 describe('roof balcony inclusion', () => {
-  it('counts balcony areas by default and when enabled', () => {
+  it('leaves balconies out by default and when disabled', () => {
     const floor = makeFloor();
-    expect(roofFootprintPoints(floor, roof()).some((point) => point.x === 4500)).toBe(true);
+    expect(roofFootprintPoints(floor, roof()).some((point) => point.x === 4500)).toBe(false);
+    expect(roofFootprintPoints(floor, roof(false)).some((point) => point.x === 4500)).toBe(false);
+    expect(roofFootprintPoints(floor, roof(false)).some((point) => point.x === 4000)).toBe(true);
+  });
+
+  it('counts balcony areas only when explicitly enabled', () => {
+    const floor = makeFloor();
     expect(roofFootprintPoints(floor, roof(true)).some((point) => point.x === 4500)).toBe(true);
   });
 
-  it('leaves balcony areas out when disabled', () => {
-    const points = roofFootprintPoints(makeFloor(), roof(false));
-    expect(points.some((point) => point.x === 4500)).toBe(false);
-    expect(points.some((point) => point.x === 4000)).toBe(true);
+  it('leaves balcony-only walls out of the footprint when disabled', () => {
+    const floor = makeFloor();
+    // Outer balcony walls: every point sits on the balcony edge only.
+    floor.walls = [
+      ...floor.walls,
+      { id: 'balcony-east', a: { x: 4500, y: 1000 }, b: { x: 4500, y: 2000 }, thickness: 120 },
+      { id: 'balcony-north', a: { x: 4000, y: 1000 }, b: { x: 4500, y: 1000 }, thickness: 120 },
+    ];
+    const excluded = roofFootprintPoints(floor, roof(false));
+    expect(excluded.some((point) => point.x === 4500)).toBe(false);
+    const included = roofFootprintPoints(floor, roof(true));
+    expect(included.some((point) => point.x === 4500)).toBe(true);
+  });
+
+  it('keeps walls shared with an indoor room when balconies are excluded', () => {
+    const floor = makeFloor();
+    // The house edge at x=4000 is also the balcony's inner edge: it must stay.
+    const points = roofFootprintPoints(floor, roof(false));
+    expect(points.some((point) => point.x === 4000 && point.y === 0)).toBe(true);
+    expect(points.some((point) => point.x === 4000 && point.y === 3000)).toBe(true);
   });
 });
