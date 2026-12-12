@@ -1301,8 +1301,52 @@
   padding: 0;
   border: 0;
   background: var(--paper);
-  cursor: pointer;
   overflow: hidden;
+}
+
+/* Expanded sheet blends in; closing (button, Escape, or the cursor leaving
+   the showcase) fades it back down into the carousel. */
+@keyframes showcase-expand-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes showcase-expand-out {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.985) translateY(8px);
+  }
+}
+
+.showcase__featured {
+  animation: showcase-expand-in 0.38s var(--ease) both;
+}
+
+.showcase__featured.is-closing {
+  animation: showcase-expand-out 0.3s var(--ease) both;
+}
+
+/* Replays every time the carousel becomes visible again after expanding. */
+.showcase__carousel {
+  animation: showcase-expand-in 0.45s var(--ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .showcase__featured,
+  .showcase__featured.is-closing,
+  .showcase__carousel {
+    animation: none;
+  }
 }
 
 .showcase__decay {
@@ -1415,156 +1459,6 @@
 .feature--room .feature__note {
   margin-top: 22px;
   color: var(--ink-55);
-}
-
-/* ------------------------------------------------------- plan unfold viewer */
-
-html.plan-open,
-html.plan-open body {
-  overflow: hidden;
-}
-
-.plan-viewer {
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  display: grid;
-  place-items: center;
-  padding: clamp(18px, 4vw, 48px);
-  perspective: 2200px;
-}
-
-.plan-viewer__scrim {
-  position: absolute;
-  inset: 0;
-  border: 0;
-  padding: 0;
-  background: rgba(16, 16, 14, 0.52);
-  backdrop-filter: blur(7px) saturate(0.6);
-  -webkit-backdrop-filter: blur(7px) saturate(0.6);
-  cursor: zoom-out;
-  opacity: 0;
-  transition: opacity 200ms var(--ease);
-}
-
-.plan-viewer.is-open .plan-viewer__scrim,
-.plan-viewer.is-closing .plan-viewer__scrim {
-  opacity: 1;
-}
-
-.plan-viewer__stage {
-  position: relative;
-  width: min(1120px, 94vw);
-  transform-style: preserve-3d;
-}
-
-.plan-viewer__paper {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 800 / 560;
-  max-height: 76vh;
-  margin: 0 auto;
-  background-color: var(--paper);
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: contain;
-  border-radius: 2px;
-  filter: drop-shadow(0 22px 50px rgba(0, 0, 0, 0.3));
-  transition: transform 200ms var(--ease), opacity 200ms var(--ease);
-  transform: translateY(10px) scale(0.985);
-  opacity: 0;
-}
-
-.plan-viewer.is-open .plan-viewer__paper {
-  transform: translateY(0) scale(1);
-  opacity: 1;
-}
-
-.plan-viewer.is-closing .plan-viewer__paper {
-  transform: translateY(6px) scale(0.99);
-  opacity: 0;
-}
-
-.plan-viewer__bar {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
-  margin-top: 22px;
-  padding-top: 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.24);
-  color: #f4f3ef;
-  opacity: 0;
-  transform: translateY(10px);
-  transition: opacity 460ms var(--ease) 160ms, transform 460ms var(--ease) 160ms;
-}
-
-.plan-viewer.is-open .plan-viewer__bar {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.plan-viewer.is-closing .plan-viewer__bar {
-  opacity: 0;
-  transform: translateY(6px);
-  transition-delay: 0ms;
-}
-
-.plan-viewer__title {
-  font-family: var(--font-display);
-  font-size: clamp(18px, 2.2vw, 26px);
-  line-height: 1;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.plan-viewer__sub {
-  margin-top: 8px;
-  font-size: 11.5px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: rgba(244, 243, 239, 0.62);
-}
-
-.plan-viewer__bar .btn {
-  border-color: rgba(255, 255, 255, 0.4);
-  color: #f4f3ef;
-  background: transparent;
-}
-
-.plan-viewer__bar .btn:hover {
-  background: #f4f3ef;
-  color: var(--ink);
-}
-
-@media (max-width: 700px) {
-  .plan-viewer {
-    padding: 12px;
-  }
-
-  .plan-viewer__paper {
-    max-height: 62vh;
-  }
-
-  .plan-viewer__bar {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 14px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .plan-viewer__paper,
-  .plan-viewer__bar,
-  .plan-viewer__scrim {
-    transition-duration: 1ms !important;
-    transition-delay: 0ms !important;
-  }
-
-  .plan-viewer__paper {
-    transform: none;
-    opacity: 1;
-  }
 }
 
 /* ---------------------------------------------------------------- sheet wall */

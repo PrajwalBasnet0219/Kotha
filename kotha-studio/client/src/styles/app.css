@@ -1226,6 +1226,30 @@
   color: var(--ink-38);
 }
 
+.activity-list__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.activity-list__check {
+  margin-top: 3px;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+
+.admin-activity-tools {
+  align-items: flex-end;
+}
+
+.admin-activity-delete {
+  color: #b3261e;
+}
+
+.admin-activity-delete:disabled {
+  color: var(--ink-38);
+}
+
 .health-list {
   display: flex;
   flex-direction: column;

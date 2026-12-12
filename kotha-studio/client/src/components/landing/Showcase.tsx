@@ -5,7 +5,6 @@ import FlexCarousel, { type FlexCarouselItem } from '../reactbits/FlexCarousel';
 import { Reveal } from '../motion/Reveal';
 import { useDb } from '../../lib/store';
 import { useTheme } from '../../lib/theme';
-import { PlanViewer } from './PlanViewer';
 import { fetchBlueprintThumbnailSrc } from './BlueprintThumbnail';
 import { refreshPublicMarket } from '../../lib/studioSync';
 
@@ -14,16 +13,36 @@ import { refreshPublicMarket } from '../../lib/studioSync';
  * sheets appear here (at most seven), ordered by likes. The React Bits
  * FlexCarousel is the primary surface — drag or arrow through the real sheets,
  * click (or press Enter) and the chosen sheet expands into a large DecayCard
- * with a quiet dissolve under the pointer; opening that hands the same actual
- * blueprint preview to PlanViewer.
+ * with a quiet dissolve under the pointer. Moving the cursor out of the
+ * showcase (or Back / Escape) blends smoothly back to the carousel.
  */
 export function Showcase() {
   const db = useDb();
   const theme = useTheme();
-  const [viewer, setViewer] = useState<FlexCarouselItem | null>(null);
   const [focused, setFocused] = useState(0);
   const [expanded, setExpanded] = useState<number | null>(null);
+  const [closing, setClosing] = useState(false);
   const backRef = useRef<HTMLButtonElement>(null);
+  const closeTimer = useRef(0);
+
+  // Blend back to the carousel: brief fade/scale out, then un-expand (the
+  // carousel replays its fade-in as it becomes visible again).
+  const closeExpanded = () => {
+    if (expanded === null || closing) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      setExpanded(null);
+      return;
+    }
+    setClosing(true);
+    window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => {
+      setExpanded(null);
+      setClosing(false);
+    }, 300);
+  };
+
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
   const [previews, setPreviews] = useState<Record<string, string>>({});
 
   // Re-sync from the live market on mount and whenever the tab is refocused,
@@ -104,10 +123,11 @@ export function Showcase() {
     if (expanded === null) return;
     backRef.current?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setExpanded(null);
+      if (event.key === 'Escape') closeExpanded();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [expanded]);
 
   return (
@@ -137,14 +157,18 @@ export function Showcase() {
         <div className="showcase__stage">
           {plans.length ? (
             featured ? (
-              <div className="showcase__combo">
+              <div
+                className="showcase__combo"
+                onMouseLeave={() => {
+                  if (expanded !== null) closeExpanded();
+                }}
+              >
                 {expanded !== null ? (
-                <div className="showcase__featured">
-                  <button
-                    type="button"
+                <div className={`showcase__featured${closing ? ' is-closing' : ''}`}>
+                  <div
                     className="showcase__card"
-                    onClick={() => setViewer(featured.sheet)}
-                    aria-label={`Open ${featured.project.name}, ${featured.project.rooms} rooms, ${featured.project.area.toFixed(1)} square metres`}
+                    role="img"
+                    aria-label={`Blueprint preview of ${featured.project.name}, ${featured.project.rooms} rooms, ${featured.project.area.toFixed(1)} square metres`}
                   >
                     <DecayCard
                       key={featured.project.id}
@@ -168,7 +192,7 @@ export function Showcase() {
                       radius={3}
                     />
                     <span className="showcase__frame" aria-hidden="true" />
-                  </button>
+                  </div>
 
                   <div className="showcase__details">
                     <p className="mono showcase__count">
@@ -188,16 +212,9 @@ export function Showcase() {
                         type="button"
                         ref={backRef}
                         className="btn btn--sm showcase__open-btn"
-                        onClick={() => setExpanded(null)}
+                        onClick={closeExpanded}
                       >
                         Back to all sheets
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn--solid btn--sm showcase__open-btn"
-                        onClick={() => setViewer(featured.sheet)}
-                      >
-                        Open sheet
                       </button>
                     </div>
                   </div>
@@ -254,8 +271,6 @@ export function Showcase() {
           )}
         </div>
       </div>
-
-      {viewer ? <PlanViewer item={viewer} onClose={() => setViewer(null)} /> : null}
     </section>
   );
 }

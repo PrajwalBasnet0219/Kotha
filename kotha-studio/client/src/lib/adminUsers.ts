@@ -121,6 +121,39 @@ export async function fetchAdminUsers(): Promise<AdminUsersResult> {
   }
 }
 
+export type DeleteActivityRequest = { ids: string[] } | { from: string; to: string };
+
+/** Admin permanently removes activity entries (selected ids or a date range). */
+export async function deleteAdminActivity(
+  request: DeleteActivityRequest,
+): Promise<{ ok: boolean; deleted?: number; error?: string }> {
+  try {
+    const attempt = async (token: string): Promise<{ ok: boolean; status: number; deleted?: number; error?: string }> => {
+      const response = await fetch(`${API_BASE}/admin/activity`, {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: token ? { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` } : undefined,
+        body: JSON.stringify(request),
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | { data?: { deleted?: number }; error?: { message?: string } }
+        | null;
+      if (response.ok) return { ok: true, status: response.status, deleted: payload?.data?.deleted ?? 0 };
+      return { ok: false, status: response.status, error: payload?.error?.message ?? `Server error ${response.status}` };
+    };
+
+    const token = readAccessToken() || (await refreshAccessToken());
+    let result = await attempt(token);
+    if (!result.ok && result.status === 401) {
+      const refreshed = await refreshAccessToken();
+      if (refreshed) result = await attempt(refreshed);
+    }
+    return result.ok ? { ok: true, deleted: result.deleted } : { ok: false, error: result.error };
+  } catch {
+    return { ok: false, error: 'Could not reach the server.' };
+  }
+}
+
 /** Admin permanently removes another account; returns server confirmation. */
 export async function deleteAdminUser(userId: string): Promise<{ ok: boolean; error?: string }> {
   try {

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { Furniture, Project, SignupRequest, User } from '../models';
+import { Furniture, Project, SignupRequest, StudioActivity, User } from '../models';
 import * as authService from '../services/auth';
 import { authenticate } from '../middleware/auth';
 import { adminLimiter } from '../middleware/rateLimit';
@@ -52,6 +52,36 @@ adminRouter.delete(
     await User.deleteOne({ _id: id });
     await SignupRequest.deleteOne({ email: target.email.trim().toLowerCase() });
     return ok(res, { deleted: true });
+  }),
+);
+
+/**
+ * Admin permanently removes activity entries: either the selected ids, or
+ * every entry whose day falls inside the inclusive from/to range.
+ */
+adminRouter.delete(
+  '/activity',
+  validate({
+    body: z.object({
+      ids: z.array(z.string().min(1).max(120)).max(500).optional(),
+      from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+      to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    }),
+  }),
+  asyncHandler(async (req, res) => {
+    const body = req.validated?.body as { ids?: string[]; from?: string; to?: string };
+    if (body.ids && body.ids.length > 0) {
+      const result = await StudioActivity.deleteMany({ activityId: { $in: body.ids } });
+      return ok(res, { deleted: result.deletedCount ?? 0 });
+    }
+    if (!body.from || !body.to || body.from > body.to) {
+      throw badRequest('Choose a start and end date, with start on or before end.');
+    }
+    // Entries store ISO timestamps; lexicographic day bounds are chronological.
+    const result = await StudioActivity.deleteMany({
+      at: { $gte: `${body.from}T00:00:00.000Z`, $lte: `${body.to}T23:59:59.999Z` },
+    });
+    return ok(res, { deleted: result.deletedCount ?? 0 });
   }),
 );
 
