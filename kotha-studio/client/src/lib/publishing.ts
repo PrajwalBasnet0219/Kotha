@@ -1,6 +1,6 @@
 import { getDb, mutate, withActivity, uid, statusForLifecycle, lifecycleOf, isOwnerEmail, type LifecycleState, type ProjectRecord } from './store';
 import { createServerShare, revokeServerShare } from './studioSync';
-import { wallLength } from '../blueprint/geometry';
+import { polygonArea, wallLength } from '../blueprint/geometry';
 import type { BlueprintDoc } from '../blueprint/types';
 
 const keyFor = (projectId: string) => `kotha:blueprint:${projectId}`;
@@ -17,6 +17,25 @@ export function readDoc(projectId: string): BlueprintDoc | null {
 
 function round(value: number): number {
   return Math.round(value);
+}
+
+/**
+ * True totals from the drawing itself: indoor-room count and floor area
+ * (m², balconies/stairs excluded — same basis as the editor estimates).
+ * The stored project fields start at rooms=1/area=0 and were never updated,
+ * which is why market cards showed a misleading "uncalibrated".
+ */
+function totalsFromDoc(doc: BlueprintDoc): { rooms: number; area: number } {
+  let rooms = 0;
+  let areaMm2 = 0;
+  for (const floor of doc.floors) {
+    for (const room of floor.rooms) {
+      if (room.kind !== 'room') continue;
+      rooms += 1;
+      areaMm2 += Math.abs(polygonArea(room.points));
+    }
+  }
+  return { rooms, area: areaMm2 / 1_000_000 };
 }
 
 /**
@@ -229,6 +248,12 @@ export async function submitForReview(
   const checks = await runChecks(project, allProjects, progress);
   if (!checks.ok) return checks;
 
+  // Refresh the stored totals from the drawing at submission time, so the
+  // sealed record (and every market/admin card built from it) carries the
+  // real room count and area instead of the creation-time placeholders.
+  const doc = readDoc(project.id);
+  const totals = doc ? totalsFromDoc(doc) : null;
+
   const firstTime = !allProjects.some(
     (entry) =>
       entry.id !== project.id &&
@@ -247,6 +272,7 @@ export async function submitForReview(
           if (entry.id !== project.id) return entry;
           const sealed: ProjectRecord = {
             ...setState(entry, 'in-review'),
+            ...(totals ? { rooms: totals.rooms, area: totals.area } : {}),
             seal: {
               hash: checks.hash,
               at: new Date().toISOString(),

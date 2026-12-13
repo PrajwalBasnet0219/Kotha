@@ -279,7 +279,7 @@ export function Market() {
                   </div>
                   <h2 className="designer-card__name">{plan.name}</h2>
                   <p className="mono designer-card__meta">
-                    {plan.rooms} rooms · {plan.area ? `${plan.area.toFixed(1)} m²` : 'uncalibrated'}
+                    {plan.rooms} rooms · {plan.area ? `${plan.area.toFixed(1)} m²` : 'no drawing yet'}
                   </p>
                   <p className="designer-card__headline">
                     NPR {plan.listing?.price.toLocaleString()}

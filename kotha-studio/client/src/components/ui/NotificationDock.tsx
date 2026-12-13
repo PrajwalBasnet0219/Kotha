@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { useDb, getUiSettings, type Activity } from '../../lib/store';
+import { getUiSettings } from '../../lib/store';
 
 type Notice = { id: number | string; message: string; tone: 'ok' | 'error' | 'info' };
 
-/** Pop-up only — appears when something changes, then disappears on its own. */
+/**
+ * Pop-up only — appears for explicit notices (pushNotice), then disappears
+ * on its own. Activity-log entries deliberately do NOT toast: the audit log
+ * is for review in Admin/History, not for pop-up noise on every change.
+ */
 export function NotificationDock() {
-  const db = useDb();
   const [notices, setNotices] = useState<Notice[]>([]);
   const [enabled, setEnabled] = useState(getUiSettings().notifications);
-  const lastActivity = useRef<string | null>(db.activity[0]?.id ?? null);
   const timers = useRef<number[]>([]);
 
   const show = (notice: Notice) => {
@@ -35,18 +37,6 @@ export function NotificationDock() {
     };
   }, [enabled]);
 
-  useEffect(() => {
-    const latest = db.activity[0];
-    if (latest && latest.id !== lastActivity.current) {
-      lastActivity.current = latest.id;
-      show({
-        id: latest.id,
-        message: activityLine(latest),
-        tone: 'info',
-      });
-    }
-  }, [db.activity, enabled]);
-
   if (!notices.length || !enabled) return null;
 
   return (
@@ -62,8 +52,4 @@ export function NotificationDock() {
       ))}
     </div>
   );
-}
-
-function activityLine(entry: Activity): string {
-  return `${entry.actor} ${entry.action}`;
 }

@@ -114,7 +114,7 @@ export function Studio() {
       area: 0,
       updatedAt: new Date().toISOString(),
     };
-    mutate((current) => withActivity({ ...current, projects: [project, ...current.projects] }, user.name, `opened “${project.name}”`));
+    mutate((current) => withActivity({ ...current, projects: [project, ...current.projects] }, user.name, `created “${project.name}”`));
     setSelected(project.id);
   };
 
@@ -242,7 +242,7 @@ export function Studio() {
                           />
                         </div>
                         <p className="mono">
-                          {project.rooms} room{project.rooms === 1 ? '' : 's'} · {project.area ? `${project.area.toFixed(1)} m²` : 'uncalibrated'}
+                          {project.rooms} room{project.rooms === 1 ? '' : 's'} · {project.area ? `${project.area.toFixed(1)} m²` : 'no drawing yet'}
                         </p>
                         <p className="mono plan-card__date">Edited {formatDate(project.updatedAt)}</p>
                       </div>
@@ -401,7 +401,7 @@ export function Studio() {
                       <p className="mono">Owner · {project.owner}</p>
                       <p className="mono">
                         {project.rooms} room{project.rooms === 1 ? '' : 's'} ·{' '}
-                        {project.area ? `${project.area.toFixed(1)} m²` : 'uncalibrated'} · edited {formatDate(project.updatedAt)}
+                        {project.area ? `${project.area.toFixed(1)} m²` : 'no drawing yet'} · edited {formatDate(project.updatedAt)}
                       </p>
                       <p className="mono plan-card__date">
                         {project.invitedExpiresAt ? `Invitation expires ${formatDate(project.invitedExpiresAt)}` : 'Invitation active'}

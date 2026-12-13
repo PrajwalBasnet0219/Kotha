@@ -1,4 +1,5 @@
 import { getDb, isOwnerEmail, mutate, type Activity, type ProjectRecord, type UserRecord } from './store';
+import { polygonArea } from '../blueprint/geometry';
 import { readAccessToken, writeAccessToken } from './tokenStore';
 
 const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined)?.trim() || '/api/v1').replace(/\/$/, '');
@@ -309,7 +310,52 @@ function currentUser(): UserRecord | null {
   return getDb().users.find((entry) => entry.id === id) ?? null;
 }
 
+/**
+ * Keep each record's rooms/area in step with its saved drawing before it is
+ * pushed. Creation defaults (rooms=1, area=0) otherwise follow the plan
+ * forever — market/studio cards then show a bogus area. Runs on every push
+ * cycle, so submitting for review (a mutate) refreshes the totals too.
+ */
+function refreshProjectTotals(): void {
+  const db = getDb();
+  const updates = new Map<string, { rooms: number; area: number }>();
+  for (const project of db.projects) {
+    const doc = readSavedBlueprint(project.id) as
+      | { floors?: Array<{ rooms?: Array<{ kind?: string; points?: Array<{ x: number; y: number }> }> }> }
+      | undefined;
+    if (!doc?.floors?.length) continue;
+    let rooms = 0;
+    let areaMm2 = 0;
+    for (const floor of doc.floors) {
+      for (const room of floor.rooms ?? []) {
+        if (room.kind !== 'room' || !room.points?.length) continue;
+        rooms += 1;
+        areaMm2 += Math.abs(polygonArea(room.points));
+      }
+    }
+    const area = areaMm2 / 1_000_000;
+    if (rooms !== project.rooms || Math.abs(area - project.area) > 0.05) {
+      updates.set(project.id, { rooms, area });
+    }
+  }
+  if (updates.size === 0) return;
+  applyingRemote = true;
+  try {
+    mutate((current) => ({
+      ...current,
+      projects: current.projects.map((project) =>
+        updates.has(project.id)
+          ? { ...project, rooms: updates.get(project.id)!.rooms, area: updates.get(project.id)!.area }
+          : project,
+      ),
+    }));
+  } finally {
+    applyingRemote = false;
+  }
+}
+
 function projectsToSend(): Record<string, unknown>[] {
+  refreshProjectTotals();
   const db = getDb();
   const user = currentUser();
   const userId = sessionUserId();

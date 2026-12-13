@@ -195,12 +195,15 @@ export function Admin() {
 
   const activity = useMemo(() => {
     const q = activityQuery.trim().toLowerCase();
-    if (!q) return db.activity;
-    return db.activity.filter(
-      (entry) =>
-        entry.action.toLowerCase().includes(q) || entry.actor.toLowerCase().includes(q),
-    );
-  }, [db.activity, activityQuery]);
+    return db.activity.filter((entry) => {
+      // Date range (either bound may be open): show only matching days.
+      const day = entry.at.slice(0, 10);
+      if (actFrom && day < actFrom) return false;
+      if (actTo && day > actTo) return false;
+      if (!q) return true;
+      return entry.action.toLowerCase().includes(q) || entry.actor.toLowerCase().includes(q);
+    });
+  }, [db.activity, activityQuery, actFrom, actTo]);
 
   const toggleActivity = (id: string) => {
     setSelectedActivity((current) =>
@@ -712,6 +715,19 @@ export function Admin() {
               >
                 Remove in range
               </button>
+              {actFrom || actTo ? (
+                <button
+                  type="button"
+                  className="link-btn"
+                  disabled={actBusy}
+                  onClick={() => {
+                    setActFrom('');
+                    setActTo('');
+                  }}
+                >
+                  Clear dates
+                </button>
+              ) : null}
               <button type="button" className="link-btn" disabled={actBusy || activity.length === 0} onClick={toggleSelectShown}>
                 {allShownSelected ? 'Clear shown' : 'Select shown'}
               </button>
