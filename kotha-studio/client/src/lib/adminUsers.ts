@@ -66,7 +66,14 @@ async function postWithRetry(
         | { data?: { sentTo?: string }; error?: { message?: string } }
         | null;
       if (response.ok) return { ok: true, status: response.status, sentTo: payload?.data?.sentTo };
-      return { ok: false, status: response.status, error: payload?.error?.message ?? `Server error ${response.status}` };
+      return {
+        ok: false,
+        status: response.status,
+        error:
+          response.status === 401
+            ? 'Your admin session has expired. Sign out and sign in again, then try again.'
+            : (payload?.error?.message ?? `Server error ${response.status}`),
+      };
     };
 
     const token = readAccessToken() || (await refreshAccessToken());
@@ -139,7 +146,14 @@ export async function deleteAdminActivity(
         | { data?: { deleted?: number }; error?: { message?: string } }
         | null;
       if (response.ok) return { ok: true, status: response.status, deleted: payload?.data?.deleted ?? 0 };
-      return { ok: false, status: response.status, error: payload?.error?.message ?? `Server error ${response.status}` };
+      return {
+        ok: false,
+        status: response.status,
+        error:
+          response.status === 401
+            ? 'Your admin session has expired. Sign out and sign in again, then try again.'
+            : (payload?.error?.message ?? `Server error ${response.status}`),
+      };
     };
 
     const token = readAccessToken() || (await refreshAccessToken());
@@ -168,7 +182,14 @@ export async function deleteAdminUser(userId: string): Promise<{ ok: boolean; er
         if (payload?.data?.deleted === false) return { ok: false, status: 404, error: 'That account was not found on the server.' };
         return { ok: true, status: response.status };
       }
-      return { ok: false, status: response.status, error: payload?.error?.message ?? `Server error ${response.status}` };
+      return {
+        ok: false,
+        status: response.status,
+        error:
+          response.status === 401
+            ? 'Your admin session has expired. Sign out and sign in again, then try again.'
+            : (payload?.error?.message ?? `Server error ${response.status}`),
+      };
     };
 
     const token = readAccessToken() || (await refreshAccessToken());
