@@ -196,12 +196,25 @@ function stamp(project: ProjectRecord, actor: string, action: string, note?: str
   return { ...project, reviews: [entry, ...(project.reviews ?? [])].slice(0, 60) };
 }
 
+/**
+ * Monotonic updatedAt: ISO timestamps have millisecond resolution, so two
+ * edits in the same millisecond (fast CI runners, quick double actions)
+ * would produce equal stamps — which sync treats as "not newer" and can
+ * drop. Guarantee strictly-increasing stamps per project.
+ */
+function nextUpdatedAt(previous?: string): string {
+  const now = Date.now();
+  const prev = previous ? Date.parse(previous) : NaN;
+  const ts = Number.isFinite(prev) && prev >= now ? prev + 1 : now;
+  return new Date(ts).toISOString();
+}
+
 function setState(project: ProjectRecord, state: LifecycleState): ProjectRecord {
   return {
     ...project,
     lifecycle: state,
     status: statusForLifecycle(state),
-    updatedAt: new Date().toISOString(),
+    updatedAt: nextUpdatedAt(project.updatedAt),
   };
 }
 
