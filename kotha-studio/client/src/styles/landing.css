@@ -1286,18 +1286,17 @@
   color: var(--ink-38);
 }
 
-.showcase__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 16px;
+.showcase__details:focus {
+  outline: none;
 }
 
 /* The FlexCarousel is the primary surface: a tall stage the sheets bend
    through. It stays mounted (hidden) while a sheet is expanded, so going
    back returns to the same carousel position. */
+/* Tall enough for card + caption (title/subtitle/count) inside the
+   carousel's clipped root — at 410px the count was half-cut. */
 .showcase__carousel {
-  height: clamp(410px, 58vh, 560px);
+  height: clamp(450px, 62vh, 580px);
   background: transparent;
 }
 
@@ -1425,7 +1424,7 @@
   }
 
   .showcase__carousel {
-    height: 410px;
+    height: 440px;
   }
 }
 

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import DecayCard from '../reactbits/DecayCard';
 import FlexCarousel, { type FlexCarouselItem } from '../reactbits/FlexCarousel';
 import { Reveal } from '../motion/Reveal';
-import { useDb } from '../../lib/store';
+import { formatDate, formatNpr, useDb } from '../../lib/store';
 import { useTheme } from '../../lib/theme';
 import { fetchBlueprintThumbnailSrc } from './BlueprintThumbnail';
 import { refreshPublicMarket } from '../../lib/studioSync';
@@ -22,7 +22,7 @@ export function Showcase() {
   const [focused, setFocused] = useState(0);
   const [expanded, setExpanded] = useState<number | null>(null);
   const [closing, setClosing] = useState(false);
-  const backRef = useRef<HTMLButtonElement>(null);
+  const backRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef(0);
 
   // Blend back to the carousel: brief fade/scale out, then un-expand (the
@@ -39,6 +39,10 @@ export function Showcase() {
     closeTimer.current = window.setTimeout(() => {
       setExpanded(null);
       setClosing(false);
+      // Return keyboard focus to the carousel it came from.
+      requestAnimationFrame(() => {
+        document.querySelector<HTMLElement>('.flex-carousel')?.focus({ preventScroll: true });
+      });
     }, 300);
   };
 
@@ -194,7 +198,7 @@ export function Showcase() {
                     <span className="showcase__frame" aria-hidden="true" />
                   </div>
 
-                  <div className="showcase__details">
+                  <div className="showcase__details" ref={backRef} tabIndex={-1}>
                     <p className="mono showcase__count">
                       {String(featuredIndex + 1).padStart(2, '0')} / {String(sheets.length).padStart(2, '0')}
                     </p>
@@ -207,16 +211,12 @@ export function Showcase() {
                       {featured.project.rooms} room{featured.project.rooms === 1 ? '' : 's'} ·{' '}
                       {featured.project.area.toFixed(1)} m²
                     </p>
-                    <div className="showcase__actions">
-                      <button
-                        type="button"
-                        ref={backRef}
-                        className="btn btn--sm showcase__open-btn"
-                        onClick={closeExpanded}
-                      >
-                        Back to all sheets
-                      </button>
-                    </div>
+                    {featured.project.listing?.price ? (
+                      <p className="mono showcase__meta">
+                        Guide price · NPR {formatNpr(featured.project.listing.price)}
+                      </p>
+                    ) : null}
+                    <p className="mono showcase__meta">Updated · {formatDate(featured.project.updatedAt)}</p>
                   </div>
                 </div>
                 ) : null}
@@ -235,7 +235,7 @@ export function Showcase() {
                     followCursor={false}
                     intro="none"
                     fit="natural"
-                    cardHeight={0.64}
+                    cardHeight={0.58}
                     gap={16}
                     radius={6}
                     captions

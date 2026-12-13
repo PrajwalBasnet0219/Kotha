@@ -478,7 +478,8 @@ export async function adminPasswordChange(
     user.adminOtpAttempts = 0;
     user.adminOtpSentAt = null;
     await user.save();
-    throw err;
+    logger.error({ err, userId: String(user._id) }, 'could not send admin password code');
+    throw serviceUnavailable('The studio could not send the verification email right now. Please try again in a moment.');
   }
   logger.info({ userId: String(user._id), adminEmail }, 'admin password change issued otp');
   return { sentTo: adminEmail };

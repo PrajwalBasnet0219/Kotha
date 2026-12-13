@@ -104,6 +104,43 @@ marketRouter.post(
       throw serviceUnavailable('Online payments are not configured yet. Ask the studio to enable Khalti.');
     }
 
+    // Self-heal a payment that completed at Khalti but whose verify call
+    // never arrived (tab closed, network drop): look up the latest pending
+    // pidx before creating or reusing anything. Lookup failures fall through
+    // to the normal reuse/create flow below.
+    const recoverable = await PlanPurchase.findOne({
+      buyerId,
+      projectId,
+      status: 'pending',
+      pidx: { $ne: '' },
+      createdAt: { $gt: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+    }).sort({ createdAt: -1 });
+    const pendingPidx = recoverable?.pidx;
+    if (recoverable && pendingPidx && khaltiConfigured()) {
+      try {
+        const lookup = await lookupKhaltiPayment(pendingPidx);
+        if (lookup.pidx === pendingPidx) {
+          recoverable.lookedUpAt = new Date();
+          if (lookup.status === 'Completed' && lookup.total_amount === recoverable.amountPaisa) {
+            recoverable.status = 'paid';
+            recoverable.transactionId = lookup.transaction_id ?? '';
+            recoverable.paidAt = new Date();
+            await recoverable.save();
+            return ok(res, { alreadyOwned: true });
+          }
+          if (
+            ['Expired', 'User canceled', 'Refunded', 'Partially Refunded'].includes(lookup.status) ||
+            lookup.total_amount !== recoverable.amountPaisa
+          ) {
+            recoverable.status = 'failed';
+            await recoverable.save().catch(() => undefined);
+          }
+        }
+      } catch {
+        /* fall through to reuse/create */
+      }
+    }
+
     // Reuse a still-open checkout instead of creating a second pidx.
     const pending = await PlanPurchase.findOne({
       buyerId,

@@ -490,7 +490,12 @@ studioRouter.post(
       (removedTombstones as Array<{ projectId?: string }>).map((entry) => entry.projectId ?? '').filter(Boolean),
     );
 
+    // Per-project isolation: one bad record must not abort the remaining
+    // projects (or the activity writes). Failures are counted and reported
+    // back so the client keeps retrying only what did not land.
+    let syncFailures = 0;
     for (const incoming of body.projects as StudioProjectInput[]) {
+      try {
       const projectId = String(incoming.id ?? incoming.projectId ?? '').trim();
       if (!projectId) continue;
       if (removedIds.has(projectId)) continue; // a removal tombstone keeps a deleted plan from coming back
@@ -558,13 +563,6 @@ studioRouter.post(
 
       // The review log is merged by id, never replaced: a stale local copy
       // cannot drop an approval, a rejection, or an owner sign-off.
-      const incomingReviews = (incoming.reviews ?? []).slice(0, 100).map((entry) => ({
-        id: entry.id || `rev_${randomBytes(6).toString('hex')}`,
-        actor: userName,
-        action: entry.action.slice(0, 300),
-        ...(entry.note ? { note: String(entry.note).slice(0, 2000) } : {}),
-        at: entry.at || now,
-      }));
       const reviewMap = new Map<string, Record<string, unknown>>();
       for (const rawEntry of (existing?.reviews ?? []) as Array<Record<string, unknown>>) {
         const key = String(rawEntry.id ?? '');
@@ -573,7 +571,20 @@ studioRouter.post(
         const { note, ...rest } = rawEntry;
         reviewMap.set(key, note ? { ...rest, note: String(note).slice(0, 2000) } : rest);
       }
-      for (const entry of incomingReviews) reviewMap.set(entry.id, entry);
+      for (const entry of (incoming.reviews ?? []).slice(0, 100)) {
+        const id = entry.id || `rev_${randomBytes(6).toString('hex')}`;
+        // Reviews are append-only: an id the server already knows keeps its
+        // stored actor/action/time. Rewriting actor to the syncing session
+        // user would turn an admin's approval into the owner's entry.
+        if (reviewMap.has(id)) continue;
+        reviewMap.set(id, {
+          id,
+          actor: entry.actor?.slice(0, 80) || userName,
+          action: entry.action.slice(0, 300),
+          ...(entry.note ? { note: String(entry.note).slice(0, 2000) } : {}),
+          at: entry.at || now,
+        });
+      }
       const reviews = [...reviewMap.values()]
         .sort((a, b) => new Date(String(b.at ?? 0)).getTime() - new Date(String(a.at ?? 0)).getTime())
         .slice(0, 100);
@@ -623,6 +634,10 @@ studioRouter.post(
       }
 
       await StudioProject.updateOne({ projectId }, { $set: update }, { upsert: true });
+      } catch (err) {
+        syncFailures += 1;
+        logger.error({ err, projectId: String(incoming.id ?? incoming.projectId ?? '') }, 'studio sync skipped one project');
+      }
     }
 
     for (const entry of body.activity ?? []) {
@@ -646,7 +661,8 @@ studioRouter.post(
     if (body.projects.length) emitSyncChanged('projects', { actorId: userId });
     if (body.activity.length) emitSyncChanged('activity', { actorId: userId });
 
-    return ok(res, await syncPayload(req.user, isAdmin));
+    const payload = await syncPayload(req.user, isAdmin);
+    return ok(res, syncFailures ? { ...payload, syncWarnings: syncFailures } : payload);
   }),
 );
 
@@ -857,13 +873,27 @@ studioRouter.post(
     if (doc.listing?.status !== 'published' && doc.ownerId !== likeId && !isAdminUser(req.user)) {
       throw forbidden('Only market plans can be liked.');
     }
-    const likes = new Set(Array.isArray(doc.likes) ? doc.likes.map(String) : []);
-    if (likes.has(likeId)) likes.delete(likeId);
-    else likes.add(likeId);
-    doc.likes = [...likes].slice(0, 500);
-    await doc.save();
+    // Atomic toggle: a read-modify-save of the whole document could clobber
+    // a concurrent admin edit (listing/status) made between read and save.
+    let updated = await StudioProject.findOneAndUpdate(
+      { projectId, likes: likeId },
+      { $pull: { likes: likeId } },
+      { new: true },
+    );
+    if (!updated) {
+      updated = await StudioProject.findOneAndUpdate(
+        { projectId },
+        { $addToSet: { likes: likeId } },
+        { new: true },
+      );
+    }
+    if (!updated) return ok(res, { project: null });
+    if (Array.isArray(updated.likes) && updated.likes.length > 500) {
+      updated.likes = updated.likes.slice(0, 500);
+      await updated.save();
+    }
     emitSyncChanged('projects', { projectId, actorId: likeId });
-    return ok(res, { project: serialize(doc.toObject() as unknown as Record<string, unknown>, false) });
+    return ok(res, { project: serialize(updated.toObject() as unknown as Record<string, unknown>, false) });
   }),
 );
 

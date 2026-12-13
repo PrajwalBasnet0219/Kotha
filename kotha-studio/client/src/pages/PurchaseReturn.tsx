@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { useDb } from '../lib/store';
@@ -19,22 +19,29 @@ export function PurchaseReturn() {
   const [state, setState] = useState<State>({ phase: 'checking' });
   const pidx = params.get('pidx') ?? '';
 
+  const aliveRef = useRef(true);
   useEffect(() => {
-    let alive = true;
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
+
+  // Confirming is safe to retry: the server verifies with Khalti and is
+  // idempotent, so a network blip or a still-processing payment can simply
+  // be checked again instead of stranding a paid purchase as "pending".
+  const runVerify = useCallback(() => {
     if (!pidx) {
       setState({ phase: 'failed', message: 'The payment reference is missing.' });
-      return () => {
-        alive = false;
-      };
+      return;
     }
     if (!user) {
       setState({ phase: 'failed', message: 'Sign in to confirm this payment.' });
-      return () => {
-        alive = false;
-      };
+      return;
     }
+    setState({ phase: 'checking' });
     void verifyPlanPurchase(pidx).then((result) => {
-      if (!alive) return;
+      if (!aliveRef.current) return;
       if (!result.ok) {
         setState({ phase: 'failed', message: result.error });
         return;
@@ -46,10 +53,11 @@ export function PurchaseReturn() {
       });
       void pullStudioFromServer();
     });
-    return () => {
-      alive = false;
-    };
-  }, [pidx, user?.id]);
+  }, [pidx, user]);
+
+  useEffect(() => {
+    runVerify();
+  }, [runVerify]);
 
   const plan = state.phase === 'paid' ? db.projects.find((entry) => entry.id === state.projectId) : null;
 
@@ -97,7 +105,11 @@ export function PurchaseReturn() {
                 <Link className="btn btn--solid" to="/signin" state={{ from: '/market' }}>
                   Sign in
                 </Link>
-              ) : null}
+              ) : (
+                <button type="button" className="btn btn--solid" onClick={runVerify}>
+                  Try confirming again
+                </button>
+              )}
               <Link className="btn" to="/market">
                 Back to the market
               </Link>
