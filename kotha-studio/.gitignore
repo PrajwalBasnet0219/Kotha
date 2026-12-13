@@ -25,10 +25,8 @@ __hero-test.html
 *.pptx
 /Profile *.png
 
-# Environment variants. Examples are templates, not secrets, so keep them.
+# Environment variants. Examples stay local too — never track any .env* file.
 .env*
-!.env.example
-!**/.env.example
 *.env
 *atlas-credentials*.env
 

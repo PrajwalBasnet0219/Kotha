@@ -45,6 +45,8 @@ assets-reference/
 *.docx
 *.pptx
 *.txt
+/Kotha-Studio-Presentation.pdf
+/Kotha-Presentation-Source.html
 
 # local profile reference screenshots (not shipped)
 kotha-studio/Profile *.png
