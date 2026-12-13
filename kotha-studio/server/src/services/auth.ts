@@ -20,7 +20,7 @@ export interface PublicUser {
   name: string;
   email: string;
   role: Role;
-  source: 'password' | 'google';
+  source: 'password';
   isVerified: boolean;
   avatarUrl: string;
   phone: string;
@@ -78,7 +78,7 @@ export function toPublicUser(user: UserDoc): PublicUser {
     name: user.name,
     email: user.email,
     role: user.role as Role,
-    source: user.source as 'password' | 'google',
+    source: 'password',
     isVerified: user.isVerified,
     avatarUrl: user.avatarUrl ?? '',
     phone: user.phone ?? '',
@@ -136,11 +136,6 @@ export async function login(input: LoginInput): Promise<SessionPayload> {
     throw unauthorized('INVALID_CREDENTIALS', 'Invalid email or password');
   }
 
-  if (user.source === 'google') {
-    // Google accounts have no password; reset one through email verification.
-    throw unauthorized('GOOGLE_ACCOUNT', 'This account has no password. Use email verification or reset.');
-  }
-
   const valid = await verifyPassword(input.password, user.passwordHash ?? '');
   if (!valid) {
     throw unauthorized('INVALID_CREDENTIALS', 'Invalid email or password');
@@ -161,8 +156,8 @@ export async function changeOwnPassword(
 ): Promise<void> {
   const user = await User.findById(userId).select('+passwordHash');
   if (!user || !user.isActive) throw unauthorized('ACCOUNT_INACTIVE', 'This account is not available');
-  if (user.source === 'google' || !user.passwordHash) {
-    throw badRequest('This account signs in with Google, so it has no studio password.');
+  if (!user.passwordHash) {
+    throw badRequest('This account has no studio password.');
   }
   if (!(await verifyPassword(current, user.passwordHash))) {
     throw unauthorized('INVALID_CREDENTIALS', 'That is not your current password.');
@@ -307,7 +302,7 @@ export async function requestPasswordReset(input: { email: string }): Promise<{ 
   const user = await User.findOne({ email });
 
   // Always answer the same way so this cannot be used to discover accounts.
-  if (!user || user.source === 'google') return sentLikeReply();
+  if (!user) return sentLikeReply();
   // Per-account resend cooldown, independent of the caller's IP.
   if (user.otpSentAt && Date.now() - user.otpSentAt.getTime() < OTP_RESEND_MS) return sentLikeReply();
 
@@ -339,7 +334,7 @@ export async function requestPasswordReset(input: { email: string }): Promise<{ 
 export async function verifyPasswordReset(input: PasswordResetVerifyInput): Promise<{ email: string }> {
   const email = normalizeEmail(input.email);
   const user = await User.findOne({ email }).select('+otp +otpExpiresAt');
-  if (!user || user.source === 'google') {
+  if (!user) {
     throw unauthorized('CODE_INVALID', 'That reset code did not match. Request a new one.');
   }
 
@@ -450,9 +445,6 @@ export async function adminPasswordChange(
 ): Promise<{ sentTo: string }> {
   const user = await User.findById(input.userId).select('+adminOtpSentAt');
   if (!user) throw notFound('No account found for that address.');
-  if (user.source === 'google') {
-    throw badRequest('This account signs in with Google, so it has no studio password.');
-  }
 
   const parsed = password.safeParse(input.newPassword);
   if (!parsed.success) {

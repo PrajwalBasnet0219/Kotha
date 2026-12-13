@@ -14,9 +14,8 @@ const userSchema = new Schema(
   {
     name: { type: String, required: true, trim: true, minlength: 2, maxlength: 60 },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
-    // Google accounts sign in with an ID token, so they never have a password.
     passwordHash: { type: String, required: false, select: false, default: '' },
-    source: { type: String, enum: ['password', 'google'], default: 'password', index: true },
+    source: { type: String, enum: ['password'], default: 'password', index: true },
     role: { type: String, enum: ROLES, default: 'client', index: true },
     isVerified: { type: Boolean, default: false },
     avatarUrl: { type: String, default: '' },

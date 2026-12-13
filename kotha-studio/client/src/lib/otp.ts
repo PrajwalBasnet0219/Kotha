@@ -89,7 +89,7 @@ function toUserRecord(raw: ServerUser): UserRecord | null {
     name: raw.name?.trim() || email.split('@')[0],
     email,
     role,
-    source: raw.source === 'google' ? 'google' : 'password',
+    source: 'password',
     // The local store keeps a hash for offline-friendly sign-in. The server
     // remains the source of truth for creating the account.
     secret: '',

@@ -136,7 +136,7 @@ export function Settings() {
               <dl className="security-list">
                 <div><dt className="mono">Email</dt><dd>{user.email}</dd></div>
                 <div><dt className="mono">Role</dt><dd>{roleLabel(user.role)}</dd></div>
-                <div><dt className="mono">Sign-in</dt><dd>{user.source === 'google' ? 'Google' : 'Password'}</dd></div>
+                <div><dt className="mono">Sign-in</dt><dd>Password</dd></div>
                 <div><dt className="mono">Joined</dt><dd>{formatDate(user.createdAt)}</dd></div>
               </dl>
               <Link className="btn btn--sm" to="/profile">Edit profile</Link>

@@ -76,7 +76,7 @@ export type UserRecord = {
   name: string;
   email: string;
   role: Role;
-  source: 'password' | 'google';
+  source: 'password';
   /** Local digest while the API is being built. The API will own real hashing. */
   secret: string;
   createdAt: string;
@@ -568,12 +568,20 @@ export function useDb(): Db {
   return useSyncExternalStore(subscribeDb, getDb, getDb);
 }
 
+let storageFullWarned = false;
+
 export function mutate(fn: (db: Db) => Db): void {
   cache = fn(getDb());
   try {
     window.localStorage.setItem(KEY, JSON.stringify(cache));
   } catch {
-    /* the session still works in memory */
+    // Quota exceeded must not fail silently: the in-memory session keeps
+    // working, but a reload would lose this work. Say so once per session.
+    if (!storageFullWarned) {
+      storageFullWarned = true;
+      console.warn('[kotha] browser storage is full; changes will not survive a reload.');
+      pushNotice('Browser storage is full on this device — changes may not survive a reload. Free space or remove old plans/photos.', 'error');
+    }
   }
   emit();
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('kotha:db-changed'));
@@ -687,6 +695,7 @@ export function setUiSetting<K extends keyof UiSettings>(key: K, value: UiSettin
 }
 
 export function pushNotice(message: string, tone: 'ok' | 'error' | 'info' = 'info'): void {
+  if (typeof window === 'undefined') return;
   window.dispatchEvent(
     new CustomEvent('kotha:notice', {
       detail: { id: Date.now() + Math.random(), message, tone },

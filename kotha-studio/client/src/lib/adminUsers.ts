@@ -23,7 +23,7 @@ function toRecord(entry: ServerAdminUser): UserRecord {
     name: entry.name,
     email: entry.email,
     role,
-    source: entry.source === 'google' ? 'google' : 'password',
+    source: 'password',
     secret: '',
     createdAt: entry.createdAt ?? new Date(0).toISOString(),
     isVerified: entry.isVerified,

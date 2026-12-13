@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { uid } from '../lib/store';
+import { pushNotice, uid } from '../lib/store';
 import { DEFAULT_FLOOR_COLOR, DEFAULT_WALL_COLOR, DEFAULT_WALL_THICKNESS } from './geometry';
 import { readDesignDefaults } from './designDefaults';
 import type { BlueprintDoc, Floor, Room } from './types';
@@ -8,6 +8,16 @@ const HISTORY_LIMIT = 60;
 
 function keyFor(projectId: string) {
   return `kotha:blueprint:${projectId}`;
+}
+
+let blueprintStorageWarned = false;
+
+/** A full origin quota must be visible: the drawing would vanish on reload. */
+function warnBlueprintStorageFull(): void {
+  if (blueprintStorageWarned) return;
+  blueprintStorageWarned = true;
+  console.warn('[kotha] browser storage is full; blueprint changes will not survive a reload.');
+  pushNotice('Browser storage is full on this device — blueprint changes may not survive a reload.', 'error');
 }
 
 function blankFloor(index: number): Floor {
@@ -123,7 +133,7 @@ export function writeBlueprintDocument(projectId: string, doc: BlueprintDoc): vo
       JSON.stringify({ ...doc, updatedAt: new Date().toISOString() }),
     );
   } catch {
-    /* keep working in memory */
+    warnBlueprintStorageFull();
   }
 }
 
@@ -197,7 +207,7 @@ export function useBlueprint(projectId: string, projectName: string) {
       try {
         window.localStorage.setItem(keyFor(projectId), JSON.stringify(next));
       } catch {
-        /* keep working in memory */
+        warnBlueprintStorageFull();
       }
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('kotha:blueprint-changed', { detail: { projectId } }));

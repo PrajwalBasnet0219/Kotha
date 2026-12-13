@@ -178,7 +178,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const found = db.users.find((entry) => entry.email === address);
 
-      if (found && found.source !== 'google' && (await verifyPassword(password, found.secret))) {
+      if (found && (await verifyPassword(password, found.secret))) {
         clearFailures(address);
         // Accounts created before PBKDF2 used a 32-bit FNV digest. Upgrade the
         // stored digest on the next successful sign-in.
@@ -213,7 +213,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       // Not on this device, or the password was changed on another one: let the
       // API (the source of truth for accounts) verify it and cache the record.
-      if (!found || found.source !== 'google') {
+      {
         const { serverSignIn } = await import('../lib/otp');
         const remote = await serverSignIn(address, password);
         if (remote.ok) {
@@ -250,9 +250,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!found) {
         recordFailure(address);
         return { ok: false, error: 'Those details did not match an account.' };
-      }
-      if (found.source === 'google') {
-        return { ok: false, error: 'This account has no password. Use email verification or reset.' };
       }
       const remaining = recordFailure(address);
       return {
@@ -339,9 +336,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!found) {
         return { ok: false, error: 'This device does not have that account yet. Sign in to load it again.' };
       }
-      if (found.source === 'google') {
-        return { ok: false, error: 'This account has no studio password.' };
-      }
       const secret = '';
       const updated: UserRecord = { ...found, secret };
       mutate((current) =>
@@ -398,9 +392,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const changePassword = useCallback(
     async (currentPassword: string, nextPassword: string): Promise<Result> => {
       if (!user) return { ok: false, error: 'Sign in to change your password.' };
-      if (user.source === 'google') {
-        return { ok: false, error: 'This account has no studio password.' };
-      }
       const issue = passwordIssue(nextPassword);
       if (issue) return { ok: false, error: `Password: ${issue}` };
       if (nextPassword === currentPassword) {

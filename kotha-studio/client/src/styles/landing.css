@@ -1238,11 +1238,14 @@
   color: var(--ink-55);
 }
 
+/* Full-bleed flow, not a box: break out of the padded inner column to the
+   viewport edges so the bending carousel ribbon runs edge to edge and off
+   both sides, like the FlexCarousel demo. Body overflow-x: clip keeps the
+   bleed from creating a horizontal scrollbar. */
 .showcase__stage {
   position: relative;
-  border: 1px solid var(--hair);
-  background: var(--paper);
-  overflow: hidden;
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
 }
 
 /* DecayCard + FlexCarousel combination: the featured sheet on the left, its
@@ -1252,10 +1255,19 @@
   flex-direction: column;
 }
 
+/* The expanded sheet stays at the normal content width, centred inside the
+   full-bleed stage. */
 .showcase__featured {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(240px, 1fr);
+  width: min(100% - var(--gutter) * 2, var(--max));
+  margin-inline: auto;
   background: var(--paper);
+}
+
+.showcase__stage .showcase__empty {
+  width: min(100% - var(--gutter) * 2, var(--max));
+  margin-inline: auto;
 }
 
 .showcase__details {
@@ -1286,7 +1298,7 @@
    back returns to the same carousel position. */
 .showcase__carousel {
   height: clamp(410px, 58vh, 560px);
-  background: var(--paper);
+  background: transparent;
 }
 
 .showcase__carousel.is-hidden {

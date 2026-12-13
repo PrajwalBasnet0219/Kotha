@@ -423,7 +423,7 @@ export function Profile() {
                 </div>
                 <div>
                   <dt className="mono">Sign-in method</dt>
-                  <dd>{user.source === 'google' ? 'Google' : 'Email and password'}</dd>
+                  <dd>Email and password</dd>
                 </div>
                 <div>
                   <dt className="mono">Joined</dt>
@@ -437,12 +437,7 @@ export function Profile() {
 
             <section className="security-card">
               <p className="mono profile-section__title">Password</p>
-              {user.source === 'google' ? (
-                <p className="profile-card-page__lede">
-                  This account signs in with Google. There is no studio password to change.
-                </p>
-              ) : (
-                <form className="security-form" onSubmit={savePassword}>
+              <form className="security-form" onSubmit={savePassword}>
                   <label className="field">
                     <span className="mono">Current password</span>
                     <input type="password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} autoComplete="current-password" required />
@@ -456,9 +451,8 @@ export function Profile() {
                     <input type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" minLength={10} required />
                   </label>
                   <p className="mono profile-hint">At least 10 characters, with a letter and a number.</p>
-                  <button type="submit" className="btn btn--solid">Change password</button>
-                </form>
-              )}
+                <button type="submit" className="btn btn--solid">Change password</button>
+              </form>
             </section>
 
             <section className="security-card security-card--danger">

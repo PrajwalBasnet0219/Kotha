@@ -19,6 +19,8 @@ let applyingRemote = false;
 let syncEtag = '';
 let syncEtagUser = '';
 let syncPushFailed = false;
+let syncFailures = 0;
+let nextSyncRetryAt = 0;
 
 const SYNCED_IDS_KEY = 'kotha:synced-project-ids';
 
@@ -80,8 +82,16 @@ async function tokenOrRefresh(): Promise<string> {
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T | null> {
+  // Hard 20s ceiling so a hung connection cannot stall sync forever; callers
+  // retry on later ticks (with backoff after repeated failures).
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 20_000);
+  if (options.signal) {
+    if (options.signal.aborted) controller.abort();
+    else options.signal.addEventListener('abort', () => controller.abort(), { once: true });
+  }
   try {
-    const response = await fetch(`${API_BASE}${path}`, { credentials: 'include', ...options });
+    const response = await fetch(`${API_BASE}${path}`, { credentials: 'include', ...options, signal: controller.signal });
     if (!response.ok) {
       // Surface the server's reason (e.g. validation field paths) instead of
       // discarding it — a silent null hid why syncs kept failing.
@@ -93,6 +103,8 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T | 
     return (body.data ?? null) as T | null;
   } catch {
     return null;
+  } finally {
+    window.clearTimeout(timer);
   }
 }
 
@@ -370,13 +382,19 @@ export async function pushStudioToServer(): Promise<void> {
     const data = await authedRequest<SyncPayload>('/studio/sync', { method: 'POST', body: JSON.stringify(payload) });
     if (!data) {
       // Validation/size/session failure: keep every local plan, remember the
-      // failure so the periodic tick retries the push before pulling, and say
-      // so in the console instead of failing silently forever.
+      // failure so the periodic tick retries the push before pulling — with
+      // exponential backoff (6s doubling to a 2-minute cap) so a long outage
+      // is not retried every few seconds forever.
       syncPushFailed = true;
-      console.warn('[kotha] studio sync push failed; plans stay on this device and will retry.');
+      syncFailures += 1;
+      const delayMs = Math.min(120_000, 6_000 * 2 ** Math.min(syncFailures - 1, 5));
+      nextSyncRetryAt = Date.now() + delayMs;
+      console.warn(`[kotha] studio sync push failed; plans stay on this device and will retry in ${Math.round(delayMs / 1000)}s.`);
       return;
     }
     syncPushFailed = false;
+    syncFailures = 0;
+    nextSyncRetryAt = 0;
     mergeRemote(data.projects ?? [], data.users ?? [], data.activity ?? [], { authoritative: true });
   } finally {
     pushing = false;
@@ -453,7 +471,7 @@ export async function fetchPerson(id: string): Promise<UserRecord | null> {
     name: remote.name,
     email: remote.email ?? '',
     role: remote.role ?? 'client',
-    source: remote.source === 'google' ? 'google' : 'password',
+    source: 'password',
     secret: '',
     createdAt: remote.createdAt ?? new Date(0).toISOString(),
     profile: remote.profile ?? {},
@@ -495,9 +513,11 @@ export function startStudioSync(): () => void {
   const onBlueprint = () => scheduleStudioPush(1500);
   const onServerChanged = () => {
     // Retry a failed push before pulling, so an authoritative snapshot can
-    // never race ahead of work that only exists locally.
-    if (syncPushFailed) void pushStudioToServer();
-    else void pullStudioFromServer();
+    // never race ahead of work that only exists locally. Backoff gates the
+    // retry: unchanged ticks are skipped until the delay has elapsed.
+    if (syncPushFailed) {
+      if (Date.now() >= nextSyncRetryAt) void pushStudioToServer();
+    } else void pullStudioFromServer();
   };
   const onSession = () => {
     syncEtag = '';
