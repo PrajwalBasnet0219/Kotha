@@ -5,7 +5,9 @@ module.exports = {
   roots: ['<rootDir>/tests', '<rootDir>/src'],
   testMatch: ['**/*.test.ts'],
   setupFilesAfterEnv: ['<rootDir>/tests/setup.ts'],
-  testTimeout: 30000,
+  // Generous ceiling: suites boot an in-memory MongoDB in beforeAll, and a
+  // cold binary download on a fresh CI runner must not look like a failure.
+  testTimeout: 120000,
   maxWorkers: 1,
   passWithNoTests: true,
   clearMocks: true,

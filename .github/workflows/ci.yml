@@ -27,4 +27,10 @@ jobs:
       - run: npm ci
       - run: npm run build:shared
       - run: npm run typecheck
+      # Server suites spin up an in-memory MongoDB; download its binary in a
+      # dedicated step (no 30s hook cap) so test startup is deterministic.
+      - name: Pre-download in-memory MongoDB binary
+        working-directory: kotha-studio/server
+        timeout-minutes: 10
+        run: node -e "const { MongoMemoryServer } = require('mongodb-memory-server'); (async () => { const mongod = await MongoMemoryServer.create(); await mongod.stop(); console.log('mongod ready'); })().catch((err) => { console.error(err); process.exit(1); })"
       - run: npm test
