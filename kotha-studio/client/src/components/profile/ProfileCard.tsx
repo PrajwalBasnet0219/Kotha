@@ -33,7 +33,16 @@ export function Availability({ available }: { available?: boolean }) {
   );
 }
 
-export function ProfileCard({ designer }: { designer: UserRecord }) {
+export function ProfileCard({
+  designer,
+  marketPlans = [],
+  planCount = 0,
+}: {
+  designer: UserRecord;
+  /** This designer's published plans, shown so directory filters make sense. */
+  marketPlans?: Array<{ name: string; rooms: number; area: number }>;
+  planCount?: number;
+}) {
   const navigate = useNavigate();
   const profile = designer.profile ?? {};
   const avatar = profileImage(profile);
@@ -117,6 +126,18 @@ export function ProfileCard({ designer }: { designer: UserRecord }) {
         {profile.years ? ` · ${profile.years} yr${profile.years === 1 ? '' : 's'}` : ''}
       </p>
       {profile.bio ? <p className="designer-card__bio">{profile.bio}</p> : null}
+      {marketPlans.length ? (
+        <p className="mono designer-card__plans">
+          On market: {marketPlans.slice(0, 2).map((p) => p.name).join(' · ')}
+          {marketPlans.length > 2 ? ` +${marketPlans.length - 2} more` : ''}
+          {' '}— {marketPlans[0].rooms} room{marketPlans[0].rooms === 1 ? '' : 's'}
+          {marketPlans[0].area ? ` · ${marketPlans[0].area.toFixed(1)} m²` : ''}
+        </p>
+      ) : planCount ? (
+        <p className="mono designer-card__plans">
+          {planCount} plan{planCount === 1 ? '' : 's'} on the board
+        </p>
+      ) : null}
       {profile.specialties?.length ? (
         <ul className="tag-row" aria-label="Specialities">
           {profile.specialties.slice(0, 4).map((entry) => (

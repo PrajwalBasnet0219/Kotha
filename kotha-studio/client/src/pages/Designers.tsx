@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { useDb } from '../lib/store';
 import { fetchServerDesigners } from '../lib/designers';
+import { refreshPublicMarket } from '../lib/studioSync';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { AccountMenu } from '../components/layout/AccountMenu';
 import { ProfileCard } from '../components/profile/ProfileCard';
@@ -13,10 +14,14 @@ export function Designers() {
   const { user } = useAuth();
   const [query, setQuery] = useState('');
   const [specialty, setSpecialty] = useState('All');
+  const [work, setWork] = useState('all');
   const [serverDesigners, setServerDesigners] = useState<Awaited<ReturnType<typeof fetchServerDesigners>>>(null);
 
   useEffect(() => {
     let alive = true;
+    // Pull published plans once on mount (not in load(): merging emits
+    // db-changed, which would retrigger load() in a loop).
+    void refreshPublicMarket();
     const load = () => {
       void fetchServerDesigners().then((list) => {
         // Keep the last good snapshot on a failed poll; null only before first answer.
@@ -58,19 +63,60 @@ export function Designers() {
     return db.users.filter((entry) => entry.role === 'designer');
   }, [db.users, serverDesigners]);
 
-  const specialties = useMemo(() => {
-    const set = new Set<string>();
-    for (const designer of designers) {
-      for (const entry of designer.profile?.specialties ?? []) set.add(entry);
+  // Real plans per designer, from the synced store (published market plans
+  // are pulled above; own drafts only ever appear for their owner).
+  const plansByDesigner = useMemo(() => {
+    const map = new Map<string, { all: typeof db.projects; market: typeof db.projects }>();
+    for (const project of db.projects) {
+      if (!project.ownerId) continue;
+      const entry = map.get(project.ownerId) ?? { all: [], market: [] };
+      entry.all.push(project);
+      if (project.listing?.status === 'published') entry.market.push(project);
+      map.set(project.ownerId, entry);
     }
-    return [...set].sort((a, b) => a.localeCompare(b));
+    return map;
+  }, [db.projects]);
+
+  const specialtyCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const designer of designers) {
+      for (const entry of designer.profile?.specialties ?? []) {
+        counts.set(entry, (counts.get(entry) ?? 0) + 1);
+      }
+    }
+    return [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   }, [designers]);
+
+  const workOptions = useMemo(() => {
+    const has = (id: string, pred: (d: (typeof designers)[number]) => boolean) => ({
+      value: id,
+      count: designers.filter(pred).length,
+    });
+    return [
+      has('market', (d) => (plansByDesigner.get(d.id)?.market.length ?? 0) > 0),
+      has('plans', (d) => (plansByDesigner.get(d.id)?.all.length ?? 0) > 0),
+      has('available', (d) => d.profile?.available === true),
+      has('booked', (d) => d.profile?.available === false),
+    ].filter((option) => option.count > 0);
+  }, [designers, plansByDesigner]);
+
+  const workLabels: Record<string, string> = {
+    market: 'Has plans on the market',
+    plans: 'Has plans',
+    available: 'Taking new plans',
+    booked: 'Fully booked',
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return designers.filter((designer) => {
       const profile = designer.profile ?? {};
+      const plans = plansByDesigner.get(designer.id);
       if (specialty !== 'All' && !(profile.specialties ?? []).includes(specialty)) return false;
+      if (work === 'market' && !(plans?.market.length ?? 0)) return false;
+      if (work === 'plans' && !(plans?.all.length ?? 0)) return false;
+      if (work === 'available' && profile.available !== true) return false;
+      if (work === 'booked' && profile.available !== false) return false;
       if (!q) return true;
       const haystack = [
         designer.name,
@@ -78,14 +124,25 @@ export function Designers() {
         profile.studio,
         profile.location,
         profile.bio,
+        profile.years ? `${profile.years} years` : '',
+        profile.available === true ? 'taking new plans available' : profile.available === false ? 'fully booked' : '',
         ...(profile.specialties ?? []),
+        ...(plans?.all.map((p) => p.name) ?? []),
+        ...(plans?.market.map((p) => `${p.name} on market`) ?? []),
       ]
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [designers, query, specialty]);
+  }, [designers, query, specialty, work, plansByDesigner]);
+
+  const filtersActive = query.trim() !== '' || specialty !== 'All' || work !== 'all';
+  const clearFilters = () => {
+    setQuery('');
+    setSpecialty('All');
+    setWork('all');
+  };
 
   return (
     <div className="directory">
@@ -126,21 +183,37 @@ export function Designers() {
             <input
               type="search"
               value={query}
-              placeholder="Name, studio, city…"
+              placeholder="Name, studio, city, plan…"
               onChange={(event) => setQuery(event.target.value)}
             />
           </label>
           <label className="field field--inline">
             <span className="mono">Speciality</span>
             <select value={specialty} onChange={(event) => setSpecialty(event.target.value)}>
-              <option value="All">All</option>
-              {specialties.map((entry) => (
+              <option value="All">All ({designers.length})</option>
+              {specialtyCounts.map(([entry, count]) => (
                 <option key={entry} value={entry}>
-                  {entry}
+                  {entry} ({count})
                 </option>
               ))}
             </select>
           </label>
+          <label className="field field--inline">
+            <span className="mono">Plans &amp; work</span>
+            <select value={work} onChange={(event) => setWork(event.target.value)}>
+              <option value="all">Everyone ({designers.length})</option>
+              {workOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {workLabels[option.value]} ({option.count})
+                </option>
+              ))}
+            </select>
+          </label>
+          {filtersActive ? (
+            <button type="button" className="link-btn" onClick={clearFilters}>
+              Clear filters
+            </button>
+          ) : null}
           <p className="mono directory__count">
             {filtered.length.toString().padStart(2, '0')} designer{filtered.length === 1 ? '' : 's'}
           </p>
@@ -148,9 +221,21 @@ export function Designers() {
 
         {filtered.length ? (
           <div className="designer-grid">
-            {filtered.map((designer) => (
-              <ProfileCard key={designer.id} designer={designer} />
-            ))}
+            {filtered.map((designer) => {
+              const plans = plansByDesigner.get(designer.id);
+              return (
+                <ProfileCard
+                  key={designer.id}
+                  designer={designer}
+                  marketPlans={(plans?.market ?? []).map((p) => ({
+                    name: p.name,
+                    rooms: p.rooms,
+                    area: p.area,
+                  }))}
+                  planCount={plans?.all.length ?? 0}
+                />
+              );
+            })}
           </div>
         ) : (
           <div className="directory__empty">
@@ -159,9 +244,14 @@ export function Designers() {
             </p>
             <p className="directory__empty-lede">
               {designers.length
-                ? 'Try a broader search, or clear the speciality filter.'
+                ? 'Try a broader search, or clear the filters — search covers names, studios, cities, specialities and plan names.'
                 : 'Designer accounts appear here once they publish a profile.'}
             </p>
+            {designers.length && filtersActive ? (
+              <button type="button" className="btn" onClick={clearFilters}>
+                Clear filters
+              </button>
+            ) : null}
             {designers.length ? null : (
               <Link className="btn btn--solid" to={user ? '/profile' : '/signup'}>
                 {user ? 'Open your profile' : 'Open a plan'}

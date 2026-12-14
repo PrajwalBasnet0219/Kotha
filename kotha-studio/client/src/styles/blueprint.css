@@ -2778,3 +2778,57 @@
 /* Blueprint editor keeps authored wording in readable case; no forced all-caps. */
 .bp-shell,
 .bp-shell * { text-transform: none !important; }
+
+/* Mobile header + menus: anchored panels overflowed past the left edge
+   (triggers sit mid-bar). Pin them as a sheet under the top bar instead. */
+@media (max-width: 640px) {
+  .bp-top {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+  .bp-title {
+    width: min(56vw, 300px);
+    font-size: 20px;
+  }
+  .bp-back {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .bp-top__actions {
+    gap: 6px;
+  }
+  .bp-top__actions .bp-btn {
+    min-height: 44px;
+    padding: 10px 12px;
+  }
+  .bp-menu__panel {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    top: calc(env(safe-area-inset-top, 0px) + 140px);
+    min-width: 0;
+    max-height: calc(100dvh - 156px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    z-index: 95;
+  }
+  .bp-menu__panel > button {
+    min-height: 44px;
+    padding: 10px;
+  }
+  .bp-colour__picker {
+    max-width: calc(100vw - 32px);
+  }
+  .bp-toolstrip__btn {
+    min-width: 60px;
+    min-height: 52px;
+  }
+  .bp-modal {
+    padding: 12px;
+  }
+  .bp-modal__panel {
+    width: 100%;
+    max-height: calc(100dvh - 24px);
+  }
+}

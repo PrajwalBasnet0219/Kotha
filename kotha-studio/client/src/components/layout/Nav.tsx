@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider';
 import { ThemeToggle } from '../ui/ThemeToggle';
@@ -15,6 +15,7 @@ const LINKS = [
 
 export function Nav() {
   const { user } = useAuth();
+  const burgerRef = useRef<HTMLButtonElement>(null);
 
   const [stuck, setStuck] = useState(false);
   const [open, setOpen] = useState(false);
@@ -48,13 +49,31 @@ export function Nav() {
     if (!open) return;
     stopScroll();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') {
+        setOpen(false);
+        burgerRef.current?.focus({ preventScroll: true });
+      }
     };
     window.addEventListener('keydown', onKey);
+    const frame = requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>('.nav-sheet.is-open a')?.focus({ preventScroll: true });
+    });
     return () => {
       startScroll();
       window.removeEventListener('keydown', onKey);
+      cancelAnimationFrame(frame);
     };
+  }, [open]);
+
+  // Close if the viewport grows past the mobile breakpoint while open.
+  useEffect(() => {
+    if (!open) return;
+    const mq = window.matchMedia('(max-width: 980px)');
+    const onChange = (event: MediaQueryListEvent) => {
+      if (!event.matches) setOpen(false);
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
   }, [open]);
 
   const go = (href: string) => {
@@ -107,9 +126,11 @@ export function Nav() {
 
         <button
           type="button"
+          ref={burgerRef}
           className={`burger ${open ? 'is-open' : ''}`}
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
+          aria-controls="nav-sheet"
           aria-label={open ? 'Close menu' : 'Open menu'}
         >
           <span />
@@ -117,7 +138,7 @@ export function Nav() {
         </button>
       </header>
 
-      <div className={`nav-sheet ${open ? 'is-open' : ''}`} aria-hidden={!open}>
+      <div id="nav-sheet" className={`nav-sheet ${open ? 'is-open' : ''}`} aria-hidden={!open} inert={!open}>
         <div className="nav-sheet__inner">
           {LINKS.map((link, index) => (
             <a

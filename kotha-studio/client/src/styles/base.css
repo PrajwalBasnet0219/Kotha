@@ -395,64 +395,70 @@ button {
 
 .burger {
   display: none;
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   border: 0;
   background: none;
   padding: 0;
   position: relative;
   justify-self: end;
   cursor: pointer;
+  margin-right: -8px;
 }
 
 .burger span {
   position: absolute;
-  left: 8px;
-  right: 8px;
+  left: 12px;
+  right: 12px;
   height: 1px;
   background: var(--ink);
   transition: transform 0.4s var(--ease), top 0.4s var(--ease);
 }
 
 .burger span:first-child {
-  top: 14px;
+  top: 18px;
 }
 
 .burger span:last-child {
-  top: 20px;
+  top: 25px;
 }
 
 .burger.is-open span:first-child {
-  top: 17px;
+  top: 21px;
   transform: rotate(45deg);
 }
 
 .burger.is-open span:last-child {
-  top: 17px;
+  top: 21px;
   transform: rotate(-45deg);
 }
 
 .nav-sheet {
   position: fixed;
   inset: 0;
+  height: 100dvh;
   z-index: 65;
   background: var(--paper);
   transform: translateY(-100%);
   transition: transform 0.7s var(--ease);
   visibility: hidden;
+  pointer-events: none;
 }
 
 .nav-sheet.is-open {
   transform: none;
   visibility: visible;
+  pointer-events: auto;
 }
 
 .nav-sheet__inner {
   height: 100%;
-  padding: 110px var(--gutter) 40px;
+  padding: 110px var(--gutter) calc(24px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .nav-sheet__inner > a {
@@ -762,6 +768,8 @@ button {
   display: grid;
   place-items: center;
   padding: 22px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .dialog__scrim {
@@ -776,11 +784,28 @@ button {
 .dialog__card {
   position: relative;
   width: min(520px, 100%);
+  /* Tall cards (photo cropper, publish flow) must scroll inside the
+     viewport instead of overflowing centered and becoming unreachable. */
+  max-height: calc(100dvh - 44px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin !important;
   padding: 26px;
   background: var(--paper);
   border: 1px solid var(--ink);
   box-shadow: 0 50px 90px -30px rgba(0, 0, 0, 0.45);
   animation: dialogIn 0.55s var(--ease) both;
+}
+
+.dialog__card::-webkit-scrollbar {
+  display: block !important;
+  width: 8px !important;
+  height: auto !important;
+}
+
+.dialog__card::-webkit-scrollbar-thumb {
+  display: block !important;
+  background: var(--ink-38) !important;
 }
 
 @keyframes dialogIn {
@@ -979,6 +1004,65 @@ button {
 
   .dialog__card {
     padding: 20px;
+  }
+
+  /* Compact bar, scrollable sheet, roomy touch rows. */
+  .nav {
+    height: 64px;
+    column-gap: 12px;
+  }
+
+  .brand__word {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+  }
+
+  .nav-sheet__inner {
+    padding-top: 88px;
+    gap: 2px;
+  }
+
+  .nav-sheet__inner > a {
+    font-size: clamp(30px, 8.5vw, 42px);
+    padding: 14px 0;
+    min-height: 56px;
+    align-items: center;
+  }
+
+  .nav-sheet__foot {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding-top: 20px;
+  }
+
+  .nav-sheet__foot .btn,
+  .nav-sheet__foot .link-btn {
+    flex: 1 1 140px;
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .nav-sheet__foot .mono {
+    flex-basis: 100%;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+  }
+}
+
+@media (max-height: 600px) and (max-width: 980px) {
+  .nav-sheet__inner > a {
+    font-size: 26px;
+    padding: 8px 0;
+    min-height: 44px;
+  }
+
+  .nav-sheet__foot {
+    padding-top: 12px;
+    gap: 10px;
   }
 }
 

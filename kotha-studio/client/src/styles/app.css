@@ -1763,25 +1763,64 @@
   .shell {
     grid-template-columns: 1fr;
   }
+  /* Compact two-row header: brand + account on top, tabs scroll as one row. */
   .shell__side {
     position: static;
-    height: auto;
-    flex-direction: row;
-    flex-wrap: wrap;
+    height: fit-content;
+    align-content: start;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      'brand foot'
+      'nav nav';
     align-items: center;
-    gap: 12px;
-    padding: 14px var(--gutter);
+    gap: 8px 12px;
+    padding: 10px var(--gutter) 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--hair);
+    overflow: visible;
+  }
+  .shell__brand {
+    grid-area: brand;
+    min-height: 44px;
+    align-items: center;
   }
   .shell__nav {
+    grid-area: nav;
+    flex: none;
     flex-direction: row;
-    flex-wrap: wrap;
-    flex: 1;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 8px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .shell__nav::-webkit-scrollbar {
+    display: none;
+  }
+  .shell__nav-btn {
+    flex: 0 0 auto;
+    min-height: 44px;
+    align-items: center;
+    padding: 10px 14px;
+    white-space: nowrap;
   }
   .shell__side-foot {
+    grid-area: foot;
     margin-top: 0;
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
+    gap: 8px;
+  }
+  .shell__side-foot .account {
+    width: auto;
+  }
+  .shell__side-foot .account__btn {
+    width: auto;
+    min-height: 44px;
   }
   .form__grid,
   .form__grid--3 {
@@ -2860,4 +2899,46 @@
 .roof-balcony-toggle[aria-pressed='true'] {
   background: var(--ink);
   color: var(--paper);
+}
+
+/* Mobile account menu: anchored dropdowns overflowed the viewport
+   (off-screen left in the nav sheet, off the top in the shell header).
+   Pin sheet-style below the bar / above the sheet foot instead. */
+@media (max-width: 900px) {
+  .account__menu,
+  .shell__side-foot .account__menu {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    width: auto;
+    min-width: 0;
+    max-height: calc(100dvh - 120px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    z-index: 95;
+  }
+
+  .account__menu {
+    top: calc(env(safe-area-inset-top, 0px) + 84px);
+    bottom: auto;
+  }
+
+  .account--up .account__menu {
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
+  }
+
+  /* Shell header trigger sits at the top on mobile, so open downward. */
+  .shell__side-foot .account--up .account__menu {
+    top: calc(env(safe-area-inset-top, 0px) + 84px);
+    bottom: auto;
+  }
+
+  .account__btn {
+    min-height: 44px;
+  }
+
+  .account__item {
+    min-height: 48px;
+  }
 }

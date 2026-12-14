@@ -267,6 +267,12 @@
   color: var(--ink-38);
 }
 
+.designer-card__plans {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--ink-55);
+}
+
 .designer-card__bio {
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -1661,6 +1667,34 @@
   }
 }
 
+/* Small/short screens: shrink the crop stage so the actions fit, keep
+   Apply reachable, and give tabs/buttons proper touch height. The card
+   itself scrolls (see .dialog__card). */
+@media (max-width: 640px), (max-height: 780px) {
+  .image-picker--editor {
+    width: 100%;
+  }
+
+  .image-picker__viewport--avatar {
+    width: min(248px, 58vw);
+  }
+
+  .image-picker__tabs button {
+    min-height: 44px;
+  }
+
+  .image-picker__actions {
+    position: sticky;
+    bottom: 0;
+    background: var(--paper);
+    padding: 10px 0 calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .image-picker__actions .btn {
+    min-height: 44px;
+  }
+}
+
 .image-picker__viewport {
   position: relative;
   margin-top: 14px;
@@ -1967,3 +2001,21 @@
   animation: purchase-pulse 1.4s ease-in-out infinite;
 }
 @keyframes purchase-pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+
+/* Mobile: pin the header settings menu inside the viewport. */
+@media (max-width: 640px) {
+  .profile-menu__panel {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    top: calc(env(safe-area-inset-top, 0px) + 84px);
+    min-width: 0;
+    max-height: calc(100dvh - 100px);
+    overflow-y: auto;
+    z-index: 95;
+  }
+  .profile-menu__panel button {
+    min-height: 44px;
+    padding: 10px;
+  }
+}
