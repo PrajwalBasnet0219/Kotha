@@ -1,7 +1,7 @@
 import mongoose, { Schema, type InferSchemaType, type Model } from 'mongoose';
 import { ORDER_STATUSES } from '@kotha/shared';
 
-/** Line items are snapshots: an invoice must survive a product rename or a price change. */
+/** Line items are snapshots so old invoices survive product renames and price changes. */
 const orderItemSchema = new Schema(
   {
     furniture: { type: Schema.Types.ObjectId, ref: 'Furniture', required: true },
@@ -52,7 +52,7 @@ orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ 'payment.pidx': 1 }, { unique: true, sparse: true });
 orderSchema.index({ idempotencyKey: 1 }, { sparse: true });
 
-/** Only these transitions are legal. The service enforces them, not the schema. */
+/** Legal status transitions; enforced by the service, not the schema. */
 export const ORDER_TRANSITIONS: Record<string, string[]> = {
   pending_payment: ['paid', 'cancelled', 'failed'],
   paid: ['packing', 'cancelled'],

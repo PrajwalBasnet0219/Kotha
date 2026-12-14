@@ -5,10 +5,7 @@ export type CommandDef = {
   description: string;
 };
 
-/**
- * A CAD-style command catalogue. Aliases mirror the familiar AutoCAD keys so
- * the editor feels like a drafting tool, not a web form.
- */
+/** CAD-style command catalogue; aliases mirror familiar AutoCAD keys. */
 export const COMMANDS: CommandDef[] = [
   { name: 'select', aliases: ['s', 'sel'], usage: 'select', description: 'Select and drag objects' },
   { name: 'wall', aliases: ['w', 'l', 'line'], usage: 'wall', description: 'Draw a wall run' },

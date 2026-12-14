@@ -23,7 +23,7 @@ export type OrbitEntry = {
   lane: 'back' | 'front';
   /** Where the object sits on the lemniscate, in radians. */
   phase: number;
-  /** Radians per second. Shared so the spacing between items holds. */
+  /** Radians per second; shared so item spacing holds. */
   speed: number;
   /** Static lean, degrees. */
   tilt: number;
@@ -37,11 +37,7 @@ const TAU = Math.PI * 2;
 const step = TAU / 14;
 const phase = (i: number) => i * step + 0.22;
 
-/**
- * Fourteen objects on one loop. Alternate lanes so half pass under the
- * wordmark and half pass over it — the eye reads that as depth without a
- * single 3D transform.
- */
+/** Fourteen objects on one loop, alternating lanes so the eye reads depth. */
 export const ORBIT: OrbitEntry[] = [
   { id: 'chair', label: 'Lounge chair', size: 58, lane: 'front', phase: phase(0), speed: 0.15, tilt: -6, scatterDist: 70, scatterAngle: -0.6, Art: ChairArt },
   { id: 'plan', label: 'Tracing sheet', size: 86, lane: 'back', phase: phase(1), speed: 0.15, tilt: 8, scatterDist: 90, scatterAngle: -1.5, Art: PlanArt },

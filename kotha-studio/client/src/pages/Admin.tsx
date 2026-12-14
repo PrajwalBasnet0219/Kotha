@@ -274,8 +274,7 @@ export function Admin() {
     const project = db.projects.find((entry) => entry.id === id);
     if (!project) return;
 
-    // Admin `ready` means publish, not a raw `project.status` edit. It still
-    // goes through review, escalated sign-off, approval, and market listing.
+    // Admin `ready` means publish through full review, not a raw status edit.
     if (status === 'ready') {
       const result = adminPublishProject(project, actor);
       if (!result.ok) pushNotice(result.error ?? 'That plan cannot be published yet.', 'error');
@@ -311,11 +310,7 @@ export function Admin() {
     );
   };
 
-  /**
-   * Market actions use the same review path as the studio: approval, escalated
-   * owner sign-off when required, publishing, and the audit log. No direct
-   * listing-status toggle can bypass it.
-   */
+  /** Market actions share the studio review path; nothing bypasses approval. */
   const publishListing = (project: ProjectRecord) => {
     const result = adminPublishProject(project, actor);
     if (!result.ok) {

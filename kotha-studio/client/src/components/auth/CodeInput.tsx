@@ -11,12 +11,7 @@ type Props = {
 
 const LENGTH = 6;
 
-/** Six-digit verification field on the site sheet design.
- *
- *  One box per digit; `inputMode="numeric"`, `autoComplete="one-time-code"` on
- *  the first cell, arrow/backspace/delete navigation, paste-a-code, and a live
- *  `aria-label`. Inside the sign-up code sheet it sits on the same paper,
- *  hairlines and type as the rest of the auth sheet. */
+/** Six-digit code field with paste, arrow/backspace navigation and live labels. */
 export function CodeInput({ value, onChange, disabled = false, error, label = 'Verification code', autoFocus = true }: Props) {
   const refs = useRef<Array<HTMLInputElement | null>>([]);
 
@@ -29,7 +24,6 @@ export function CodeInput({ value, onChange, disabled = false, error, label = 'V
   useEffect(() => {
     if (!autoFocus) return;
     refs.current[Math.min(value.length, LENGTH - 1)]?.focus();
-    // run once when it appears
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoFocus]);
 

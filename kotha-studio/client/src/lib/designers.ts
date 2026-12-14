@@ -27,9 +27,7 @@ function toUserRecord(entry: ServerDesigner): UserRecord {
   };
 }
 
-/** Public directory of designer accounts saved server-side. `null` means the
- *  request failed, so callers can keep a local fallback instead of pretending
- *  the directory is empty. */
+/** Public designer directory; null on failure so callers keep a local fallback. */
 export async function fetchServerDesigners(): Promise<UserRecord[] | null> {
   try {
     const response = await fetch(`${API_BASE}/designers`, { credentials: 'include' });

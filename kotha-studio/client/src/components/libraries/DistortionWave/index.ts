@@ -1,8 +1,5 @@
-/* Distortion waves for React.
-
-   <DistortionWave> is the component. WaveController is the same wave
-   without React, for any element. The model and the renderer are exported
-   for those who want to draw the wave themselves. */
+/* Distortion waves for React: <DistortionWave>, plus the WaveController,
+   model and renderer for drawing the wave without React. */
 
 export { DistortionWave } from "./DistortionWave";
 export type { DistortionWaveHandle, DistortionWaveProps } from "./DistortionWave";

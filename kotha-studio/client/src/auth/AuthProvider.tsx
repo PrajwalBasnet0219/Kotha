@@ -70,7 +70,7 @@ function writeSession(userId: string | null, remember = true): void {
   } catch {
     /* session still lives in memory */
   }
-  // Let live sync (and anything else) react to sign-in / sign-out.
+  // Notify live sync on sign-in/out.
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('kotha:session-changed'));
 }
 
@@ -143,14 +143,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const user = useMemo(() => {
     const found = db.users.find((entry) => entry.id === userId);
     if (!found || found.deletedAt) return null;
-    // Local project bootstrap: the owner's account can always reach /admin.
+    // Owner bootstrap for /admin.
     if (isOwnerEmail(found.email) && found.role !== 'admin') {
       return { ...found, role: 'admin' as const };
     }
     return found;
   }, [db.users, userId]);
 
-  // A removed, closed or role-changed account must never keep a stale session.
+  // Drop stale sessions for removed/closed/role-changed accounts.
   useEffect(() => {
     if (userId) {
       const found = db.users.find((entry) => entry.id === userId);
@@ -180,8 +180,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (found && (await verifyPassword(password, found.secret))) {
         clearFailures(address);
-        // Accounts created before PBKDF2 used a 32-bit FNV digest. Upgrade the
-        // stored digest on the next successful sign-in.
+        // Upgrade legacy FNV digests on successful sign-in.
         if (found.secret && !found.secret.startsWith('pbkdf2$')) {
           const upgradedSecret = await hashPassword(password);
           found.secret = upgradedSecret;
@@ -192,8 +191,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             ),
           }));
         }
-        // The studio owner address is always an admin, even if the local record
-        // was created before it was promoted. Admin sign-in reads this role.
+        // Owner address is always admin.
         const signedIn: UserRecord =
           isOwnerEmail(address) && found.role !== 'admin'
             ? { ...found, role: 'admin' as const }
@@ -211,8 +209,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return enter(signedIn, remember);
       }
 
-      // Not on this device, or the password was changed on another one: let the
-      // API (the source of truth for accounts) verify it and cache the record.
+      // Not on device / changed elsewhere: verify via API.
       {
         const { serverSignIn } = await import('../lib/otp');
         const remote = await serverSignIn(address, password);
@@ -262,27 +259,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [db.users, enter],
   );
 
-  /**
-   * Called only after `/auth/signup/verify` has accepted the Gmail code. This
-   * is the point where the local account (and its starter plan) is written.
-   */
+  /** Writes the local account + starter plan after the API verified the signup code. */
   const completeSignup = useCallback(
     async (entry: UserRecord, _password: string, remember = true): Promise<Result> => {
       const address = entry.email.trim().toLowerCase();
       if (!address) return { ok: false, error: 'The verified email address is missing.' };
-      // No reserved/owner address: anyone can create an account. The studio
-      // owner address simply lands as an admin (see below); nothing is
-      // tombstoned or reserved on close.
+      // No reserved addresses; owner address just becomes admin.
 
       const existing = db.users.find((item) => item.email === address);
       if (existing) {
-        // Re-creating a previously-closed address revives it; no tombstone.
+        // Revive a previously closed address (no tombstone).
         const merged = {
           ...existing,
           ...entry,
           role: isOwnerEmail(address) || entry.role === 'admin' ? 'admin' : existing.role,
           source: 'password',
-          // The server owns password hashes; nothing secret is kept on device.
+          // Server owns password hashes; nothing secret stored locally.
           secret: '',
           deletedAt: undefined,
         } as UserRecord;
@@ -397,7 +389,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (nextPassword === currentPassword) {
         return { ok: false, error: 'Choose a password you have not used here before.' };
       }
-      // The server verifies the current password and stores the new hash.
+      // Server verifies current password and stores the new hash.
       const { changeServerPassword } = await import('../lib/otp');
       const changed = await changeServerPassword(currentPassword, nextPassword);
       if (!changed.ok) return { ok: false, error: changed.error };
@@ -420,8 +412,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const deleteAccount = useCallback(async (): Promise<Result> => {
     if (!user) return { ok: false, error: 'Sign in to manage your account.' };
-    // Actually delete: remove the account entirely (no tombstone, no reserved
-    // email). Also removes the server account and any pending sign-up.
+    // Hard delete: no tombstone; email becomes reusable.
     const { deleteServerAccount } = await import('../lib/otp');
     const removed = await deleteServerAccount();
     if (!removed) return { ok: false, error: 'Could not permanently delete your account. Please try again.' };

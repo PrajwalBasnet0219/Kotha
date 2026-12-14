@@ -3,9 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { AccessShell } from '../components/auth/AccessShell';
 
-/** Admin sign in. Email and password only: admin accounts are provisioned by
- *  the studio, never self-registered, and a member account is turned away
- *  here even when its password is right. */
+/** Admin-only sign in; member accounts are rejected even with a valid password. */
 export function AdminLogin() {
   const navigate = useNavigate();
   const location = useLocation();

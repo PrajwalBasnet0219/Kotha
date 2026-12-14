@@ -1,13 +1,7 @@
 import type { Role, UserRecord } from './store';
 import { readAccessToken, writeAccessToken } from './tokenStore';
 
-/**
- * Sign-up / reset verification codes.
- *
- * The published site serves the API from the same Vercel service, so a
- * relative `/api/v1` works everywhere. Set `VITE_API_URL` only when the API
- * lives on another host.
- */
+/** Signup/reset codes; `/api/v1` is relative unless VITE_API_URL points elsewhere. */
 const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined)?.trim() || '/api/v1').replace(
   /\/$/,
   '',
@@ -43,8 +37,7 @@ export type RequestResult =
   | { ok: false; error: string; code?: string };
 
 async function post(path: string, body: unknown): Promise<{ ok: boolean; status: number; body: unknown }> {
-  // SMTP on a host that blocks port 465/587 can hang for a long time. Give the
-  // request a hard ceiling so the button never spins forever.
+  // SMTP can hang; hard 25s ceiling so the button never spins forever.
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), 25_000);
   try {
@@ -90,8 +83,7 @@ function toUserRecord(raw: ServerUser): UserRecord | null {
     email,
     role,
     source: 'password',
-    // The local store keeps a hash for offline-friendly sign-in. The server
-    // remains the source of truth for creating the account.
+    // The local hash supports offline sign-in; the server remains the source of truth.
     secret: '',
     createdAt: raw.createdAt ?? new Date().toISOString(),
     profile: raw.avatarUrl ? { avatarUrl: raw.avatarUrl } : undefined,

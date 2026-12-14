@@ -19,8 +19,7 @@ export function Designers() {
     let alive = true;
     const load = () => {
       void fetchServerDesigners().then((list) => {
-        // Keep the last successful server snapshot on a failed poll. `null`
-        // only falls back to the local cache before the first answer.
+        // Keep the last good snapshot on a failed poll; null only before first answer.
         if (alive && list) setServerDesigners(list);
       });
     };
@@ -41,9 +40,7 @@ export function Designers() {
   }, []);
 
   const designers = useMemo(() => {
-    // The server directory is authoritative once it answers: a deleted or
-    // removed account must not linger in a browser that still has an old local
-    // cache. Local profile fields are only layered onto people the server has.
+    // Server directory wins once it answers; stale local-only accounts must not linger.
     if (serverDesigners) {
       const local = new Map(db.users.map((entry) => [entry.id, entry]));
       return serverDesigners.map((entry) => {

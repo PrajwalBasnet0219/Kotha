@@ -81,7 +81,7 @@ export const signupRequest = asyncHandler(async (req, res) => {
     password: body.password,
     role: body.role === 'designer' ? 'designer' : 'client',
   });
-  // A code is always required; the session is only issued by `signupVerify`.
+  // The session is only issued by `signupVerify`, never here.
   return ok(res, { expiresInSeconds: result.expiresInSeconds, verificationRequired: true });
 });
 
@@ -122,7 +122,7 @@ export const refresh = asyncHandler(async (req, res) => {
   return ok(res, sessionResponse(session));
 });
 
-/** Permanent account removal. */
+/** Account removal is disabled while soft-lock is on. */
 const SOFT_LOCK_ACCOUNTS_ENABLED = true;
 
 export const deleteMe = asyncHandler(async (req, res) => {

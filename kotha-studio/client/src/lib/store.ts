@@ -11,7 +11,7 @@ export const isOwnerEmail = (email: string) =>
 export type ProductState = 'published' | 'draft' | 'archived';
 export type ProjectState = 'draft' | 'in-review' | 'ready';
 
-/** The eight-state publishing lifecycle from the studio's flow map. */
+/** Publishing lifecycle states from the studio's flow map. */
 export type LifecycleState =
   | 'draft'
   | 'submitted'
@@ -77,7 +77,7 @@ export type UserRecord = {
   email: string;
   role: Role;
   source: 'password';
-  /** Local digest while the API is being built. The API will own real hashing. */
+  /** Local digest for device-level accounts; server passwords use bcrypt. */
   secret: string;
   createdAt: string;
   profile?: UserProfile;
@@ -204,10 +204,7 @@ export function uid(prefix: string): string {
   return `${prefix}_${random}`;
 }
 
-/**
- * Local-only digest used for accounts created before PBKDF2 was added.
- * Legacy local digests are upgraded on login; server passwords use bcrypt.
- */
+/** Legacy local digest; upgraded to PBKDF2 on login (server passwords use bcrypt). */
 export function localHash(value: string): string {
   let hash = 0x811c9dc5;
   const salted = `kotha::${value}`;
@@ -267,15 +264,9 @@ export function passwordIssue(value: string): string | null {
   return null;
 }
 
-/**
- * Nothing in the client can provision an admin. Administrator accounts are
- * created server-side only; the old public invite constant has been removed.
- */
+/** Nothing client-side can provision an admin; admin accounts are created server-side only. */
 
-/**
- * Catalogue pieces added after the first release. Kept separate so an existing
- * local database can receive them without losing any edits to the old entries.
- */
+/** Pieces added after first release; merged into an existing local db without touching edits. */
 const CATEGORY_ADDITIONS: Category[] = [
   { id: 'cat_structural', name: 'Structural' },
   { id: 'cat_bedroom', name: 'Bedroom' },
@@ -329,8 +320,7 @@ const CATALOG_ADDITIONS: Product[] = [
 
 function seed(): Db {
   return {
-    // No seeded accounts. Every account is created through signup, so the
-    // product never depends on a demo login.
+    // No seeded accounts.
     users: [],
     categories: [
       { id: 'cat_seating', name: 'Seating' },
@@ -501,8 +491,7 @@ function read(): Db {
       deletedAccounts: parsed.deletedAccounts ?? [],
     };
 
-    // Catalogue growth: add the pieces and groups introduced after this local
-    // database was first saved. Existing entries are left untouched.
+    // Merge catalogue additions without overwriting existing entries.
     const missingProducts = CATALOG_ADDITIONS.filter(
       (entry) => !db.products.some((product) => product.id === entry.id),
     );
@@ -515,8 +504,7 @@ function read(): Db {
       window.localStorage.setItem(KEY, JSON.stringify(db));
     }
 
-    // The owner address was once entered with an extra "k". Move that local
-    // account onto the correct address so its plans and profile are kept.
+    // One-time typo fix for the owner email.
     const TYPO_KEY = 'kotha:owner-email-fix:v1';
     if (!window.localStorage.getItem(TYPO_KEY)) {
       const typo = 'reikuozak96@gmail.com';
@@ -531,7 +519,7 @@ function read(): Db {
       window.localStorage.setItem(KEY, JSON.stringify(db));
     }
 
-    // One-time local bootstrap so the project owner can reach /admin.
+    // One-time local admin bootstrap.
     if (!window.localStorage.getItem(PROMOTE_KEY)) {
       db.users = db.users.map((entry) =>
         BOOTSTRAP_ADMINS.includes(entry.email.trim().toLowerCase())
@@ -575,8 +563,7 @@ export function mutate(fn: (db: Db) => Db): void {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(cache));
   } catch {
-    // Quota exceeded must not fail silently: the in-memory session keeps
-    // working, but a reload would lose this work. Say so once per session.
+    // Storage full: keep in-memory state, warn once.
     if (!storageFullWarned) {
       storageFullWarned = true;
       console.warn('[kotha] browser storage is full; changes will not survive a reload.');

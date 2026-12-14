@@ -1,8 +1,5 @@
-// Vercel serverless entry. Every /api/* request is rewritten here (see
-// vercel.json) and handed to the same Express app that runs on a normal
-// server. The Mongo connection is opened once per warm function instance and
-// reused. Live co-op rooms use shared MongoDB + membership-checked HTTP
-// endpoints in server/src/routes/collabHttp.ts (Vercel-compatible polling).
+// Vercel serverless entry (see vercel.json). One Mongo connection is reused per
+// warm instance; co-op rooms use shared Mongo + HTTP polling (collabHttp).
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { app } from '../server/src/app';
 import { connectDb } from '../server/src/db';

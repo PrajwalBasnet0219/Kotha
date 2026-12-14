@@ -497,7 +497,7 @@ export function Profile() {
         busy={deleting}
         onCancel={() => { if (!deleting) setConfirmClose(false); }}
         onConfirm={async () => {
-          if (!SOFT_LOCK_ACCOUNTS_ENABLED) return; // temporary testing guard
+          if (!SOFT_LOCK_ACCOUNTS_ENABLED) return;
           setDeleting(true);
           const result = await deleteAccount();
           setDeleting(false);

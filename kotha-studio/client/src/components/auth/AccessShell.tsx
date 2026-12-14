@@ -7,9 +7,9 @@ export type AccessRole = 'client' | 'designer';
 
 type AccessShellProps = {
   kind: AccessKind;
-  /** Signup only: the role picked so far, so the left panel can preview it. */
+  /** Signup only: role picked so far, previewed in the left panel. */
   role?: AccessRole;
-  /** Signup only: 1-based step, shown as a progress strip above the form. */
+  /** Signup only: 1-based progress step shown above the form. */
   step?: 1 | 2 | 3;
   eyebrow: string;
   title: string;
@@ -63,7 +63,6 @@ const ROLE_POINTS: Record<AccessRole, Array<[string, string]>> = {
 function PlanToRoom() {
   return (
     <svg className="ax-art__figure" viewBox="0 0 420 190" fill="none" aria-hidden="true">
-      {/* plan */}
       <g stroke="currentColor" strokeWidth="1.2">
         <rect x="14" y="40" width="150" height="104" />
         <path d="M14 92 H 100 V 144" opacity="0.6" />
@@ -76,13 +75,11 @@ function PlanToRoom() {
       <text x="89" y="21" textAnchor="middle" fontFamily="monospace" fontSize="8" fill="currentColor" opacity="0.7">4200</text>
       <text x="196" y="96" fontFamily="monospace" fontSize="8" fill="currentColor" opacity="0.7">3600</text>
 
-      {/* arrow */}
       <g stroke="currentColor" strokeWidth="1" opacity="0.7">
         <path d="M206 92 H 246" strokeDasharray="3 4" />
         <path d="M240 86 l 8 6 l -8 6" />
       </g>
 
-      {/* room standing up */}
       <g stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round">
         <path d="M338 168 L 410 130 L 338 92 L 266 130 Z" opacity="0.7" />
         <path d="M266 130 V 66 L 338 28 V 92" />

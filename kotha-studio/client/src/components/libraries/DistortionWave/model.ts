@@ -1,9 +1,6 @@
-/* Distortion waves — the timeline, ported line for line from DistortionWavesKit
-   (packages/distortion-waves/ports/ios/DistortionWavesKit: WaveFront.swift,
-   WaveParticles.swift, WaveRim.swift, DistortionWaveStyle.swift). Everything on
-   screen is a pure function of one progress number, so the React component and
-   the SwiftUI library move alike. Lengths are in points (CSS pixels on the
-   web), times in seconds. */
+/* Distortion waves — the timeline, ported line for line from DistortionWavesKit.
+   Everything on screen is a pure function of one progress number, so the React
+   component and the SwiftUI library move alike. Lengths in points, times in seconds. */
 
 export type WaveType = "vertical" | "horizontal" | "center";
 export type RGB = [number, number, number];
@@ -204,8 +201,7 @@ export function defaultStyle(type: WaveType): WaveStyle {
   };
 }
 
-/** Seconds for the whole of it, by when the swell has settled, the edges have
-    cleared and the last dot has faded. */
+/** Seconds for the whole of it: swell settled, edges cleared, last dot faded. */
 export function duration(s: WaveStyle): number {
   return s.anticipation + Math.max(s.travel * 0.6, s.linger + s.rimFade, s.linger + s.hairlineLinger + s.hairlineFade, s.particleLife);
 }
@@ -334,8 +330,7 @@ const SETTLE_START = 0.2;
 const SETTLE_END = 0.55;
 
 /** Where the wave is at `progress`, 0–1 of its duration (WaveFront.init).
-    Give `out` to have it filled in rather than a new front made: a frame
-    loop keeps one, and leaves the collector nothing to pick up. */
+    Give `out` to fill an existing front instead of allocating one per frame. */
 export function waveFront(progress: number, source: Rect, width: number, height: number, style: WaveStyle, focus?: Point | null, out?: Front): Front {
   const dur = duration(style);
   const t = Math.min(Math.max(progress, 0), 1) * dur;
@@ -499,8 +494,7 @@ export interface Spot {
   a: number;
 }
 
-/** A particle's place and opacity at this point of the wave. Give `out` to
-    have it filled in rather than a new spot made for every particle. */
+/** A particle's place and opacity at this point of the wave; `out` avoids allocating. */
 export function particleAt(p: Particle, front: Front, source: Rect, style: WaveStyle, out: Spot = { x: 0, y: 0, a: 0 }): Spot {
   const twinkle = 0.5 + 0.5 * Math.sin(front.time * p.twinkleRate + p.phase);
   const glint = p.brightness * (0.7 + 0.3 * twinkle);

@@ -11,7 +11,7 @@ import type { Floor, FurnitureItem, Human, Opening, Pt, Wall } from '../../bluep
 
 type SceneProps = {
   floor: Floor;
-  /** Every floor in the project; used to stack the building preview. */
+  /** All project floors; used to stack the building preview. */
   floors?: Floor[];
   stacked?: boolean;
   wallHeight: number;
@@ -19,7 +19,7 @@ type SceneProps = {
   ghostOpacity?: number;
   /** Drafting render mode for the 3D viewport. */
   renderMode?: 'wireframe' | 'shaded' | 'technical';
-  /** Multiplies the opacity of every surface (read-only view control). */
+  /** Scales surface opacity (read-only view control). */
   surfaceOpacity?: number;
   /** Show the drafting grid under the room. */
   showGrid?: boolean;
@@ -29,7 +29,7 @@ type SceneProps = {
   onSelect: (kind: 'furniture' | 'opening', id: string) => void;
   onMoveFurniture: (id: string, x: number, y: number) => void;
   onMoveOpening: (id: string, offset: number) => void;
-  /** Whole-room orbit: spin continuously, step by 30°, or return to the start view. */
+  /** Orbit controls: spin continuously, step 30°, or reset the view. */
   autoRotate?: boolean;
   orbitCommand?: { id: number; delta: number } | null;
   resetKey?: number;
@@ -104,9 +104,8 @@ function SceneRenderMode({
           opacity: number;
         };
         mat.userData.kothaRenderOriginal = original;
-        // Invisible helpers (the ground plane that only catches drags) must
-        // stay invisible in every mode; forcing their opacity to 1 painted a
-        // giant slab over the scene, especially obvious in dark mode.
+        // Invisible helpers (ground plane) must stay invisible in every mode;
+        // forcing opacity to 1 painted a slab over the scene.
         if (original.opacity === 0) {
           mat.opacity = 0;
           mat.transparent = true;

@@ -32,8 +32,8 @@ export function createApp(): express.Express {
   app.set('trust proxy', env.TRUST_PROXY);
 
   app.use(requestId);
-  // Keep the 3D/font assets working without loosening scripts. Inline styles
-  // are required by React style props; inline scripts are never allowed.
+  // Keep 3D/font assets working without loosening scripts. Inline styles are
+  // needed by React style props; inline scripts are never allowed.
   const wsOrigins = corsOrigins
     .map((origin) => origin.replace(/^http/, 'ws'))
     .filter((origin, index, list) => list.indexOf(origin) === index);
@@ -73,12 +73,10 @@ export function createApp(): express.Express {
   app.use(globalLimiter);
 
   app.use('/api', apiRouter);
-  // The client build and older env examples address the API as /api/v1.
-  // Keep both prefixes so a deployment does not depend on which one is used.
+  // Older clients and env examples use /api/v1; keep both prefixes.
   app.use('/api/v1', apiRouter);
 
-  // A single-service host can serve the built client too. Vercel serves it
-  // from the CDN, so this only matters for self-hosted or local runs.
+  // Serve the built client when self-hosted; Vercel serves it from the CDN.
   const clientDist = path.resolve(__dirname, '../../client/dist');
   const indexFile = path.join(clientDist, 'index.html');
   if (existsSync(indexFile)) {

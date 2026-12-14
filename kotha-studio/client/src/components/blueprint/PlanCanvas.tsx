@@ -101,7 +101,7 @@ type Drag =
 
 const zip = 'kotha-' + Math.random().toString(36).slice(2, 8);
 
-/** Shortest distance from a point to a line segment, in plan millimetres. */
+/** Distances in plan millimetres. */
 function distanceToSegment(p: Pt, a: Pt, b: Pt): number {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
@@ -201,7 +201,7 @@ function wallOnRoomBoundary(room: Room, wall: Wall): boolean {
   return pointOnRoomBoundary(room, wall.a) && pointOnRoomBoundary(room, wall.b);
 }
 
-/** Walls wholly on room boundary + not shared with rooms / duplicate walls. */
+/** Room-boundary walls not shared with another room or duplicated. */
 function exclusiveRoomWallIds(floor: Floor, roomId: string): Set<string> {
   const room = floor.rooms.find((entry) => entry.id === roomId);
   const ids = new Set<string>();
@@ -237,8 +237,7 @@ function outwardNormal(wall: Wall, floor: Floor): Pt {
   return normal;
 }
 
-/** Recognisable plan symbols instead of a bare rectangle. Drawn in the
- *  item's local millimetres, so the parent's rotate() keeps them aligned. */
+/** Plan symbol drawn in local millimetres, so the parent rotate() stays aligned. */
 function FurnitureSymbol({
   item,
   invalid,
@@ -426,7 +425,7 @@ export function PlanCanvas({
   const [zoom, setZoom] = useState(0.12);
   const [draft, setDraft] = useState<Pt[]>([]);
   const [hover, setHover] = useState<Pt | null>(null);
-  /** The object under the pointer, outlined in blue while the Select tool is active. */
+  /** Object under the pointer, outlined while Select is active. */
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [rectStart, setRectStart] = useState<Pt | null>(null);
   const [measureStart, setMeasureStart] = useState<Pt | null>(null);
@@ -568,8 +567,7 @@ export function PlanCanvas({
 
   const commitFloor = (updater: (current: Floor) => Floor) => onChange(updater);
 
-  /** Eraser: remove whole freehand strokes the pointer touches. Only sketches
-   *  are affected — walls, furniture and notes are left alone. */
+  /** Eraser removes whole freehand strokes; walls, furniture and notes are untouched. */
   const eraseSketchesAt = (p: Pt) => {
     const radius = 150;
     const hit = (floor.sketches ?? []).filter((sketch) => {
@@ -808,8 +806,7 @@ export function PlanCanvas({
     if (tool === 'note') return placeNote(snapPt(toWorld(event)));
     if (tool === 'human') return placeHuman(snapPt(toWorld(event)));
     if (tool === 'block') return onPlaceBlock?.(snapPt(toWorld(event)));
-    // Select tool on empty sheet: begin a marquee. A click without movement
-    // still clears the selection.
+    // Select on empty sheet: start a marquee; a click without movement clears selection.
     onHighlight([]);
     setDrag({ kind: 'marquee', start: p, current: p, moved: false });
     (event.currentTarget as Element).setPointerCapture(event.pointerId);
@@ -1970,8 +1967,7 @@ export function PlanCanvas({
           />
         ) : null}
 
-        {/* The selection rectangle has to be visible, otherwise the Select
-            tool looks broken on an empty sheet. */}
+        {/* Must stay visible, or Select looks broken on an empty sheet. */}
         {drag?.kind === 'marquee' && drag.moved ? (
           <rect
             x={Math.min(drag.start.x, drag.current.x)}
@@ -1988,8 +1984,7 @@ export function PlanCanvas({
           />
         ) : null}
 
-        {/* Live co-op cursors. Each one carries the other person's colour and
-            the tool they have selected, so you can see what they are about to do. */}
+        {/* Live co-op cursors with each person's colour and tool. */}
         {cursors
           .filter((cursor) => !cursor.floorId || cursor.floorId === floor.id)
           .map((cursor) => {

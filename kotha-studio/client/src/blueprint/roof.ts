@@ -1,15 +1,8 @@
 import type { Floor, Pt, Roof } from './types';
 
 /**
- * Footprint samples used to bound the roof.
- *
- * Balconies are excluded by default (`includeBalcony` defaults to false):
- * a roof should cover the house, not the open balcony. Excluding only the
- * balcony *room* points is not enough — the walls drawn around a balcony
- * also bound the roof, so walls that belong solely to a balcony (every
- * sampled point on a balcony edge, and not on any indoor room edge) are
- * left out too. Walls shared with an indoor room stay, because they are
- * the house edge the roof must still cover.
+ * Balconies stay out of the roof by default: it covers the house, not the open
+ * balcony. Balcony-only walls go too; walls shared with indoor rooms stay.
  */
 export function roofFootprintPoints(floor: Floor, roof: Roof): Pt[] {
   const includeBalcony = roof.includeBalcony ?? false;

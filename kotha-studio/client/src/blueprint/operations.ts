@@ -11,7 +11,7 @@ export type SelectionIds = {
   notes: Set<string>;
 };
 
-/** Split a flat list of object ids (as produced by the marquee) by prefix. */
+/** Split marquee ids by object-id prefix. */
 export function splitSelection(ids: string[]): SelectionIds {
   const out: SelectionIds = {
     walls: new Set(),
@@ -226,11 +226,7 @@ function lineIntersection(a: Pt, b: Pt, c: Pt, d: Pt): { point: Pt; t: number; u
   return { point: { x: a.x + r.x * t, y: a.y + r.y * t }, t, u };
 }
 
-/**
- * Trim or extend one end of a wall to the nearest crossing wall.
- * `trim` shortens the wall to the first intersection inside its run;
- * `extend` pushes the end out to the first intersection beyond it.
- */
+/** Trim or extend one wall end to the nearest crossing: trim shortens inside, extend pushes past. */
 export function trimOrExtendWall(
   floor: Floor,
   wallId: string,
@@ -442,7 +438,7 @@ export function scaleSelection(floor: Floor, ids: SelectionIds, factor: number):
   };
 }
 
-/** Rectangular array: repeat the selection across rows and columns. */
+/** Rectangular array copy; rows and columns are capped at 20. */
 export function arraySelection(
   floor: Floor,
   ids: SelectionIds,

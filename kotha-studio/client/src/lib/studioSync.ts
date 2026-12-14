@@ -25,12 +25,7 @@ let nextSyncRetryAt = 0;
 
 const SYNCED_IDS_KEY = 'kotha:synced-project-ids';
 
-/**
- * Projects the server has acknowledged at least once on this device.
- * An authoritative snapshot may only prune ids from this set: a plan that
- * exists only locally (its push failed validation/size/session) must never
- * be deleted by a pull — that is how submitted plans vanished locally.
- */
+/** Server-acknowledged ids; only these may be pruned by an authoritative pull. */
 function readSyncedIds(): Set<string> {
   try {
     const raw = window.localStorage.getItem(SYNCED_IDS_KEY);
@@ -45,7 +40,7 @@ function writeSyncedIds(ids: Set<string>): void {
   try {
     window.localStorage.setItem(SYNCED_IDS_KEY, JSON.stringify([...ids]));
   } catch {
-    /* tracking is best-effort; keeping the plan locally is the safe side */
+    /* Best-effort; keeping local plans is safer. */
   }
 }
 
@@ -77,14 +72,13 @@ export async function refreshAccessToken(): Promise<string> {
 
 async function tokenOrRefresh(): Promise<string> {
   if (accessToken()) return accessToken();
-  // Public visitors have no refresh cookie; do not probe authentication.
+  // Skip refresh probe for public visitors.
   if (!sessionUserId()) return '';
   return refreshAccessToken();
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T | null> {
-  // Hard 20s ceiling so a hung connection cannot stall sync forever; callers
-  // retry on later ticks (with backoff after repeated failures).
+  // 20s ceiling; later ticks retry with backoff.
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), 20_000);
   if (options.signal) {
@@ -94,8 +88,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T | 
   try {
     const response = await fetch(`${API_BASE}${path}`, { credentials: 'include', ...options, signal: controller.signal });
     if (!response.ok) {
-      // Surface the server's reason (e.g. validation field paths) instead of
-      // discarding it — a silent null hid why syncs kept failing.
+      // Log the server reason (silent null hid sync failures).
       const detail = await response.text().catch(() => '');
       console.warn(`[kotha] ${options.method ?? 'GET'} ${path} failed (${response.status}): ${detail.slice(0, 600)}`);
       return null;
@@ -134,8 +127,7 @@ function incomingProject(project: ProjectRecord): Record<string, unknown> {
     ...project,
     id: project.id,
     projectId: project.id,
-    // Legacy local/server rows can carry note: null; strip it so one bad
-    // review cannot reject the whole sync payload (400 loop).
+    // Legacy rows can carry note: null, which rejects the whole sync payload; strip it.
     reviews: (project.reviews ?? []).map((entry) => ({
       ...entry,
       note: entry.note ? entry.note : undefined,
@@ -191,17 +183,14 @@ function mergeRemote(
         const mine = Boolean(remote.ownerId && remote.ownerId === sessionUserId());
         const existingUpdatedMs = existing?.updatedAt ? Date.parse(existing.updatedAt) : -Infinity;
         const remoteUpdatedMs = remote.updatedAt ? Date.parse(remote.updatedAt) : NaN;
-        // A sync that started before a local edit can return older server
-        // metadata; don't let it revert name / wording / status / updatedAt.
+        // A sync started before a local edit can return older metadata; don't revert it.
         const remoteOlder =
           Boolean(existing) &&
           Number.isFinite(remoteUpdatedMs) &&
           remoteUpdatedMs < (Number.isFinite(existingUpdatedMs) ? existingUpdatedMs : -Infinity);
 
         if (remoteOlder && existing) {
-          // Keep local newer metadata; blueprint restore above is `updatedAt`-checked.
-          // `preview` is permission state, not stale content: an unpaid reply
-          // must revoke full-sheet visibility immediately; paid access restores it.
+          // Keep local metadata, but refresh preview (permission) state.
           projectMap.set(id, { ...existing, preview: remote.preview ?? existing?.preview });
         } else projectMap.set(id, {
           ...(existing ?? {}),
@@ -219,20 +208,14 @@ function mergeRemote(
           preview: remote.preview ?? existing?.preview,
           likes: remote.likes ?? existing?.likes ?? [],
           reviews: remote.reviews?.length ? remote.reviews : existing?.reviews ?? remote.reviews ?? [],
-          // Owning the sheet always makes it writable again; a copy received
-          // through the market/share link must not stay read-only once the
-          // signed-in account is its owner.
+          // Owner copy is writable; shared copy stays read-only.
           remoteOnly: mine ? false : existing?.remoteOnly ?? Boolean(remote.remoteOnly),
         });
       }
 
       const removedBlueprints: string[] = [];
 
-      // Authoritative sync: drop local entries the server once knew but no
-      // longer returns (deleted here or on any other account) + clear their
-      // cached sheets. Entries the server has NEVER acknowledged are kept:
-      // their push failed or is still pending, so deleting them here would
-      // destroy the only copy (this deleted submitted plans locally).
+      // Authoritative pull prunes only server-acknowledged ids.
       if (options.authoritative) {
         const serverIds = new Set(
           projects.map((remote) => String(remote.id ?? remote.projectId ?? '').trim()).filter(Boolean),
@@ -250,7 +233,7 @@ function mergeRemote(
       }
 
       const userMap = new Map(current.users.map((user) => [user.id, user]));
-      // Also reconcile accounts by email; server IDs win for profiles.
+      // Reconcile by email too; server IDs win.
       const emailMap = new Map(current.users.map((user) => [user.email.trim().toLowerCase(), user]));
       for (const remote of users) {
         const id = String(remote.id ?? '').trim();
@@ -271,7 +254,7 @@ function mergeRemote(
         if (existing && existing.id !== id) userMap.delete(existing.id);
       }
 
-      // Reconcile leftover blank-email stubs created by earlier remote syncs.
+      // Drop leftover blank-email stubs.
       for (const [key, entry] of [...userMap.entries()]) {
         if (entry.email?.trim()) continue;
         const match = [...userMap.values()].find((other) => other !== entry && other.name === entry.name && other.email?.trim());
@@ -310,12 +293,7 @@ function currentUser(): UserRecord | null {
   return getDb().users.find((entry) => entry.id === id) ?? null;
 }
 
-/**
- * Keep each record's rooms/area in step with its saved drawing before it is
- * pushed. Creation defaults (rooms=1, area=0) otherwise follow the plan
- * forever — market/studio cards then show a bogus area. Runs on every push
- * cycle, so submitting for review (a mutate) refreshes the totals too.
- */
+/** Sync rooms/area from the saved drawing before push so cards don't show creation defaults. */
 function refreshProjectTotals(): void {
   const db = getDb();
   const updates = new Map<string, { rooms: number; area: number }>();
@@ -360,9 +338,7 @@ function projectsToSend(): Record<string, unknown>[] {
   const user = currentUser();
   const userId = sessionUserId();
   const admin = user?.role === 'admin' || Boolean(user?.email && isOwnerEmail(user.email));
-  // Admins can view + edit everyone's work; push everything back through
-  // server conflict checks. Non-admins only push their own sheets. Remote
-  // stale caches can't clobber because server + merge check `updatedAt`.
+  // Admins push every plan; others only their own. Server + merge check `updatedAt`.
   if (admin) return db.projects.slice(0, 200).map(incomingProject);
   return db.projects
     .filter((project) => !project.remoteOnly && (!userId || project.ownerId === userId))
@@ -427,10 +403,8 @@ export async function pushStudioToServer(): Promise<void> {
     const payload = { projects: projectsToSend(), activity: activityToSend() };
     const data = await authedRequest<SyncPayload>('/studio/sync', { method: 'POST', body: JSON.stringify(payload) });
     if (!data) {
-      // Validation/size/session failure: keep every local plan, remember the
-      // failure so the periodic tick retries the push before pulling — with
-      // exponential backoff (6s doubling to a 2-minute cap) so a long outage
-      // is not retried every few seconds forever.
+      // Push failed: keep every local plan and retry before pulling, with
+      // exponential backoff (6s doubling to a 2-minute cap).
       syncPushFailed = true;
       syncFailures += 1;
       const delayMs = Math.min(120_000, 6_000 * 2 ** Math.min(syncFailures - 1, 5));
@@ -479,8 +453,7 @@ export async function toggleRemoteLike(projectId: string, _userId: string): Prom
     method: 'POST',
     body: '{}',
   }).catch(() => null);
-  // Anonymous/local-only use still has the optimistic on-device like. If no
-  // server account exists, just re-read the public server state.
+  // With no server account, just re-read public state; the local like stays optimistic.
   if (data?.project) {
     mergeRemote([{ id: data.project.id, likes: data.project.likes ?? [] } as ServerProject]);
   } else scheduleStudioPush(100);
@@ -558,9 +531,7 @@ export function startStudioSync(): () => void {
   const onChange = () => scheduleStudioPush();
   const onBlueprint = () => scheduleStudioPush(1500);
   const onServerChanged = () => {
-    // Retry a failed push before pulling, so an authoritative snapshot can
-    // never race ahead of work that only exists locally. Backoff gates the
-    // retry: unchanged ticks are skipped until the delay has elapsed.
+    // Retry a failed push before pulling so a snapshot can't race ahead of local work.
     if (syncPushFailed) {
       if (Date.now() >= nextSyncRetryAt) void pushStudioToServer();
     } else void pullStudioFromServer();
@@ -575,12 +546,9 @@ export function startStudioSync(): () => void {
   window.addEventListener('kotha:session-changed', onSession);
   void refreshStudio();
 
-  // Local changes push immediately. Conditional GET + ETag makes unchanged
-  // periodic checks cheap; slower polling/focus/network checks are recovery
-  // paths for offline periods. `pushing`/`applyingRemote` stop loops.
+  // Changes push immediately; ETag makes periodic checks cheap; guards stop loops.
   const tick = onServerChanged;
-  // Visible tabs check every few seconds so admin and invited plans move live;
-  // hidden tabs back off. Each check is a 304 when nothing changed.
+  // Visible tabs poll every few seconds so plans move live; hidden tabs back off.
   let stopped = false;
   const loop = () => {
     if (stopped) return;
@@ -622,7 +590,6 @@ export async function createServerShare(projectId: string, days = 7): Promise<Se
   return result?.share ?? null;
 }
 
-/** Ask the server to revoke a share token. */
 export async function revokeServerShare(projectId: string): Promise<boolean> {
   const result = await authedRequest<{ revoked: boolean }>(
     `/studio/plans/${encodeURIComponent(projectId)}/share/revoke`,
@@ -637,10 +604,7 @@ export type InviteResult =
   | { ok: true; person: PlanInvitee; emailed: boolean; already: boolean }
   | { ok: false; error: string };
 
-/**
- * Invite an existing account by email. The server only accepts an exact match
- * with a real active account and emails that person a link to the plan.
- */
+/** Invite an existing account by email; the server requires an exact active match. */
 export async function inviteToPlan(projectId: string, email: string): Promise<InviteResult> {
   // The plan must exist on the server before anyone can be invited to it.
   await pushStudioToServer();

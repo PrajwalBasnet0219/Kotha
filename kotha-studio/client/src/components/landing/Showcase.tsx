@@ -25,8 +25,7 @@ export function Showcase() {
   const backRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef(0);
 
-  // Blend back to the carousel: brief fade/scale out, then un-expand (the
-  // carousel replays its fade-in as it becomes visible again).
+  // Brief fade/scale out, then restore the carousel.
   const closeExpanded = () => {
     if (expanded === null || closing) return;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -39,7 +38,7 @@ export function Showcase() {
     closeTimer.current = window.setTimeout(() => {
       setExpanded(null);
       setClosing(false);
-      // Return keyboard focus to the carousel it came from.
+      // Return keyboard focus to the carousel.
       requestAnimationFrame(() => {
         document.querySelector<HTMLElement>('.flex-carousel')?.focus({ preventScroll: true });
       });
@@ -49,8 +48,7 @@ export function Showcase() {
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
   const [previews, setPreviews] = useState<Record<string, string>>({});
 
-  // Re-sync from the live market on mount and whenever the tab is refocused,
-  // so the order always reflects current likes (most-liked first below).
+  // Re-sync market on mount/focus so order reflects likes.
   useEffect(() => {
     void refreshPublicMarket();
     const onFocus = () => void refreshPublicMarket();
@@ -65,11 +63,7 @@ export function Showcase() {
       .slice(0, 7);
   }, [db.projects]);
 
-  // Fetch each sheet once per set of plans. Fetching from inside the effect
-  // merges the remote project back into the local store, which re-renders
-  // `projects`; depending on the array identity caused an endless refetch and
-  // left every card on "No sheet". The id/name key is stable across those
-  // re-renders.
+  // Stable key prevents refetch loop when merge updates store.
   const previewKey = useMemo(
     () => `${theme}|${projects.map((project) => `${project.id}:${project.name}`).join('|')}`,
     [projects, theme],

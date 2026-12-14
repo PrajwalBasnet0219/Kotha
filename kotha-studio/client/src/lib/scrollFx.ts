@@ -15,12 +15,7 @@ export interface StageDriftOptions {
   scrub?: number | boolean;
 }
 
-/**
- * A quiet scroll-linked drift for the big drawing stages. It is deliberately
- * small: the page is a drafting sheet, not a theme-park ride. Transforms only,
- * so layout and sticky positioning stay untouched, and it is skipped entirely
- * when the visitor asks for reduced motion.
- */
+/** Subtle scroll-linked drift for drawing stages; transforms only, skipped with reduced motion. */
 export function useStageDrift<T extends HTMLElement>(
   ref: RefObject<T | null>,
   options: StageDriftOptions = {},

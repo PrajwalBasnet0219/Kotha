@@ -13,7 +13,7 @@ const emailOf = (req: Request): string => {
 };
 
 const base = {
-  // Keep unit tests independent; production + integration behavior uses Mongo.
+  // Tests stay independent; production uses the shared Mongo counter.
   skip: (_req: Request) => isTest,
 };
 
@@ -76,11 +76,9 @@ function sharedRateLimit(scope: string, options: SharedRateLimitOptions & typeof
   };
 }
 
-/** Broad ceiling for the whole API. */
 /**
- * Live-collaboration traffic (sync, co-op polling, admin refresh, token
- * refresh) has its own per-account limiters. Counting it against the shared
- * per-IP global bucket let a few open tabs on one network lock everyone out.
+ * Live-collab traffic has its own per-account limiters; a shared per-IP bucket
+ * let a few open tabs on one network lock everyone out.
  */
 const LIVE_PATH = /^\/api(?:\/v1)?\/(?:studio|collab|admin|auth\/refresh)(?:[/?]|$)/;
 
@@ -93,8 +91,8 @@ export const globalLimiter = sharedRateLimit('global', {
 });
 
 /**
- * Credential requests get a per-address bucket as well as per-address+IP.
- * Shared Mongo counters keep the caps meaningful across serverless instances.
+ * Credential requests get per-address and per-address+IP buckets; shared Mongo
+ * counters keep the caps meaningful across serverless instances.
  */
 export const authLimiter = sharedRateLimit('auth', {
   ...base,
@@ -139,7 +137,7 @@ export const adminLimiter = sharedRateLimit('admin', {
   handler: limitBody('Too many admin requests. Try again shortly.'),
 });
 
-/** Co-op room polling, scene and cursor pushes: generous, per signed-in account. */
+/** Co-op polling, scene and cursor pushes: generous, per signed-in account. */
 export const collabLimiter = sharedRateLimit('collab', {
   ...base,
   windowMs: 60 * 1000,

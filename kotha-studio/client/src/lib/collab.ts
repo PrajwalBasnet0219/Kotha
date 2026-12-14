@@ -46,10 +46,7 @@ const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined)?.trim() |
 const POLL_MS = 1500;
 const CURSOR_MS = 250;
 
-/**
- * One room per plan. Access is decided by the server (owner, admin or an
- * invited account), so the id does not need to be a secret.
- */
+/** One room per plan; the server decides access, so the id need not be secret. */
 export function roomFor(projectId: string): string {
   return `plan-${projectId}`.slice(0, 120);
 }
@@ -110,11 +107,7 @@ type Options = {
   onRemote: (doc: BlueprintDoc) => void;
 };
 
-/**
- * Shared live room. MongoDB holds the latest scene + presence; HTTP polling
- * works on Vercel serverless or any multi-instance host. Conflict resolution is
- * shared last-write-wins per room, with monotonically increasing versions so stale polls cannot replace a newer scene.
- */
+/** Live shared room via HTTP polling; versions stop stale polls overwriting newer scenes. */
 export function useCollab({ room, projectId, user, doc, enabled, onRemote }: Options) {
   const [status, setStatus] = useState<CollabStatus>('off');
   const [peers, setPeers] = useState<CollabPeer[]>([]);

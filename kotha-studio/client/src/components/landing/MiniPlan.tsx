@@ -1,5 +1,4 @@
-// Follows the surrounding text colour (CSS sets it to the theme ink), so the
-// drawing stays visible on a dark sheet instead of black-on-black.
+// currentColor keeps the drawing visible on a dark sheet instead of black-on-black.
 const INK = 'currentColor';
 
 /** A simplified version of the sheet, used inside the live-editing board. */

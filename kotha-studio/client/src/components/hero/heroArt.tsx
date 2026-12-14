@@ -1,10 +1,6 @@
 import type { ReactNode } from 'react';
 
-/**
- * Hairline furniture for the orbit. Deliberately drawn on the same 48-unit
- * grid so the whole field shares one pen weight — the cut-out photographs sit
- * beside these, and a single weight is what keeps the mix from looking random.
- */
+/** Hairline furniture on one 48-unit grid so the field shares a single pen weight. */
 function Frame({ children }: { children: ReactNode }) {
   return (
     <svg

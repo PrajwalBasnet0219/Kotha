@@ -1,37 +1,30 @@
 import { z } from 'zod';
 import dotenv from 'dotenv';
 
-// Read `kotha-studio/server/.env` AND `kotha-studio/.env` (server cwd first).
-// Real secrets live here or in the host env, never in git.
+// Read server/.env then repo/.env; secrets stay out of git.
 dotenv.config({ path: ['.env', '../.env'] });
 
-/**
- * The API refuses to boot with a missing or malformed environment.
- * Fail fast at startup beats a 500 at 2am.
- */
+/** Fail fast: the API refuses to boot with a missing or malformed environment. */
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
   CLIENT_URL: z.string().url().default('http://localhost:5173'),
 
-  // Prefer MONGO_URI. MONGODB_URI (e.g. from Atlas) is accepted as an alias.
+  // MONGO_URI preferred; MONGODB_URI (e.g. from Atlas) is an alias.
   MONGO_URI: z.string().min(1).optional(),
   MONGODB_URI: z.string().optional().default(''),
-  // Separate Atlas DB-user credentials; used to fill an empty/<password>
-  // placeholder inside MONGO_URI / MONGODB_URI. Never logged. Secrets stay in
-  // `.env` / host env, never in code.
+  // Atlas credentials fill an empty/<password> placeholder inside the URI.
+  // Never logged; secrets stay in `.env` or the host env.
   MONGODB_USERNAME: z.string().optional().default(''),
   MONGODB_PASSWORD: z.string().optional().default(''),
 
-  // Development and test get a throwaway default. Production must provide its
-  // own long secret; otherwise a token signed with a public default is forgeable.
+  // Production must supply its own long secrets; a public default is forgeable.
   JWT_ACCESS_SECRET: z.string().optional(),
   JWT_REFRESH_SECRET: z.string().optional(),
   ACCESS_TOKEN_TTL: z.string().default('15m'),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(30).default(7),
 
-  // Number of reverse-proxy hops in front of Express. Env-driven because a
-  // hardcoded `1` is wrong behind Cloudflare/Vercel's extra hop.
+  // Proxy hops vary (Cloudflare/Vercel); a hardcoded `1` is wrong.
   TRUST_PROXY: z.string().default('1'),
 
   SMTP_HOST: z.string().optional().default(''),
@@ -40,8 +33,7 @@ const schema = z.object({
   SMTP_PASS: z.string().optional().default(''),
   MAIL_FROM: z.string().default('Kotha Studio <no-reply@kotha.studio>'),
 
-  // 'true' (default) requires a Gmail 6-digit code for sign-up. Set 'false' to
-  // create accounts without verification (temporary). NOT a hardcoded secret.
+  // Dev/test escape hatch; production always requires verification. Not a secret.
   EMAIL_VERIFICATION_REQUIRED: z
     .string()
     .default('true')
@@ -95,7 +87,7 @@ if (prod) {
   if (problems.length) failConfig(problems);
 }
 
-/** `true`/`false` or a hop count. Express accepts both. */
+/** `true`/`false` or a hop count; Express accepts both. */
 function resolveTrustProxy(value: string): boolean | number | string {
   const clean = value.trim().toLowerCase();
   if (clean === 'true') return true;
@@ -104,7 +96,7 @@ function resolveTrustProxy(value: string): boolean | number | string {
   return Number.isInteger(hops) && hops >= 0 ? hops : value.trim();
 }
 
-// The live site always sends a 6-digit code; the flag only relaxes dev/test.
+// Production always verifies.
 export const env = {
   ...parsed.data,
   JWT_ACCESS_SECRET: accessSecret,
@@ -125,12 +117,7 @@ export const emailVerificationRequired = env.EMAIL_VERIFICATION_REQUIRED;
 export const khaltiEnabled = Boolean(env.KHALTI_SECRET_KEY);
 
 
-/**
- * Build the MongoDB connection string without ever printing secrets.
- * Prefer `MONGO_URI`, fall back to `MONGODB_URI`, fill an empty or
- * `<password>` placeholder from `MONGODB_USERNAME` / `MONGODB_PASSWORD`, and
- * default to local dev Mongo.
- */
+/** Build the Mongo URI without printing secrets; fill placeholder credentials and default to dev. */
 function resolveMongoUri(data: {
   MONGO_URI?: string;
   MONGODB_URI?: string;
@@ -141,7 +128,7 @@ function resolveMongoUri(data: {
   const user = (data.MONGODB_USERNAME ?? '').trim();
   const pass = (data.MONGODB_PASSWORD ?? '').trim();
 
-  // Only rewrite when we have a well-formed URL to edit.
+  // Only rewrite a well-formed URL.
   let url: URL;
   try {
     url = new URL(base);
@@ -149,11 +136,10 @@ function resolveMongoUri(data: {
     return base;
   }
 
-  // Node's URL setter percent-encodes userinfo; assign raw values once.
-  // Separate credentials, when provided, always win over anything in the URI.
+  // Node percent-encodes userinfo; explicit credentials win over the URI.
   if (user) url.username = user;
   if (pass) url.password = pass;
-  // No database name -> Mongo defaults to `test`. Use our `kotha` database.
+  // Mongo defaults to `test` when no database is named.
   if (url.pathname === '' || url.pathname === '/') url.pathname = '/kotha';
 
   // Re-assemble; strip a trailing '?' when there are no query params.

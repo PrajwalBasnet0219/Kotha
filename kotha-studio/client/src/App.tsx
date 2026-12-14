@@ -15,9 +15,7 @@ import { getLenis } from './lib/smooth';
 import { ScrollTrigger } from './lib/motion';
 import { startStudioSync } from './lib/studioSync';
 
-// The landing page and auth stay in the first chunk; the editor, dashboards
-// and 3D views are pulled in only when a route actually needs them. That keeps
-// three.js and the CAD toolkit off the landing page's critical path.
+// Lazy routes keep three.js and the CAD toolkit off the landing page's critical path.
 const Studio = lazy(() => import('./pages/Studio').then((m) => ({ default: m.Studio })));
 const Blueprint = lazy(() => import('./pages/Blueprint').then((m) => ({ default: m.Blueprint })));
 const Admin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin })));

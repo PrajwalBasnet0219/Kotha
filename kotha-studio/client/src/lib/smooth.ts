@@ -4,10 +4,7 @@ import { ScrollTrigger, gsap, reducedMotion } from './motion';
 let instance: Lenis | null = null;
 let wired = false;
 
-/**
- * One Lenis for the whole document. GSAP's ticker drives it so ScrollTrigger
- * and the smooth scroll never disagree about where the page is.
- */
+/** One Lenis for the whole document; GSAP's ticker drives it so ScrollTrigger stays in step. */
 export function initSmoothScroll(): Lenis | null {
   if (typeof window === 'undefined' || reducedMotion()) return null;
   if (instance) return instance;
@@ -23,8 +20,7 @@ export function initSmoothScroll(): Lenis | null {
   if (!wired) {
     wired = true;
     instance.on('scroll', (event) => {
-      // The intro/locked page can leave a stale scroll limit behind. Keep
-      // Lenis in sync with the document so we never scroll past the footer.
+      // The intro/locked page can leave a stale scroll limit; resync to the document.
       const actual = document.documentElement.scrollHeight - window.innerHeight;
       if (instance && Math.abs((instance.limit ?? 0) - actual) > 60) instance.resize();
       ScrollTrigger.update();

@@ -13,7 +13,7 @@ const OWNER_EMAILS = (configuredAdminEmails || 'reikuozaki96@gmail.com')
 
 export const isOwner = (email?: string): boolean => Boolean(email && OWNER_EMAILS.includes(email.trim().toLowerCase()));
 
-/** Coarse access: what kind of user is this. Record-level access is authorizeOwnership. */
+/** Coarse role gate; record-level checks happen in the route. */
 export const authorizeRole =
   (...roles: Role[]): RequestHandler =>
   (req, _res, next) => {

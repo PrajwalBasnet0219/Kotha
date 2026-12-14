@@ -118,8 +118,7 @@ export function Blueprint() {
   const [inviteBusy, setInviteBusy] = useState(false);
   const [invitees, setInvitees] = useState<PlanInvitee[]>([]);
 
-  // Someone else's plan (an admin looking in, or an invited collaborator) joins
-  // the live room automatically, so moves show up for the owner as they happen.
+  // Non-owners (admins, invitees) auto-join the live room so the owner sees moves live.
   useEffect(() => {
     if (canCoop && project && user && !isPlanOwner) setCollabEnabled(true);
   }, [canCoop, project, user, isPlanOwner]);

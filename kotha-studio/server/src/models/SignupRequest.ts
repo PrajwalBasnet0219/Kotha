@@ -2,9 +2,8 @@ import mongoose, { Schema, type InferSchemaType, type Model } from 'mongoose';
 import { ROLES } from '@kotha/shared';
 
 /**
- * A sign-up that asked for a Gmail code but has not verified it yet.
- * The password is already hashed, so the plain password never waits on disk.
- * Mongo's TTL index removes abandoned requests once the code expires.
+ * Unverified sign-up: the password is already hashed and a TTL index removes
+ * abandoned requests once the code expires.
  */
 const signupRequestSchema = new Schema(
   {

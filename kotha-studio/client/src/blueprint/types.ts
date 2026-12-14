@@ -52,18 +52,11 @@ export type Roof = {
   pitch: number;
   /** Eaves overhang past the outer wall, in millimetres. */
   overhang: number;
-  /**
-   * Custom roofs: ridge position across the depth, 0-1.
-   * 0.5 is centred; lower or higher makes an asymmetric gable.
-   */
+  /** Custom roofs: ridge position across the depth (0-1); 0.5 is centred. */
   ridge?: number;
   /** Custom roofs: extra eave lift in millimetres (raised kerb). */
   lift?: number;
-  /**
-   * Whether balcony areas are included in the roof footprint.
-   * Defaults to false — the roof covers the house, not the open balcony —
-   * unless a plan explicitly opts in with `includeBalcony: true`.
-   */
+  /** Whether balcony areas join the roof footprint; defaults to false. */
   includeBalcony?: boolean;
 };
 
@@ -74,7 +67,7 @@ export type Room = {
   name: string;
   kind: RoomKind;
   points: Pt[];
-  /** Optional per-room finishes; fall back to the floor's colours when absent. */
+  /** Per-room finishes; fall back to the floor's colours when absent. */
   wallColor?: string;
   floorColor?: string;
   /** Diagonal drafting hatch drawn over the room fill. */

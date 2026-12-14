@@ -337,10 +337,8 @@ export function openingSpan(floor: Floor, opening: Opening) {
 }
 
 /**
- * Every opening that cuts this wall, including openings recorded against a
- * coincident neighbour wall. Two rooms that share a boundary each keep their
- * own wall run, so a door placed on one run must also break the other one —
- * otherwise the doorway is covered by the neighbour's solid wall.
+ * Cuts on this wall, including openings from a coincident neighbour run —
+ * shared boundaries keep two wall copies, so a door must break both.
  */
 export type OpeningCut = { opening: Opening; start: number; end: number };
 
@@ -431,9 +429,8 @@ function coversWall(cover: Wall, wall: Wall): boolean {
 }
 
 /**
- * Draw one wall per shared boundary. Rooms keep their own wall runs, so an
- * attached room leaves a redundant copy of the shared run; hiding the covered
- * copy stops z-fighting in 3D and double ink in the plan.
+ * Hide covered duplicate walls: attached rooms leave a redundant shared run,
+ * which would z-fight in 3D and double the ink in plan.
  */
 export function visibleWalls(floor: Floor): Wall[] {
   return floor.walls.filter((wall, index) => {

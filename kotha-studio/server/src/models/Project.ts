@@ -51,8 +51,8 @@ const openingSchema = new Schema(
 );
 
 /**
- * The blueprint is embedded because it is always read with its project and is
- * bounded (three spaces). Zod owns the contract; Mongoose owns the storage shape.
+ * Embedded because it is always read with its project and is bounded; Zod owns
+ * the contract, Mongoose owns the storage shape.
  */
 export const blueprintSchema = new Schema(
   {

@@ -44,9 +44,7 @@ function paint(theme: Theme): void {
     }, 520);
   }
 
-  // A view transition cross-fades the whole sheet, including canvases and
-  // images that CSS colour transitions cannot reach. Browsers without it (or
-  // with reduced motion) fall back to the class-based colour transition.
+  // View transitions cross-fade canvases/images; reduced-motion browsers use the class fallback.
   const doc = document as Document & { startViewTransition?: (callback: () => void) => unknown };
   if (changing && !reduced && typeof doc.startViewTransition === 'function') {
     doc.startViewTransition(commit);

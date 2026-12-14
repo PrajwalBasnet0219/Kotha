@@ -1,10 +1,4 @@
-/**
- * Shared background-music preference.
- *
- * The bottom-left music panel and the speaker in the navigation must agree:
- * a mute pressed in one place has to silence the track everywhere, and the
- * icon has to follow. The preference is stored per device.
- */
+/** Shared per-device music preference so the panel and nav speaker stay in sync. */
 
 export const MUSIC_MUTE_KEY = 'kotha:music-muted';
 export const MUSIC_VOLUME_KEY = 'kotha:music-volume:v2';

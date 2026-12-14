@@ -11,10 +11,7 @@ import { Scene3D } from '../components/blueprint/Scene3D';
 import '../styles/blueprint.css';
 import '../styles/shared-plan.css';
 
-/**
- * A read-only sheet opened from a signed share link or from the market.
- * Nothing here writes to the plan: the canvas keeps pan/zoom, editing is a no-op.
- */
+/** Read-only sheet from a signed share link or the market; editing is a no-op. */
 export function SharedPlan() {
   const { projectId } = useParams<{ projectId: string }>();
   const [searchParams] = useSearchParams();

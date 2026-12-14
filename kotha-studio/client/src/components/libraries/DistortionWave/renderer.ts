@@ -1,22 +1,6 @@
 /* Distortion waves — the WebGL2 renderer. The SwiftUI library's three shaders
-   (waveLens, waveBlurMask, waveBand in DistortionWaveShaders.metal) become one
-   pass here: each pixel works out the field once, samples the screen through
-   the lens with its progressive blur, and lays the colour on top. The dots are
-   a second, tiny pass.
-
-   The screen's blurred copies are made only when it changes — downsampled and
-   blurred on the GPU, into textures kept from frame to frame — so most frames
-   are a single draw over the canvas.
-
-   Two ways to use it:
-
-   - Opaque (the default): the canvas is the whole picture, as the phone
-     preview on libraries.dev draws it.
-   - Over a page (`alpha: true`): the canvas lies over live DOM and only
-     covers the pixels the wave is changing — where the lens moves or blurs
-     them, and where the revealed screen shows. Everywhere else it stays
-     clear, so the page underneath is the real thing, sharp and interactive,
-     and the colour is laid straight over it. */
+   become one pass here; blurred screen copies are cached, so most frames are a
+   single draw. The dots are a second, tiny pass. `alpha` draws over live DOM. */
 
 import { COVER_ZONE, LUMPS, oklab, type Front, type WaveStyle } from "./model";
 
@@ -139,13 +123,10 @@ Field fieldAt(vec2 p) {
   return o;
 }
 
-/* The progressive blur, as the stacked blurred copies: near over sharp, far
-   over that, each taking over where the last ends.
-
-   Every read names its level. These calls sit inside branches that differ
-   from one pixel to the next, where the derivatives a plain texture() picks
-   its mip level from are undefined: along each branch's boundary it would
-   read a far smaller level, and draw the boundary as a thin dotted line. */
+/* The progressive blur as stacked blurred copies, near over sharp and far over
+   that, each taking over where the last ends. Every read names its level: inside
+   these pixel-varying branches texture() would pick an undefined mip and draw a
+   dotted boundary. */
 vec3 side(sampler2D a, sampler2D b, sampler2D c, vec2 s, float tn, float tf) {
   vec2 uv = clamp(s, vec2(0.5), uSize - 0.5) / uSize;
   vec3 col = textureLod(a, uv, 0.0).rgb;
@@ -258,7 +239,7 @@ void main() {
   float energy = uF[6], gravity = uF[10];
   float held = heldAt(p);
 
-  // ─── The two screens, through the swell (waveLens) ───
+  // The two screens, through the swell (waveLens).
   vec2 s = p;
   vec2 split = vec2(0.0);
   if (uLens == 1) {
@@ -305,7 +286,7 @@ void main() {
     }
   }
 
-  // ─── The colour (waveBand) ───
+  // The colour (waveBand).
   float d = w.d, time = uF[5], glow = uF[11], rim = uF[13];
   vec2 c = p - uSize * 0.5;
   float inset = max(-edgeSDF(c, uSize * 0.5, uCorner), 0.0);
@@ -457,8 +438,7 @@ export interface DotBuffer {
 }
 
 export interface RendererOptions {
-  /** Draw over a page: the canvas stays clear wherever the wave leaves the
-      pixels alone, so the DOM underneath shows through. Default false. */
+  /** Draw over a page: the canvas stays clear where the wave changes nothing. Default false. */
   alpha?: boolean;
 }
 
@@ -466,18 +446,13 @@ export interface RendererOptions {
 export type ScreenSlot = "content" | "revealed";
 
 export interface FrameOptions {
-  /** The least share of every pixel the canvas owns, 0–1. At 1 the canvas is
-      the whole picture; at 0 it covers only what the wave changes. Defaults
-      to 1 for an opaque renderer and 0 for one over a page. */
+  /** Least share of every pixel the canvas owns, 0–1. Default 1 opaque, 0 over a page. */
   floor?: number;
-  /** Scales the lens and the blur, 0–1 — to ease them in when a screen
-      arrives after the wave has started. Default 1. */
+  /** Scales the lens and blur, 0–1, to ease them in for a late screen. Default 1. */
   gain?: number;
-  /** Circular corners, as CSS draws them, rather than an iOS screen's
-      continuous ones. Default false. */
+  /** Circular corners as CSS draws them, rather than iOS continuous ones. Default false. */
   round?: boolean;
-  /** One screen on both sides of the wave, whatever was given for the
-      revealed one. Default false. */
+  /** One screen on both sides of the wave. Default false. */
   same?: boolean;
 }
 
@@ -649,13 +624,8 @@ export class WaveRenderer {
     return t;
   }
 
-  /** A screen — any picture WebGL can read, drawn at the backing resolution —
-      with its blurred copies. `widthPt` × `heightPt` is the wave's area.
-
-      With only the content given, both sides of the wave show it, as both
-      sides of the app's wave show the same morphing view; give the revealed
-      screen too and the wave carries one into the other. Called again while
-      a screen changes: the textures are refilled in place. */
+  /** A screen from any picture WebGL can read, with its blurred copies.
+      Called again while it changes, the textures are refilled in place. */
   setScreen(source: TexImageSource, widthPt: number, heightPt: number, blurPt: number, which: ScreenSlot = "content") {
     if (!this.ok) return;
     const gl = this.gl;

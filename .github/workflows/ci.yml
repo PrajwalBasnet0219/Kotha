@@ -27,8 +27,7 @@ jobs:
       - run: npm ci
       - run: npm run build:shared
       - run: npm run typecheck
-      # Server suites spin up an in-memory MongoDB; download its binary in a
-      # dedicated step (no 30s hook cap) so test startup is deterministic.
+      # Pre-download the in-memory MongoDB binary (the 30s hook cap is too short).
       - name: Pre-download in-memory MongoDB binary
         working-directory: kotha-studio/server
         timeout-minutes: 10

@@ -118,11 +118,7 @@ function Footprint({ product }: { product: Product }) {
   );
 }
 
-/**
- * The furniture catalogue, opened the moment the furniture tool is picked.
- * Pieces are drawn as plan footprints and filtered by room use, so choosing a
- * sofa is a visual decision instead of a hidden list at the bottom of the rail.
- */
+/** Furniture catalogue; pieces are drawn as plan footprints, not photos. */
 export function FurniturePicker({ products, activeId, onPick, onClose }: Props) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');

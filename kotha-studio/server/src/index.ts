@@ -50,8 +50,7 @@ async function main(): Promise<void> {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 
-  // A stray rejected promise or throw must not leave a half-broken process
-  // serving traffic. Log it, then run the same graceful shutdown path.
+  // A stray rejection must not leave a half-broken process serving traffic.
   process.on('unhandledRejection', (reason) => {
     logger.error({ err: reason }, 'unhandled promise rejection');
     shutdown('SIGTERM');

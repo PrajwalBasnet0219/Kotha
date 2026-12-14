@@ -12,16 +12,12 @@ import {
 import { WaveController, type PlayOptions, type WaveOptions } from "./controller";
 
 export interface DistortionWaveProps extends WaveOptions, Omit<HTMLAttributes<HTMLDivElement>, keyof WaveOptions | "children"> {
-  /** What the wave passes over: the view that shows first. Give it an
-      opaque background, or one behind the whole element. */
+  /** What the wave passes over: the view that shows first. */
   children?: ReactNode;
-  /** The view the wave leaves behind it. Without one the wave passes over
-      `children` and leaves them as they were. */
+  /** The view the wave leaves behind it. */
   revealedContent?: ReactNode;
-  /** What stays above the wave, as it is: the button that starts it, a
-      close control. The wave neither bends nor colours it, and it shows over
-      both views. Its own children take clicks; the rest of it lets them
-      through to the view below. */
+  /** What stays above the wave untouched, such as a close control. Only its
+      own children take clicks. */
   overlay?: ReactNode;
 }
 
@@ -46,14 +42,12 @@ const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffec
    never writes over what the controller sets on the layers as it runs. */
 const LAYER: CSSProperties = { gridArea: "1 / 1", minWidth: 0, minHeight: 0, isolation: "isolate" };
 const LAYER_HIDDEN: CSSProperties = { ...LAYER, opacity: 0, pointerEvents: "none" };
-/* Over the canvas, which is at 1. It covers the whole element, so it takes
-   no clicks itself; the rule below gives them back to what is put in it. */
+/* Over the canvas, taking no clicks itself; the rule gives them back to its children. */
 const OVERLAY: CSSProperties = { gridArea: "1 / 1", minWidth: 0, minHeight: 0, position: "relative", zIndex: 2, pointerEvents: "none" };
 const OVERLAY_RULE = ':where([data-dw-layer="overlay"])>*{pointer-events:auto}';
 
 /**
- * A wave that leaves a button, an edge or a point and crosses the element,
- * bending what is there and carrying one view into another.
+ * A wave that leaves a button, an edge or a point and carries one view into another.
  *
  * ```tsx
  * <DistortionWave revealed={sent} revealedContent={<Receipt />}>

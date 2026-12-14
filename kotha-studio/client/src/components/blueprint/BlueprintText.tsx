@@ -10,11 +10,7 @@ type Props = {
   className?: string;
 };
 
-/**
- * A blueprint drafting text plate: hatched capitals, crosshairs and dimension
- * lines. The defaults read from the theme, so it is black-on-white in light
- * mode and white-on-black in dark mode.
- */
+/** Hatched drafting text plate; colours default to the theme ink and paper. */
 export default function BlueprintText({
   text = 'KOTHA',
   color = 'var(--ink)',

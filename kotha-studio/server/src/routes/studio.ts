@@ -59,8 +59,7 @@ const reviewSchema = z.object({
   id: z.string().min(1).max(120).nullish(),
   actor: z.string().trim().max(80).nullish(),
   action: z.string().trim().min(1).max(300),
-  // Legacy rows carry note: null (written before this schema existed);
-  // accept and normalize instead of rejecting the whole sync forever.
+  // Legacy rows may carry note: null; normalize instead of rejecting the sync.
   note: z.string().max(2000).nullish(),
   at: z.string().max(40).nullish(),
 });
@@ -290,7 +289,7 @@ function previewBlueprint(raw: unknown): Record<string, unknown> | null {
       walls: floor.walls ?? [],
       openings: floor.openings ?? [],
       rooms: floor.rooms ?? [],
-      // Furniture, notes, sketches and human figures are the paid content.
+      // Paid content (stripped from public preview).
       furniture: [],
       notes: [],
       sketches: [],
@@ -306,8 +305,7 @@ async function publishedProjects(): Promise<Record<string, unknown>[]> {
     .lean();
   return docs.map((doc) => {
     const serialized = serialize(doc as unknown as Record<string, unknown>, false);
-    // The public shelf gets a drawing preview only; the full sheet needs a
-    // paid purchase (see GET /plans/:id). Share tokens + review log stay private.
+    // Public shelf: drawing preview only; full sheet needs purchase. Share/reviews stay private.
     return {
       ...serialized,
       blueprint: previewBlueprint((doc as unknown as { blueprint?: unknown }).blueprint) ?? undefined,
@@ -351,7 +349,7 @@ async function syncPayload(
     }
     shaped.invited = invited;
     shaped.invitedExpiresAt = invited ? collaboratorExpiresAt(doc as unknown as { collaboratorExpiresAt?: Record<string, string> }, userId) : undefined;
-    // Invited collaborators see the plan as someone else's: edits go through the live room.
+    // Invited collaborators edit via the live room, not this snapshot.
     if (!mine && !isAdmin) shaped.remoteOnly = true;
     return shaped;
   });
@@ -371,7 +369,7 @@ async function syncPayload(
   const users = userDocs.map((user) => ({
     id: String(user._id),
     name: user.name,
-    // Email is private: the requester sees their own address, admins see all.
+    // Email visible only to self/admin.
     email: isAdmin || String(user._id) === userId ? user.email : '',
     role: user.role,
     source: user.source,
@@ -460,8 +458,7 @@ studioRouter.get(
   authenticate,
   asyncHandler(async (req, res) => {
     const payload = await syncPayload(req.user, isAdminUser(req.user));
-    // Conditional re-sync: unchanged polls cost a 304, not a full project +
-    // activity + profile download. ETags are private per authorized view.
+    // Conditional re-sync: unchanged polls return 304 (private ETag).
     const etag = `"${createHash('sha256').update(JSON.stringify(payload)).digest('hex').slice(0, 32)}"`;
     res.setHeader('ETag', etag);
     res.setHeader('Cache-Control', 'private, no-cache');
@@ -490,9 +487,7 @@ studioRouter.post(
       (removedTombstones as Array<{ projectId?: string }>).map((entry) => entry.projectId ?? '').filter(Boolean),
     );
 
-    // Per-project isolation: one bad record must not abort the remaining
-    // projects (or the activity writes). Failures are counted and reported
-    // back so the client keeps retrying only what did not land.
+    // Per-project isolation: one bad record must not abort the rest.
     let syncFailures = 0;
     for (const incoming of body.projects as StudioProjectInput[]) {
       try {
@@ -512,9 +507,7 @@ studioRouter.post(
       const requestedListing = incoming.listing;
       let safeListing = requestedListing;
       if (requestedListing && requestedListing !== null && !isAdmin) {
-        // Dev tools / crafted sync can't skip admin review: a non-admin can
-        // only submit pending listings or re-send what's already set; only an
-        // admin can move listing status to `published` or `rejected`.
+        // Non-admins can't publish/reject via crafted sync; only submit/resend.
         const currentListing = (existing?.listing as { status?: string } | null)?.status ?? 'pending';
         const requestedStatus = requestedListing.status;
         safeListing = {
@@ -526,16 +519,14 @@ studioRouter.post(
                 : currentListing
               : requestedStatus,
         };
-        // A live price is admin-owned: an owner cannot raise it after review.
+        // Live published price is admin-owned.
         const live = existing?.listing as { status?: string; price?: number } | null | undefined;
         if (live?.status === 'published') {
           safeListing = { ...safeListing, price: Number(live.price ?? 0) };
         }
       }
 
-      // Last-write-wins on metadata. A background sync from a second device,
-      // or an admin holding a stale cached copy, must never revert a newer
-      // rename, lifecycle move, or market approval that another account saved.
+      // Last-write-wins: stale cached sync must not revert newer metadata.
       const incomingMs = incoming.updatedAt ? Date.parse(incoming.updatedAt) : NaN;
       const existingMs = existing?.updatedAt ? Date.parse(existing.updatedAt) : NaN;
       const stale =
@@ -549,7 +540,7 @@ studioRouter.post(
         if (requestedLifecycle === 'published' || requestedLifecycle === 'approved') {
           safeLifecycle = existingLifecycle;
         }
-        // A plan cannot enter review without a real guide price.
+        // Review states require a real guide price.
         const reviewStates = ['submitted', 'in-review', 'approved', 'published'];
         const knownPrice = Number(
           (requestedListing as { price?: number } | null | undefined)?.price ??
@@ -561,21 +552,18 @@ studioRouter.post(
         }
       }
 
-      // The review log is merged by id, never replaced: a stale local copy
-      // cannot drop an approval, a rejection, or an owner sign-off.
+      // Merge review log by id; never drop existing entries.
       const reviewMap = new Map<string, Record<string, unknown>>();
       for (const rawEntry of (existing?.reviews ?? []) as Array<Record<string, unknown>>) {
         const key = String(rawEntry.id ?? '');
         if (!key) continue;
-        // Normalize legacy rows: a null note must not round-trip back out.
+        // Normalize legacy null notes.
         const { note, ...rest } = rawEntry;
         reviewMap.set(key, note ? { ...rest, note: String(note).slice(0, 2000) } : rest);
       }
       for (const entry of (incoming.reviews ?? []).slice(0, 100)) {
         const id = entry.id || `rev_${randomBytes(6).toString('hex')}`;
-        // Reviews are append-only: an id the server already knows keeps its
-        // stored actor/action/time. Rewriting actor to the syncing session
-        // user would turn an admin's approval into the owner's entry.
+        // Reviews are append-only; keep stored actor/action/time.
         if (reviewMap.has(id)) continue;
         reviewMap.set(id, {
           id,
@@ -591,18 +579,14 @@ studioRouter.post(
 
       const update: Record<string, unknown> = {
         projectId,
-        // Likes change only through POST /plans/:id/like, so a stale sync
-        // cannot drop somebody else's like.
+        // Likes change only via the like endpoint.
         likes: existing?.likes ?? incoming.likes ?? [],
         reviews,
-        // Share tokens are issued only by POST /plans/:id/share. A sync can
-        // never mint a public link.
+        // Share tokens are issued only by the share endpoint.
         share: existing?.share ?? null,
       };
 
-      // A stale incoming record still gets its newer drawing merged below, but
-      // it is not allowed to touch names, wording, status, lifecycle, listing,
-      // ownership, or timestamps.
+      // Stale records may merge drawing, but not metadata/ownership/state.
       if (!stale) {
         update.ownerId = actualOwnerId;
         update.owner = actualOwner;
@@ -866,15 +850,14 @@ studioRouter.post(
   asyncHandler(async (req, res) => {
     if (!req.user) throw unauthorized();
     const projectId = req.params.projectId;
-    // The like belongs to the signed-in account; the body cannot name someone else.
+    // Like identity comes from the signed-in account.
     const likeId = String(req.user._id);
     const doc = await StudioProject.findOne({ projectId });
     if (!doc) return ok(res, { project: null });
     if (doc.listing?.status !== 'published' && doc.ownerId !== likeId && !isAdminUser(req.user)) {
       throw forbidden('Only market plans can be liked.');
     }
-    // Atomic toggle: a read-modify-save of the whole document could clobber
-    // a concurrent admin edit (listing/status) made between read and save.
+    // Atomic toggle avoids clobbering concurrent admin edits.
     let updated = await StudioProject.findOneAndUpdate(
       { projectId, likes: likeId },
       { $pull: { likes: likeId } },

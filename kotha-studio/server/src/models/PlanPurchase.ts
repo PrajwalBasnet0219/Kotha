@@ -1,10 +1,8 @@
 import mongoose, { Schema, type InferSchemaType, type Model } from 'mongoose';
 
 /**
- * A purchase of a published plan. Created only by the server from the plan's
- * stored guide price — the client can never name the amount. `pidx` is the
- * Khalti payment identifier; the purchase is only fulfilled after a server-side
- * lookup confirms `Completed` and the exact amount.
+ * Created only by the server from the plan's stored guide price; `pidx` is
+ * fulfilled only after a Khalti lookup confirms `Completed` and the exact amount.
  */
 const planPurchaseSchema = new Schema(
   {

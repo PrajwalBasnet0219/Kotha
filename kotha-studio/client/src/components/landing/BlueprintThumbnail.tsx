@@ -67,7 +67,6 @@ function buildPlan(projectId: string, projectName = ''): PlanPreview | null {
 
   const content = (
     <>
-      {/* rooms */}
       {floor.rooms.map((room) => (
         <polygon
           key={`r${room.id}`}
@@ -80,7 +79,6 @@ function buildPlan(projectId: string, projectName = ''): PlanPreview | null {
         />
       ))}
 
-      {/* furniture */}
       {floor.furniture.map((piece) => (
         <rect
           key={`f${piece.id}`}
@@ -270,10 +268,8 @@ function renderSvg(projectId: string, projectName = '') {
   const plan = buildPlan(projectId, projectName);
   if (!plan) return null;
 
-  // A data URL needs its own namespace and intrinsic size. Without them an
-  // <img> cannot decode the drawing, and the DecayCard shader has no texture
-  // to sample. The paper fill makes the sheet read as a drawing instead of
-  // transparent pixels being treated as black by the shader.
+  // A data URL needs its own namespace and intrinsic size, or <img> cannot decode
+  // it; the paper fill stops the shader treating transparency as black.
   const intrinsicWidth = 1200;
   const intrinsicHeight = Math.max(1, Math.round(intrinsicWidth / (plan.vbW / plan.vbH)));
 
@@ -293,8 +289,7 @@ function renderSvg(projectId: string, projectName = '') {
   );
 }
 
-/** Real sheet preview for market + library cards: renders the actual saved
- * blueprint (rooms, walls, furniture, openings), live-updates, view-only. */
+/** Live, view-only preview of the saved blueprint for market and library cards. */
 export function BlueprintThumbnail({ projectId, projectName = '' }: { projectId: string; projectName?: string }) {
   const [revision, setRevision] = useState(0);
 
@@ -321,11 +316,8 @@ export function BlueprintThumbnail({ projectId, projectName = '' }: { projectId:
   return svg;
 }
 
-/**
- * Standalone SVG data URL for canvas/WebGL consumers such as Showcase. The
- * plan is centred inside a sheet with the target card ratio so the DecayCard
- * shader receives the whole drawing instead of cover-cropping it.
- */
+/** SVG data URL for canvas/WebGL consumers (Showcase); the plan is centred in
+ *  the card ratio so the DecayCard shader never cover-crops it. */
 export function blueprintThumbnailSrc(
   projectId: string,
   projectName = '',
@@ -339,8 +331,7 @@ export function blueprintThumbnailSrc(
   const ink = theme === 'dark' ? '#e9e6dd' : '#1a1917';
   const width = 1400;
   const height = Math.max(1, Math.round(width / aspect));
-  // Keep the whole drawing (dimensions included) inside the card's
-  // decorative 8.33% inset frame instead of running underneath it.
+  // Keep the drawing inside the card's 8.33% inset frame instead of underneath it.
   const gutterX = Math.round(width * 0.115);
   const gutterY = Math.round(height * 0.115);
   const innerWidth = Math.max(1, width - gutterX * 2);
@@ -371,7 +362,7 @@ export function blueprintThumbnailSrc(
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
 }
 
-/** Pull the saved sheet, then render its first-floor blueprint preview. */
+/** Fetch the saved sheet, then render its first-floor preview. */
 export async function fetchBlueprintThumbnailSrc(
   projectId: string,
   projectName = '',

@@ -1,7 +1,6 @@
 /**
- * The short-lived access token lives in memory only. The httpOnly refresh
- * cookie is the durable session, so an XSS can no longer read the access token
- * out of localStorage. A reload silently renews through `/auth/refresh`.
+ * Access token lives in memory only; the httpOnly refresh cookie is the durable
+ * session, so XSS can't read the token from localStorage. Reload renews silently.
  */
 let accessToken = '';
 

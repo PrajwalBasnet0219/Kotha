@@ -1,10 +1,6 @@
 /**
- * Interface sound effects are disabled.
- *
- * Only BACKGROUND MUSIC remains (`components/layout/BackgroundMusic.tsx`,
- * `/kotha-theme.m4a`). The uisfx effect engine is not created and `playCue` /
- * `sound.*` are no-ops, so buttons, hovers, notices and toggles stay silent.
- * Preference helpers are kept so existing UI doesn't break.
+ * Interface sound effects are disabled: playCue/sound.* are no-ops and only
+ * background music remains. Preference helpers stay so existing UI works.
  */
 
 const PREF_KEY = 'kotha:sound';

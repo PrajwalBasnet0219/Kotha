@@ -36,7 +36,6 @@ export function PlanSheet() {
         opacity="0.18"
       />
 
-      {/* ------------------------------------------------ the drawing */}
       <g className="plan-ink">
         <g transform="translate(88 110) scale(0.11)">
           {/* wall poché */}
@@ -238,7 +237,6 @@ export function PlanSheet() {
         </g>
       </g>
 
-      {/* ------------------------------------------------ notes and title */}
       <g className="plan-labels">
         <g fill={INK} fontFamily="IBM Plex Mono, monospace" fontSize="9.5" letterSpacing="1.1">
           <text x="88" y="596" fontSize="10" letterSpacing="2">

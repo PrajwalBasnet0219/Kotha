@@ -4,17 +4,13 @@ import { ThemeToggle } from '../ui/ThemeToggle';
 type AuthShellProps = {
   eyebrow: string;
   title: string;
-  /** Optional: keep it empty when the form is self-explanatory. */
+  /** Optional; omit when the form is self-explanatory. */
   lede?: string;
   children: React.ReactNode;
   foot?: React.ReactNode;
 };
 
-/** Auth shell — a fresh, full-height drafting sheet.
- *
- *  Left: the studio cover with the animated swirl background.
- *  Right: a clean, full-height form panel that never scrolls the page; the
- *  sheet scrolls internally only on genuinely short screens. */
+/** Auth shell: cover art left, full-height form sheet right. */
 export function AuthShell({ eyebrow, title, lede, children, foot }: AuthShellProps) {
   return (
     <div className="auth">

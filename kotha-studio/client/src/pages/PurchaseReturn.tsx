@@ -27,9 +27,7 @@ export function PurchaseReturn() {
     };
   }, []);
 
-  // Confirming is safe to retry: the server verifies with Khalti and is
-  // idempotent, so a network blip or a still-processing payment can simply
-  // be checked again instead of stranding a paid purchase as "pending".
+  // Retry-safe: server verification is idempotent, so blips don't strand a paid purchase.
   const runVerify = useCallback(() => {
     if (!pidx) {
       setState({ phase: 'failed', message: 'The payment reference is missing.' });

@@ -12,10 +12,7 @@ export interface ValidationSchemas {
 
 const PARTS: Part[] = ['body', 'query', 'params'];
 
-/**
- * Parses each declared part with Zod, then replaces the request value with the
- * parsed (and coerced) result. Controllers read from `req.validated`.
- */
+/** Parse declared parts with Zod and expose them on `req.validated`. */
 export const validate =
   (schemas: ValidationSchemas): RequestHandler =>
   (req: Request, _res: Response, next: NextFunction) => {

@@ -19,12 +19,7 @@ function round(value: number): number {
   return Math.round(value);
 }
 
-/**
- * True totals from the drawing itself: indoor-room count and floor area
- * (m², balconies/stairs excluded — same basis as the editor estimates).
- * The stored project fields start at rooms=1/area=0 and were never updated,
- * which is why market cards showed a misleading "uncalibrated".
- */
+/** Room count + floor area from the drawing (m², excl. balconies/stairs), same basis as the editor. */
 function totalsFromDoc(doc: BlueprintDoc): { rooms: number; area: number } {
   let rooms = 0;
   let areaMm2 = 0;
@@ -38,10 +33,7 @@ function totalsFromDoc(doc: BlueprintDoc): { rooms: number; area: number } {
   return { rooms, area: areaMm2 / 1_000_000 };
 }
 
-/**
- * A stable fingerprint of the geometry only — ids, timestamps and colours are
- * stripped so the same plan submitted twice produces the same hash.
- */
+/** Geometry-only fingerprint; ids, timestamps and colours stripped so re-submits match. */
 function normalised(doc: BlueprintDoc): string {
   return JSON.stringify(
     doc.floors.map((floor) => ({
@@ -209,18 +201,12 @@ function sessionAdmin(): ReturnType<typeof getDb>['users'][number] | undefined {
 }
 
 function stamp(project: ProjectRecord, actor: string, action: string, note?: string): ProjectRecord {
-  // Omit the key entirely when there is no note: a null/undefined note in
-  // the sync payload is rejected by the server and blocks every plan.
+  // Omit note entirely when empty: a null/undefined note is rejected and blocks every plan.
   const entry = { id: uid('rev'), actor, action, ...(note ? { note } : {}), at: new Date().toISOString() };
   return { ...project, reviews: [entry, ...(project.reviews ?? [])].slice(0, 60) };
 }
 
-/**
- * Monotonic updatedAt: ISO timestamps have millisecond resolution, so two
- * edits in the same millisecond (fast CI runners, quick double actions)
- * would produce equal stamps — which sync treats as "not newer" and can
- * drop. Guarantee strictly-increasing stamps per project.
- */
+/** Strictly increasing updatedAt: equal ms stamps count as "not newer" and can be dropped. */
 function nextUpdatedAt(previous?: string): string {
   const now = Date.now();
   const prev = previous ? Date.parse(previous) : NaN;
@@ -248,9 +234,7 @@ export async function submitForReview(
   const checks = await runChecks(project, allProjects, progress);
   if (!checks.ok) return checks;
 
-  // Refresh the stored totals from the drawing at submission time, so the
-  // sealed record (and every market/admin card built from it) carries the
-  // real room count and area instead of the creation-time placeholders.
+  // Refresh totals at submission so the sealed record carries real rooms/area.
   const doc = readDoc(project.id);
   const totals = doc ? totalsFromDoc(doc) : null;
 
@@ -466,9 +450,8 @@ export function ownerSignOff(
 }
 
 /**
- * Create a read-only link. The server issues the token so a client can never
- * mint a never-expiring public link; offline it falls back to a local token
- * that the next server sync will replace.
+ * Server issues share tokens so a client can't mint a never-expiring link;
+ * offline it falls back to a local token the next sync replaces.
  */
 export async function makeShare(project: ProjectRecord, days = 7): Promise<string> {
   const remote = await createServerShare(project.id, days);

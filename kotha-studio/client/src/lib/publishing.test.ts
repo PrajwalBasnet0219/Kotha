@@ -164,7 +164,7 @@ describe('market publish flow for clients + designers', () => {
     // `insertBlueprint` uses module-level id; create matching blueprint for this project id.
     const originalId = id;
     void originalId;
-    // Reuse checked blueprint generated for module id by temporarily rendering it, then point doc projectId.
+    // Reuse the module-id blueprint, then repoint it at this project id.
     insertBlueprint();
     const raw = JSON.parse(memoryStorage.get(`kotha:blueprint:${id}`) ?? '{}') as BlueprintDoc;
     memoryStorage.delete(`kotha:blueprint:${id}`);

@@ -1,15 +1,11 @@
 /**
- * Small guards for anything a person can type into a profile.
- *
- * The product has no image host: pictures are either an https link or a local
- * data URL. Everything else — `javascript:`, `file:`, arbitrary blobs, an
- * inline SVG document — is dropped before it reaches an <img> or an <a>.
+ * Profile input guards: only https links or raster image data URLs reach an
+ * <img>/<a>; javascript:, file:, blobs and inline SVG are dropped.
  */
 
 const RASTER_DATA_URL = /^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=\s]+$/i;
 
-/** Accept only an HTTPS URL or a raster image data URL (no plain-http images,
- * which can be swapped by a network attacker or leak viewer IPs/referrers). */
+/** Allow only https or raster data URLs: plain http can be swapped or leak referrers. */
 export function safeImageSrc(value?: string | null): string | null {
   if (!value) return null;
   const src = value.trim();
