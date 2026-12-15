@@ -205,7 +205,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         mutate((current) => withActivity(current, found.name, 'signed in'));
         // Best-effort server session for cross-account admin/server features.
         const { serverSignIn } = await import('../lib/otp');
-        await serverSignIn(address, password);
+        const remote = await serverSignIn(address, password);
+        // Upload device-only photos (set before image sync existed) once.
+        if (remote.ok && (found.profile?.avatarData || found.profile?.bannerData)) {
+          const rp = remote.user.profile ?? {};
+          const lp = found.profile ?? {};
+          if ((lp.avatarData && !rp.avatarData) || (lp.bannerData && !rp.bannerData)) {
+            const { syncProfile } = await import('../lib/designers');
+            void syncProfile({
+              name: found.name,
+              profile: {
+                ...lp,
+                ...rp,
+                avatarData: rp.avatarData || lp.avatarData,
+                bannerData: rp.bannerData || lp.bannerData,
+                avatarUrl: rp.avatarUrl || lp.avatarUrl,
+                bannerUrl: rp.bannerUrl || lp.bannerUrl,
+              },
+            });
+          }
+        }
         return enter(signedIn, remember);
       }
 

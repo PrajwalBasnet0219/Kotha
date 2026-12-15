@@ -2944,3 +2944,19 @@
   margin-left: auto;
   font-size: 16px;
 }
+
+/* Validation errors: only the bad part pulses red, briefly. */
+.bp-error-pulse {
+  animation: bp-error-dim 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes bp-error-dim {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-error-pulse {
+    animation: none;
+  }
+}
