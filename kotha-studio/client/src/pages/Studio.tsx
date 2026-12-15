@@ -339,16 +339,20 @@ export function Studio() {
                       </div>
                       <div className="plan-card__body">
                         <h3>{project.name}</h3>
-                        <p className="mono">
-                          {facts
-                            ? `${facts.floors} floor${facts.floors === 1 ? '' : 's'} · ${project.rooms} room${project.rooms === 1 ? '' : 's'}`
-                            : `${project.rooms} room${project.rooms === 1 ? '' : 's'} · ${project.area ? `${project.area.toFixed(1)} m²` : 'no drawing yet'}`}
-                        </p>
-                        {facts ? (
-                          <p className="mono">
-                            {facts.w.toLocaleString()} × {facts.h.toLocaleString()} mm
-                          </p>
-                        ) : null}
+                        <div className="plan-card__cells mono">
+                          <span>
+                            <small>Floors</small>
+                            {facts ? facts.floors : '—'}
+                          </span>
+                          <span>
+                            <small>Rooms</small>
+                            {project.rooms}
+                          </span>
+                          <span>
+                            <small>Size · mm</small>
+                            {facts ? `${facts.w.toLocaleString()} × ${facts.h.toLocaleString()}` : project.area ? `${project.area.toFixed(1)} m²` : '—'}
+                          </span>
+                        </div>
                         <div className="plan-card__foot">
                           <span className="plan-card__note">{planNote(project)}</span>
                           <LikeButton

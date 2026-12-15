@@ -787,7 +787,7 @@
 
 .plan-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 16px;
 }
 
@@ -3713,25 +3713,89 @@
   }
 }
 
-/* Plan cards: single sheet border with a left tab accent. */
+/* Plan cards: drawing-sheet crop marks + title-block cells. */
 .plan-card {
-  border: 1px solid var(--hair);
-  border-left: 3px solid var(--ink-38);
+  position: relative;
+  overflow: visible;
+  border: 1px solid var(--ink-55);
   box-shadow: none;
 }
 
+.plan-card::before {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--ink) 0 0) 0 0 / 14px 1.5px,
+    linear-gradient(var(--ink) 0 0) 0 0 / 1.5px 14px,
+    linear-gradient(var(--ink) 0 0) 100% 0 / 14px 1.5px,
+    linear-gradient(var(--ink) 0 0) 100% 0 / 1.5px 14px,
+    linear-gradient(var(--ink) 0 0) 0 100% / 14px 1.5px,
+    linear-gradient(var(--ink) 0 0) 0 100% / 1.5px 14px,
+    linear-gradient(var(--ink) 0 0) 100% 100% / 14px 1.5px,
+    linear-gradient(var(--ink) 0 0) 100% 100% / 1.5px 14px;
+  background-repeat: no-repeat;
+  opacity: 0.75;
+}
+
 .plan-card:hover {
-  border-color: var(--ink-55);
-  border-left-color: var(--ink);
+  border-color: var(--ink);
   box-shadow: 0 14px 28px -24px var(--ink);
 }
 
 .plan-card.is-selected {
   border-color: var(--ink);
-  border-left-color: var(--ink);
   background: color-mix(in srgb, var(--ink) 3%, var(--paper));
+}
+
+.plan-card__status {
+  left: auto;
+  right: 10px;
+  top: 10px;
+  transform: rotate(-4deg);
+  transition: transform 0.25s var(--ease);
+}
+
+.plan-card__status--ready {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.plan-card:hover .plan-card__status {
+  transform: rotate(0deg);
 }
 
 .plan-card__body h3 {
   font-size: 19px;
+}
+
+.plan-card__cells {
+  display: grid;
+  grid-template-columns: 64px 64px minmax(0, 1fr);
+  border: 1px solid var(--hair);
+  margin-top: 2px;
+}
+
+.plan-card__cells > span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 9px;
+  font-size: 11.5px;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.plan-card__cells > span + span {
+  border-left: 1px solid var(--hair);
+}
+
+.plan-card__cells small {
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-38);
 }
