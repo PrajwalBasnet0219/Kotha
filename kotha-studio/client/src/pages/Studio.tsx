@@ -24,12 +24,11 @@ import { StudioDesignPanel } from '../components/studio/StudioDesignPanel';
 import { removePlanInvitee, removeRemoteProject } from '../lib/studioSync';
 import { fetchPlanPurchases, type PlanPurchase } from '../lib/market';
 
-type StudioTab = 'plans' | 'collaboration' | 'history' | 'purchases';
+type StudioTab = 'plans' | 'collaboration' | 'purchases';
 
 const TABS: Array<{ id: StudioTab; label: string }> = [
   { id: 'plans', label: 'Plans' },
   { id: 'collaboration', label: 'Collaboration' },
-  { id: 'history', label: 'History' },
   { id: 'purchases', label: 'Purchases' },
 ];
 
@@ -139,14 +138,6 @@ export function Studio() {
       .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   }, [db.projects, user]);
 
-  const history = useMemo(() => {
-    if (!user) return [];
-    const entries =
-      user.role === 'client'
-        ? db.activity.filter((entry) => entry.actor === user.name)
-        : db.activity;
-    return entries.slice(0, 40);
-  }, [db.activity, user]);
 
   const planCounts = useMemo(() => {
     const counts = { all: projects.length, draft: 0, 'in-review': 0, ready: 0 };
@@ -266,9 +257,7 @@ export function Studio() {
                 ? 'Plans.'
                 : tab === 'collaboration'
                   ? 'Collaboration.'
-                  : tab === 'history'
-                    ? 'History.'
-                    : 'Purchases.'}
+                  : 'Purchases.'}
             </h1>
           </div>
           {tab === 'plans' ? (
@@ -678,35 +667,7 @@ export function Studio() {
           </div>
         ) : null}
 
-        {tab === 'history' ? (
-          <div className="studio-history">
-            <div className="studio-history__head">
-              <p className="mono">
-                {history.length.toString().padStart(2, '0')} entr{history.length === 1 ? 'y' : 'ies'}
-              </p>
-            </div>
 
-            {history.length === 0 ? (
-              <div className="empty">
-                <p className="empty__title">No history yet.</p>
-                <button type="button" className="btn" onClick={() => setTab('plans')}>
-                  Back to plans
-                </button>
-              </div>
-            ) : (
-              <ul className="activity-list studio-history__list">
-                {history.map((entry) => (
-                  <li key={entry.id}>
-                    <p className="activity-list__action">{entry.action}</p>
-                    <p className="mono">
-                      {entry.actor} · {formatDate(entry.at)}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        ) : null}
       </div>
     </div>
     </div>
