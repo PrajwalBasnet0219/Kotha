@@ -1242,6 +1242,16 @@ export function PlanCanvas({
     svgRef.current?.setPointerCapture(event.pointerId);
   };
 
+  const overallBounds = ((): { minX: number; minY: number; maxX: number; maxY: number } | null => {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    const eat = (x: number, y: number) => {
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+    };
+    for (const wall of floor.walls) { eat(wall.a.x, wall.a.y); eat(wall.b.x, wall.b.y); }
+    for (const room of floor.rooms) for (const pt of room.points) eat(pt.x, pt.y);
+    return Number.isFinite(minX) && maxX > minX && maxY > minY ? { minX, minY, maxX, maxY } : null;
+  })();
   const gridStep = viewW > 30000 ? 2000 : viewW > 14000 ? 1000 : viewW > 7000 ? 500 : GRID;
   const minorStep = gridStep / 5;
   const text = Math.max(80, 11 / zoom);
@@ -1880,6 +1890,27 @@ export function PlanCanvas({
             opacity={0.9}
             style={{ pointerEvents: 'none' }}
           />
+        ) : null}
+
+        {layers.dimensions && overallBounds ? (
+          <g style={{ pointerEvents: 'none' }}>
+            <line x1={overallBounds.minX} y1={overallBounds.minY - 950} x2={overallBounds.minX} y2={overallBounds.minY - 700} stroke="var(--ink-55, #666)" strokeWidth={10} />
+            <line x1={overallBounds.maxX} y1={overallBounds.minY - 950} x2={overallBounds.maxX} y2={overallBounds.minY - 700} stroke="var(--ink-55, #666)" strokeWidth={10} />
+            <line x1={overallBounds.minX} y1={overallBounds.minY - 950} x2={overallBounds.maxX} y2={overallBounds.minY - 950} stroke="var(--ink-55, #666)" strokeWidth={10} />
+            <line x1={overallBounds.minX} y1={overallBounds.minY} x2={overallBounds.minX} y2={overallBounds.minY - 950} stroke="var(--ink-38, #999)" strokeWidth={7} />
+            <line x1={overallBounds.maxX} y1={overallBounds.minY} x2={overallBounds.maxX} y2={overallBounds.minY - 950} stroke="var(--ink-38, #999)" strokeWidth={7} />
+            <text x={(overallBounds.minX + overallBounds.maxX) / 2} y={overallBounds.minY - 950 - small * 0.6} textAnchor="middle" fontSize={small * 1.2} fill="var(--ink)">
+              {Math.round(overallBounds.maxX - overallBounds.minX)} mm
+            </text>
+            <line x1={overallBounds.minX - 950} y1={overallBounds.minY} x2={overallBounds.minX - 700} y2={overallBounds.minY} stroke="var(--ink-55, #666)" strokeWidth={10} />
+            <line x1={overallBounds.minX - 950} y1={overallBounds.maxY} x2={overallBounds.minX - 700} y2={overallBounds.maxY} stroke="var(--ink-55, #666)" strokeWidth={10} />
+            <line x1={overallBounds.minX - 950} y1={overallBounds.minY} x2={overallBounds.minX - 950} y2={overallBounds.maxY} stroke="var(--ink-55, #666)" strokeWidth={10} />
+            <line x1={overallBounds.minX} y1={overallBounds.minY} x2={overallBounds.minX - 950} y2={overallBounds.minY} stroke="var(--ink-38, #999)" strokeWidth={7} />
+            <line x1={overallBounds.minX} y1={overallBounds.maxY} x2={overallBounds.minX - 950} y2={overallBounds.maxY} stroke="var(--ink-38, #999)" strokeWidth={7} />
+            <text x={overallBounds.minX - 950 - small * 0.6} y={(overallBounds.minY + overallBounds.maxY) / 2} textAnchor="middle" fontSize={small * 1.2} fill="var(--ink)" transform={`rotate(-90 ${overallBounds.minX - 950 - small * 0.6} ${(overallBounds.minY + overallBounds.maxY) / 2})`}>
+              {Math.round(overallBounds.maxY - overallBounds.minY)} mm
+            </text>
+          </g>
         ) : null}
 
         {layers.dimensions

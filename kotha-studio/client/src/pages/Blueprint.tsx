@@ -24,6 +24,7 @@ import {
   validateFurniture,
   validateOpening,
   wallLength,
+  GRID,
 } from '../blueprint/geometry';
 import { download, materialCsv, planSvg, printPlan, summaryRows } from '../blueprint/exporters';
 import {
@@ -234,6 +235,7 @@ export function Blueprint() {
     }
     setTool(next);
     sound.select();
+    if (next === 'furniture') setPickerOpen(true);
     if (next !== 'furniture') setToolWheelOpen(false);
   };
   const [stackFloors, setStackFloors] = useState(true);
@@ -254,6 +256,7 @@ export function Blueprint() {
   const railRef = useRef<HTMLElement | null>(null);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [activeProductId, setActiveProductId] = useState<string | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [fitSignal, setFitSignal] = useState(0);
   const [pendingBlock, setPendingBlock] = useState<Block | null>(null);
   const [blocks, setBlocks] = useState<Block[]>(() => readBlocks());
@@ -879,6 +882,7 @@ export function Blueprint() {
     <div className="bp-shell">
       <header className="bp-top">
         <div className="bp-top__left">
+          <span className="bp-brand" aria-hidden="true">KOTHA</span>
           <Link to={backTo} className="bp-back mono" aria-label={`Back to ${backLabel}`}>
             {backLabel}
           </Link>
@@ -915,6 +919,7 @@ export function Blueprint() {
                 const next = !railCollapsed;
                 setRailCollapsed(next);
                 try { window.localStorage.setItem('kotha:rail-collapsed', next ? '1' : '0'); } catch { /* session only */ }
+                window.dispatchEvent(new CustomEvent('kotha:ui-preference'));
               }}
               aria-pressed={railCollapsed}
               title="Show or hide the tools sidebar"
@@ -928,6 +933,7 @@ export function Blueprint() {
                 const next = !sideCollapsed;
                 setSideCollapsed(next);
                 try { window.localStorage.setItem('kotha:side-collapsed', next ? '1' : '0'); } catch { /* session only */ }
+                window.dispatchEvent(new CustomEvent('kotha:ui-preference'));
               }}
               aria-pressed={sideCollapsed}
               title="Show or hide the inspector sidebar"
@@ -1027,8 +1033,8 @@ export function Blueprint() {
           ) : null}
 
           <div className="bp-menu">
-            <button type="button" className="bp-btn mono" onClick={() => setExportOpen((v) => !v)}>
-              Export
+            <button type="button" className="bp-btn bp-btn--export mono" onClick={() => setExportOpen((v) => !v)}>
+              Export ↓
             </button>
             {exportOpen ? (
               <div className="bp-menu__panel bp-menu__panel--right bp-export-panel">
@@ -1159,15 +1165,14 @@ export function Blueprint() {
 
           <div className="bp-rail__block">
             <div className="bp-rail__head">
-              <p className="mono bp-rail__title">Furniture</p>
-              <span className="mono bp-rail__count">{products.length}</span>
+              <p className="mono bp-rail__title">Catalogue · {products.length} pieces</p>
             </div>
             <button
               type="button"
               className={`bp-furn-launch ${tool === 'furniture' ? 'is-active' : ''}`}
               onClick={() => {
                 setTool('furniture');
-                setToolWheelOpen(false);
+                setPickerOpen(true);
               }}
             >
               <span className="bp-furn-launch__icon" aria-hidden="true">
@@ -1176,15 +1181,17 @@ export function Blueprint() {
                 </svg>
               </span>
               <span className="bp-furn-launch__text">
-                <strong>{activeProduct ? activeProduct.name : 'Browse catalogue'}</strong>
+                <strong>{activeProduct ? activeProduct.name : 'Browse furniture'}</strong>
                 <small className="mono">
                   {activeProduct
                     ? `${activeProduct.w} × ${activeProduct.d} mm · click the sheet`
-                    : `${products.length} pieces · plan footprints`}
+                    : 'Search & filter pieces'}
                 </small>
               </span>
+              <span className="bp-furn-launch__arrow" aria-hidden="true">→</span>
             </button>
           </div>
+
         </aside>
 
         <main className="bp-stage">
@@ -1211,6 +1218,7 @@ export function Blueprint() {
                         strokeLinejoin="round"
                       />
                     </svg>
+                    <span className="bp-toolstrip__key mono">{entry.key}</span>
                     <span>{entry.label}</span>
                   </button>
                 );
@@ -1235,11 +1243,7 @@ export function Blueprint() {
               </button>
             </div>
             <p className="mono bp-toolstrip__note">
-              {tool === 'furniture'
-                ? activeProduct
-                  ? `Placing · ${activeProduct.name}`
-                  : 'Pick a piece below'
-                : `${TOOLS.find((entry) => entry.id === tool)?.label ?? 'Select'} · ${TOOLS.find((entry) => entry.id === tool)?.key ?? 'V'}`}
+              Dimensions {layers.dimensions ? 'on' : 'off'} · Grid {GRID} mm · Snap on
             </p>
           </div>
 
@@ -1431,7 +1435,7 @@ export function Blueprint() {
             </div>
           )}
 
-          {tool === 'furniture' && viewMode === '2d' ? (
+          {pickerOpen && tool === 'furniture' && viewMode === '2d' ? (
             <FurniturePicker
               products={products}
               activeId={activeProductId}
@@ -1439,7 +1443,10 @@ export function Blueprint() {
                 setActiveProductId(product.id);
                 notify(`${product.name} selected — click inside a room to place it.`, 'info');
               }}
-              onClose={() => setTool('select')}
+              onClose={() => {
+                setPickerOpen(false);
+                setTool('select');
+              }}
             />
           ) : null}
 
@@ -1481,7 +1488,7 @@ export function Blueprint() {
         <aside className="bp-side" data-lenis-prevent>
           <section className="bp-inspector">
             <div className="bp-inspector__head">
-              <p className="mono">{selected ? 'Selection' : 'Project'}</p>
+              <p className="mono">{selected ? 'Inspector' : 'Project'}</p>
               {selected ? (
                 <button type="button" className="bp-mini" onClick={() => setSelected(null)}>
                   Close
@@ -1660,9 +1667,6 @@ export function Blueprint() {
                     swatches={FLOOR_SWATCHES}
                     onChange={(floorColor) => updateFloor((current) => ({ ...current, floorColor }))}
                   />
-                  <p className="bp-note mono">
-                    Applies to this floor in the plan and 3D preview.
-                  </p>
                 </div>
 
                 <div className="bp-form__block">
@@ -1793,7 +1797,6 @@ export function Blueprint() {
                       </label>
                     </>
                   ) : null}
-                  <p className="bp-note mono">Optional. The 3D preview shows it over this floor.</p>
                 </div>
 
                 <div className="bp-form__block">
@@ -1809,7 +1812,6 @@ export function Blueprint() {
                       onChange={(event) => setGhostOpacity(Number(event.target.value) / 100)}
                     />
                   </label>
-                  <p className="bp-note mono">Faint floors stay readable without hiding the active one.</p>
                 </div>
 
                 <div className="bp-form__block">

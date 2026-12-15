@@ -29,7 +29,8 @@
 }
 
 .bp-shell .bp-title {
-  font-family: var(--font-draft);
+  font-family: var(--font-display);
+  text-transform: uppercase;
   letter-spacing: 0.01em;
 }
 
@@ -512,15 +513,6 @@
   background: var(--paper);
 }
 
-.bp-catalogue {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 2px;
-  overflow-y: auto;
-  max-height: 42vh;
-}
 
 .bp-product {
   display: grid;
@@ -2205,83 +2197,6 @@
   color: var(--ink-38);
 }
 
-.bp-furn-launch {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  padding: 8px 9px;
-  border: 1px solid var(--hair);
-  border-radius: 9px;
-  background: var(--paper-2);
-  color: var(--ink);
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color 0.2s var(--ease),
-    background 0.2s var(--ease),
-    transform 0.2s var(--ease);
-}
-
-.bp-furn-launch:hover {
-  border-color: var(--ink-38);
-  background: var(--paper);
-  transform: translateY(-1px);
-}
-
-.bp-furn-launch.is-active {
-  border-color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink);
-}
-
-.bp-furn-launch__icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--hair);
-  border-radius: 6px;
-  background: var(--paper);
-  color: var(--ink);
-}
-
-.bp-furn-launch__icon svg {
-  width: 16px;
-  height: 16px;
-}
-
-.bp-furn-launch__text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.bp-furn-launch__text strong {
-  font-size: 11.5px;
-  font-weight: 500;
-  line-height: 1.2;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.bp-furn-launch__text small {
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-  color: var(--ink-38);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.bp-furn-launch__arrow {
-  margin-left: auto;
-  color: var(--ink-38);
-  font-size: 13px;
-}
-
 /* ------------------------------------------------------- furniture picker */
 
 .bp-furn {
@@ -2831,4 +2746,205 @@
     width: 100%;
     max-height: calc(100dvh - 24px);
   }
+}
+
+/* ---- editor sheet chrome: reference layout, current fonts ---- */
+.bp-brand {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  border-right: 1px solid var(--hair);
+  padding-right: 14px;
+  margin-right: 2px;
+  flex: none;
+}
+
+.bp-title {
+  font-size: 23px;
+}
+
+.bp-btn--export {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.bp-btn--export:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 88%, var(--paper));
+  color: var(--paper);
+}
+
+@media (min-width: 961px) {
+  .bp-top {
+    position: relative;
+  }
+  .bp-seg {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+
+@media (max-width: 900px) {
+  .bp-brand {
+    display: none;
+  }
+}
+
+/* Tool strip as a text row with keyboard hints. */
+.bp-toolstrip__btn {
+  flex-direction: row;
+  gap: 7px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 11px;
+}
+
+.bp-toolstrip__btn svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.bp-toolstrip__btn span {
+  font-size: 12px;
+}
+
+.bp-toolstrip__key {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: var(--ink-38);
+  text-transform: uppercase;
+}
+
+.bp-toolstrip__btn.is-active .bp-toolstrip__key {
+  color: inherit;
+  opacity: 0.65;
+}
+
+.bp-toolstrip__note {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-38);
+  white-space: nowrap;
+  margin-left: auto;
+}
+
+/* Inline catalogue in the rail. */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* Inspector: boxed numeric fields like a drawing schedule. */
+.bp-inspector .bp-field {
+  border: 1px solid var(--hair);
+  padding: 8px 10px;
+  background: var(--paper);
+}
+
+.bp-inspector .bp-field input,
+.bp-inspector .bp-field select {
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  font-size: 13px;
+}
+
+.bp-form__value {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+/* Canvas HUD as a full-width status strip. */
+.plan-canvas {
+  padding-bottom: 37px;
+}
+
+.plan-canvas__hud {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border: 0;
+  border-top: 1px solid var(--hair);
+  border-radius: 0;
+  background: var(--paper);
+  padding: 9px 14px;
+  gap: 20px;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-55);
+  backdrop-filter: none;
+}
+
+/* Rail furniture launch (opens the catalogue popup). */
+.bp-furn-launch {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--hair);
+  background: var(--paper);
+  padding: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s;
+}
+
+.bp-furn-launch:hover,
+.bp-furn-launch.is-active {
+  border-color: var(--ink);
+}
+
+.bp-furn-launch__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--hair);
+  background: var(--paper-2);
+}
+
+.bp-furn-launch__icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.bp-furn-launch__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bp-furn-launch__text strong {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 16px;
+}
+
+.bp-furn-launch__text small {
+  font-size: 10px;
+  color: var(--ink-38);
+  letter-spacing: 0.06em;
+}
+
+.bp-furn-launch__arrow {
+  margin-left: auto;
+  font-size: 16px;
 }

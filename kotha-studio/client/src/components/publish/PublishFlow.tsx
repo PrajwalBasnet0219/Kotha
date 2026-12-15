@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider';
 import { sound } from '../../lib/sound';
@@ -23,6 +24,8 @@ import {
 
 type Props = {
   project: ProjectRecord;
+  /** Render the rope timeline inline (inside the plan popup) instead of opening its own dialog. */
+  inlineTimeline?: boolean;
   /** Called after a copy is made so the studio can select the new draft. */
   onCopy?: (id: string) => void;
   /** Fires after the automated checks pass and the version is sealed. */
@@ -74,7 +77,7 @@ function stepIndex(project: ProjectRecord): number {
  * The ThoughtLine is driven by those real operations — it reports each step
  * only after the check, seal, approval or listing write actually happened.
  */
-export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
+export function PublishFlow({ project, onCopy, onSubmitted, inlineTimeline = false }: Props) {
   const { user } = useAuth();
   const db = useDb();
   const [checks, setChecks] = useState<CheckResult | null>(null);
@@ -82,13 +85,29 @@ export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [trace, setTrace] = useState<Trace | null>(null);
+  const [timelineOpen, setTimelineOpen] = useState(false);
 
   useEffect(() => {
     setChecks(null);
     setMessage(null);
     setTrace(null);
     setNote('');
+    setTimelineOpen(false);
   }, [project.id]);
+
+  // Open the rope timeline whenever a real operation starts reporting.
+  useEffect(() => {
+    if (trace && !inlineTimeline) setTimelineOpen(true);
+  }, [trace, inlineTimeline]);
+
+  useEffect(() => {
+    if (!timelineOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setTimelineOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [timelineOpen]);
 
   if (!user) return null;
   const state = lifecycleOf(project);
@@ -215,22 +234,80 @@ export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
         ) : null}
       </header>
 
-      <ol className="publish-flow__steps" aria-label="Lifecycle">
-        {STEPS.map((step, index) => {
-          const at = stepIndex(project);
-          return (
-            <li
-              key={step}
-              className={`${index < at ? 'is-done' : ''} ${index === at ? 'is-current' : ''}`}
-            >
-              <span>{String(index + 1).padStart(2, '0')}</span>
-              <strong>{step}</strong>
-            </li>
-          );
-        })}
-      </ol>
+      {inlineTimeline ? (
+        <>
+          <RopeTimeline
+            current={timelineCurrent(trace, project)}
+            error={Boolean(trace && !trace.working && trace.tone === 'error')}
+          />
+          {trace ? (
+            <div className="publish-timeline__trace">
+              <p className="mono">{trace.working ? trace.label : trace.doneLabel}</p>
+              {trace.steps.map((step) => (
+                <p key={step} className="mono publish-timeline__step">
+                  · {step}
+                </p>
+              ))}
+            </div>
+          ) : null}
+        </>
+      ) : (
+      <>
+      <div className="publish-flow__timeline-row">
+        <p className="mono publish-flow__timeline-state">
+          Step {stepIndex(project) + 1} of {STEPS.length} · {STEPS[stepIndex(project)]}
+        </p>
+        <button
+          type="button"
+          className="btn btn--sm"
+          onClick={() => setTimelineOpen(true)}
+          aria-haspopup="dialog"
+        >
+          View timeline →
+        </button>
+      </div>
 
-      {trace ? (
+      {timelineOpen
+        ? createPortal(
+            <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="publish-timeline-title">
+              <button type="button" className="dialog__scrim" aria-label="Close timeline" onClick={() => setTimelineOpen(false)} />
+              <div className="dialog__card publish-timeline">
+                <div className="google__top">
+                  <span className="mono">Publishing timeline</span>
+                  <button type="button" className="dialog__close" onClick={() => setTimelineOpen(false)} aria-label="Close" autoFocus>
+                    ✕
+                  </button>
+                </div>
+                <h2 id="publish-timeline-title" className="publish-timeline__title">
+                  {lifecycleLabel(state)}
+                </h2>
+                <RopeTimeline
+                  current={timelineCurrent(trace, project)}
+                  error={Boolean(trace && !trace.working && trace.tone === 'error')}
+                />
+                {trace ? (
+                  <div className="publish-timeline__trace">
+                    <p className="mono">{trace.working ? trace.label : trace.doneLabel}</p>
+                    {trace.steps.map((step) => (
+                      <p key={step} className="mono publish-timeline__step">
+                        · {step}
+                      </p>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mono publish-timeline__hint">
+                    Submit the plan for review and each stage lights up here as it happens.
+                  </p>
+                )}
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
+      </>
+      )}
+
+      {trace && !inlineTimeline ? (
         <ThoughtLine
           label={trace.label}
           doneLabel={trace.doneLabel}
@@ -482,5 +559,63 @@ export function PublishFlow({ project, onCopy, onSubmitted }: Props) {
         </details>
       ) : null}
     </section>
+  );
+}
+
+function timelineCurrent(trace: Trace | null, project: ProjectRecord): number {
+  if (trace?.working) {
+    if (trace.label.startsWith('Checking')) return 1;
+    if (trace.label.startsWith('Publishing')) return 4;
+    return 3;
+  }
+  return stepIndex(project);
+}
+
+/** Lifecycle stages hung along a sagging rope that sways gently. */
+function RopeTimeline({ current, error }: { current: number; error: boolean }) {
+  const P0 = { x: 58, y: 34 };
+  const C = { x: 320, y: 104 };
+  const P2 = { x: 582, y: 34 };
+  const point = (t: number) => {
+    const u = 1 - t;
+    return {
+      x: u * u * P0.x + 2 * u * t * C.x + t * t * P2.x,
+      y: u * u * P0.y + 2 * u * t * C.y + t * t * P2.y,
+    };
+  };
+  return (
+    <svg className="rope-timeline" viewBox="0 0 640 150" role="img" aria-label={`Publishing stages: ${STEPS.join(', ')}`}>
+      <g className="rope-sway">
+        <path
+          d={`M ${P0.x} ${P0.y} Q ${C.x} ${C.y} ${P2.x} ${P2.y}`}
+          fill="none"
+          stroke="var(--ink-55)"
+          strokeWidth="2.5"
+          strokeDasharray="1 7"
+          strokeLinecap="round"
+        />
+        {STEPS.map((step, index) => {
+          const p = point(index / (STEPS.length - 1));
+          const done = index < current;
+          const isCurrent = index === current;
+          return (
+            <g
+              key={step}
+              className={`rope-node${done ? ' is-done' : ''}${isCurrent ? ' is-current' : ''}${isCurrent && error ? ' is-error' : ''}`}
+            >
+              <line x1={p.x} y1={p.y - 16} x2={p.x} y2={p.y - 2} stroke="var(--ink-38)" strokeWidth="2" />
+              {isCurrent ? <circle className="rope-node__halo" cx={p.x} cy={p.y} r="17" /> : null}
+              <circle className="rope-node__dot" cx={p.x} cy={p.y} r="11" />
+              <text className="rope-node__glyph" x={p.x} y={p.y} textAnchor="middle" dominantBaseline="central">
+                {done ? '✓' : index + 1}
+              </text>
+              <text className="rope-node__label" x={p.x} y={p.y + 34} textAnchor="middle">
+                {step}
+              </text>
+            </g>
+          );
+        })}
+      </g>
+    </svg>
   );
 }

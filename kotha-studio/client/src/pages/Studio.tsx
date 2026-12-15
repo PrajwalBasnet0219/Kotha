@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import {
@@ -11,15 +12,13 @@ import {
   setListing,
   lifecycleLabel,
   lifecycleOf,
-  profileImage,
 } from '../lib/store';
-import { safeImageSrc } from '../lib/safe';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { AccountMenu } from '../components/layout/AccountMenu';
 import { LikeButton } from '../components/ui/LikeButton';
 import { PublishFlow } from '../components/publish/PublishFlow';
 import { DistortionWave } from '../components/libraries/DistortionWave';
-import { MiniPlan } from '../components/landing/MiniPlan';
+import { readDoc } from '../lib/publishing';
 import { BlueprintThumbnail } from '../components/landing/BlueprintThumbnail';
 import { StudioDesignPanel } from '../components/studio/StudioDesignPanel';
 import { removePlanInvitee, removeRemoteProject } from '../lib/studioSync';
@@ -34,22 +33,72 @@ const TABS: Array<{ id: StudioTab; label: string }> = [
   { id: 'purchases', label: 'Purchases' },
 ];
 
+type PlanBucket = 'draft' | 'in-review' | 'ready';
+
+function planBucket(project: { status: string; listing?: { status?: string } }): PlanBucket {
+  if (project.listing?.status === 'published' || project.status === 'ready') return 'ready';
+  if (project.status === 'in-review') return 'in-review';
+  return 'draft';
+}
+
+function planChip(bucket: PlanBucket): string {
+  return bucket === 'ready' ? 'Ready' : bucket === 'in-review' ? 'In review' : 'Draft';
+}
+
+function planNote(project: { status: string; lifecycle?: string; listing?: { status?: string } }): string {
+  if (project.listing?.status === 'published') return 'On the market';
+  if (project.status === 'ready') return 'Marked ready';
+  if (project.status === 'in-review') return 'Waiting for admin';
+  if (project.lifecycle === 'changes-requested' || project.lifecycle === 'rejected') return 'Sent back';
+  return 'Not submitted';
+}
+
+/** Real sheet facts from the saved drawing: floors + overall mm bounds. */
+function planFacts(projectId: string): { floors: number; w: number; h: number } | null {
+  const doc = readDoc(projectId);
+  if (!doc?.floors?.length) return null;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  const eat = (x: number, y: number) => {
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+  };
+  for (const floor of doc.floors) {
+    for (const wall of floor.walls) { eat(wall.a.x, wall.a.y); eat(wall.b.x, wall.b.y); }
+    for (const room of floor.rooms) for (const pt of room.points) eat(pt.x, pt.y);
+  }
+  if (!Number.isFinite(minX)) return null;
+  const round10 = (v: number) => Math.round(v / 10) * 10;
+  return { floors: doc.floors.length, w: round10(maxX - minX), h: round10(maxY - minY) };
+}
+
+
 export function Studio() {
   const { user } = useAuth();
   const db = useDb();
-  const avatar = safeImageSrc(profileImage(user?.profile));
 
   const [tab, setTab] = useState<StudioTab>('plans');
   const [selected, setSelected] = useState<string | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
   const [wavePlan, setWavePlan] = useState<string | null>(null);
   const [listingPrice, setListingPrice] = useState('');
   const [purchases, setPurchases] = useState<PlanPurchase[]>([]);
   const [purchasesState, setPurchasesState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [purchaseError, setPurchaseError] = useState('');
+  const [planFilter, setPlanFilter] = useState<'all' | PlanBucket>('all');
+  const [planQuery, setPlanQuery] = useState('');
 
   useEffect(() => {
     setWavePlan(null);
   }, [tab]);
+
+  useEffect(() => {
+    if (!detailOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setDetailOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [detailOpen]);
 
   const projects = useMemo(() => {
     if (!user) return [];
@@ -78,6 +127,23 @@ export function Studio() {
         : db.activity;
     return entries.slice(0, 40);
   }, [db.activity, user]);
+
+  const planCounts = useMemo(() => {
+    const counts = { all: projects.length, draft: 0, 'in-review': 0, ready: 0 };
+    for (const project of projects) counts[planBucket(project)] += 1;
+    return counts;
+  }, [projects]);
+
+  const visibleProjects = useMemo(() => {
+    const q = planQuery.trim().toLowerCase();
+    return projects.filter(
+      (project) =>
+        (planFilter === 'all' || planBucket(project) === planFilter) &&
+        (!q || project.name.toLowerCase().includes(q)),
+    );
+  }, [projects, planFilter, planQuery]);
+
+
 
   useEffect(() => {
     if (tab !== 'purchases' || !user) return;
@@ -141,13 +207,12 @@ export function Studio() {
   if (!user) return null;
 
   return (
+    <div className="shell-wrap">
     <div className="shell">
       <aside className="shell__side">
-        <Link to="/" className="brand shell__brand">
-          <svg className="brand__mark" viewBox="0 0 24 24">
-            <path d="M12 12C9.4 8.8 7.5 7.6 5.7 8.4c-1.9 1-1.9 3.1 0 4.1 1.8.9 3.7-.3 6.3-3.4 2.6-3.1 4.5-4.3 6.3-3.4 1.9 1 1.9 3.1 0 4.1-1.8.9-3.7-.3-6.3-3.4Z" />
-          </svg>
-          <span className="brand__word">Kotha Studio</span>
+        <Link to="/" className="shell__brand" aria-label="Kotha Studio, back to top">
+          <span className="shell__brand-mark">KOTHA</span>
+          <span className="shell__brand-sub">Studio · Drafting room</span>
         </Link>
 
         <nav className="shell__nav" aria-label="Workspace">
@@ -173,7 +238,9 @@ export function Studio() {
       <div className="shell__main">
         <header className="shell__head">
           <div>
-            <p className="mono shell__kicker">Workspace · {roleLabel(user.role)}</p>
+            <p className="mono shell__kicker">
+              {tab === 'plans' ? 'Sheet 01 — Your plans' : `Workspace · ${roleLabel(user.role)}`}
+            </p>
             <h1 className="shell__title">
               {tab === 'plans'
                 ? 'Plans.'
@@ -184,27 +251,48 @@ export function Studio() {
                     : 'Purchases.'}
             </h1>
           </div>
-          <div className="shell__user">
-            <span className="shell__avatar" aria-hidden="true">
-              {avatar ? <img src={avatar} alt="" /> : user.name.slice(0, 1).toUpperCase()}
-            </span>
-            <div>
-              <p className="shell__user-name">{user.name}</p>
-              <p className="mono">{user.email}</p>
+          {tab === 'plans' ? (
+            <div className="shell__head-actions">
+              <button type="button" className="btn btn--solid btn--sm" onClick={createPlan}>
+                + New plan
+              </button>
             </div>
-          </div>
+          ) : null}
         </header>
 
         {tab === 'plans' ? (
           <div className="studio-grid">
             <div className="studio-plans">
-              <div className="studio-plans__head">
-                <p className="mono">
-                  {projects.length.toString().padStart(2, '0')} plan{projects.length === 1 ? '' : 's'}
-                </p>
-                <button type="button" className="btn btn--solid btn--sm" onClick={createPlan}>
-                  New plan
-                </button>
+              <div className="studio-ref__bar">
+                <div className="studio-ref__filters" role="tablist" aria-label="Filter plans">
+                  {(
+                    [
+                      ['all', 'All', planCounts.all],
+                      ['draft', 'Draft', planCounts.draft],
+                      ['in-review', 'In review', planCounts['in-review']],
+                      ['ready', 'Ready', planCounts.ready],
+                    ] as const
+                  ).map(([id, label, count]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="tab"
+                      aria-selected={planFilter === id}
+                      className={`studio-ref__filter ${planFilter === id ? 'is-active' : ''}`}
+                      onClick={() => setPlanFilter(id)}
+                    >
+                      {label} <span className="mono">{count}</span>
+                    </button>
+                  ))}
+                </div>
+                <label className="studio-ref__search">
+                  <input
+                    value={planQuery}
+                    onChange={(event) => setPlanQuery(event.target.value)}
+                    placeholder="Search plans"
+                    aria-label="Search plans"
+                  />
+                </label>
               </div>
 
               {projects.length === 0 ? (
@@ -214,45 +302,103 @@ export function Studio() {
                     Open a plan
                   </button>
                 </div>
+              ) : visibleProjects.length === 0 ? (
+                <div className="empty">
+                  <p className="empty__title">No plans match.</p>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => {
+                      setPlanFilter('all');
+                      setPlanQuery('');
+                    }}
+                  >
+                    Clear filters
+                  </button>
+                </div>
               ) : (
                 <div className="plan-grid">
-                  {projects.map((project) => (
+                  {visibleProjects.map((project) => {
+                    const facts = planFacts(project.id);
+                    const bucket = planBucket(project);
+                    return (
                     <article
                       key={project.id}
                       className={`plan-card ${selected === project.id ? 'is-selected' : ''}`}
                       onClick={() => {
                         setSelected(project.id);
+                        setDetailOpen(true);
                         setWavePlan(null);
                       }}
                     >
                       <div className="plan-card__thumb">
-                        <MiniPlan />
-                        <span className={`plan-card__status plan-card__status--${project.status}`}>
-                          {lifecycleLabel(lifecycleOf(project))}
+                        <BlueprintThumbnail projectId={project.id} projectName={project.name} />
+                        {facts ? <span className="plan-card__dims mono">{facts.w.toLocaleString()}</span> : null}
+                        <span className={`plan-card__status plan-card__status--${bucket}`}>
+                          {planChip(bucket)}
                         </span>
                       </div>
                       <div className="plan-card__body">
-                        <div className="plan-card__row">
-                          <h3>{project.name}</h3>
+                        <h3>{project.name}</h3>
+                        <p className="mono">
+                          {facts
+                            ? `${facts.floors} floor${facts.floors === 1 ? '' : 's'} · ${project.rooms} room${project.rooms === 1 ? '' : 's'}`
+                            : `${project.rooms} room${project.rooms === 1 ? '' : 's'} · ${project.area ? `${project.area.toFixed(1)} m²` : 'no drawing yet'}`}
+                        </p>
+                        {facts ? (
+                          <p className="mono">
+                            {facts.w.toLocaleString()} × {facts.h.toLocaleString()} mm
+                          </p>
+                        ) : null}
+                        <div className="plan-card__foot">
+                          <span className="plan-card__note">{planNote(project)}</span>
                           <LikeButton
                             projectId={project.id}
                             likes={project.likes}
                             userId={user?.id ?? null}
                           />
+                          <Link
+                            className="plan-card__open mono"
+                            to={`/blueprint/${project.id}`}
+                            onClick={(event) => event.stopPropagation()}
+                          >
+                            Open →
+                          </Link>
                         </div>
-                        <p className="mono">
-                          {project.rooms} room{project.rooms === 1 ? '' : 's'} · {project.area ? `${project.area.toFixed(1)} m²` : 'no drawing yet'}
-                        </p>
-                        <p className="mono plan-card__date">Edited {formatDate(project.updatedAt)}</p>
                       </div>
                     </article>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
 
-            <aside className="studio-detail">
-              {selectedProject ? (
+{selectedProject && detailOpen
+              ? createPortal(
+                  <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="plan-detail-title">
+                    <button
+                      type="button"
+                      className="dialog__scrim"
+                      aria-label="Close plan details"
+                      onClick={() => setDetailOpen(false)}
+                    />
+                    <div className="dialog__card plan-popup">
+                      <div className="google__top">
+                        <span className="mono">Plan details</span>
+                        <button
+                          type="button"
+                          className="dialog__close"
+                          onClick={() => setDetailOpen(false)}
+                          aria-label="Close plan details"
+                          autoFocus
+                        >
+                          ✕
+                        </button>
+                      </div>
+                      <h2 id="plan-detail-title" className="sr-only">
+                        {selectedProject.name}
+                      </h2>
+                      
                 <DistortionWave
                 revealed={wavePlan === selectedProject.id}
                 type="center"
@@ -266,8 +412,9 @@ export function Studio() {
                   </div>
                 }
               >
-              <div className="detail">
-                  <p className="mono detail__kicker">Selected plan</p>
+              <div className="detail detail--popup">
+                <div className="detail__main">
+                  
                   <input
                     className="detail__name"
                     value={selectedProject.name}
@@ -296,7 +443,15 @@ export function Studio() {
                     projectId={selectedProject.id}
                     projectName={selectedProject.name}
                   />
+                  <PublishFlow inlineTimeline
+                    project={selectedProject}
+                    onSubmitted={() => setWavePlan(selectedProject.id)}
+                    onCopy={(id) => setSelected(id)}
+                  />
 
+
+                </div>
+                <div className="detail__side">
                   <div className="detail__listing">
                     <p className="mono detail__label">Marketplace</p>
                     <label className="field field--inline">
@@ -346,13 +501,6 @@ export function Studio() {
                       </button>
                     )}
                   </div>
-
-                  <PublishFlow
-                    project={selectedProject}
-                    onSubmitted={() => setWavePlan(selectedProject.id)}
-                    onCopy={(id) => setSelected(id)}
-                  />
-
                   <div className="detail__actions">
                     <Link
                       className="btn btn--solid btn--sm"
@@ -368,14 +516,17 @@ export function Studio() {
                       Remove
                     </button>
                   </div>
+
+
+                </div>
                 </div>
                 </DistortionWave>
-              ) : (
-                <div className="empty empty--detail">
-                  <p className="mono">Select a plan.</p>
-                </div>
-              )}
-            </aside>
+              
+                    </div>
+                  </div>,
+                  document.body,
+                )
+              : null}
           </div>
         ) : null}
 
@@ -524,6 +675,7 @@ export function Studio() {
           </div>
         ) : null}
       </div>
+    </div>
     </div>
   );
 }

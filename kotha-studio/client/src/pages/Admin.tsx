@@ -11,16 +11,13 @@ import {
   setListing,
   pushNotice,
   lifecycleOf,
-  profileImage,
   type ProjectRecord,
 } from '../lib/store';
-import { safeImageSrc } from '../lib/safe';
 import { sheetSummary } from '../blueprint/library';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { AccountMenu } from '../components/layout/AccountMenu';
 import { deleteAdminUser, deleteAdminActivity, fetchAdminUsers, adminPasswordRequest, adminPasswordVerify } from '../lib/adminUsers';
 import { removeRemoteProject } from '../lib/studioSync';
-import { AdminChart, type ChartDatum } from '../components/admin/AdminChart';
 import { CodeInput } from '../components/auth/CodeInput';
 import { PublishFlow } from '../components/publish/PublishFlow';
 import { adminPublishProject, reviewProject, submitForReview } from '../lib/publishing';
@@ -31,20 +28,31 @@ const TABS: Tab[] = ['overview', 'library', 'projects', 'people', 'market', 'act
 
 const TAB_LABEL: Record<Tab, string> = {
   overview: 'Overview',
-  library: 'Design library',
+  library: 'Library',
   projects: 'Projects',
   people: 'People',
   market: 'Market',
   activity: 'Activity',
 };
 
+function relDayLabel(iso: string): string {
+  const then = new Date(iso);
+  const now = new Date();
+  const day = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  if (day(then) === day(now)) return 'Today';
+  const yesterday = new Date(now.getTime() - 86_400_000);
+  if (day(then) === day(yesterday)) return 'Yesterday';
+  const diff = Math.floor((now.getTime() - then.getTime()) / 86_400_000);
+  return diff > 1 && diff < 31 ? `${diff} days ago` : formatDate(iso);
+}
+
 const TAB_TITLE: Record<Tab, string> = {
-  overview: 'Platform at a glance.',
+  overview: 'The whole desk.',
   library: 'The design library.',
-  projects: 'Projects in the studio.',
-  people: 'People and roles.',
-  market: 'Market approvals.',
-  activity: 'Studio activity.',
+  projects: 'Review queue.',
+  people: 'Accounts.',
+  market: 'Listings.',
+  activity: 'The ledger.',
 };
 
 export function Admin() {
@@ -61,6 +69,11 @@ export function Admin() {
     setSearchParams(next === 'overview' ? {} : { tab: next }, { replace: true });
   };
   const [peopleQuery, setPeopleQuery] = useState('');
+  const [peopleRole, setPeopleRole] = useState<'all' | 'client' | 'designer' | 'admin'>('all');
+  const [projectFilter, setProjectFilter] = useState<'all' | 'draft' | 'in-review' | 'ready'>('all');
+  const [projectQuery, setProjectQuery] = useState('');
+  const [marketFilter, setMarketFilter] = useState<'pending' | 'published' | 'rejected' | 'all'>('pending');
+  const [marketQuery, setMarketQuery] = useState('');
   const [libraryQuery, setLibraryQuery] = useState('');
   const [activityQuery, setActivityQuery] = useState('');
   const [selectedActivity, setSelectedActivity] = useState<string[]>([]);
@@ -113,7 +126,6 @@ export function Admin() {
   if (!user || user.role !== 'admin') return null;
 
   const actor = user.name;
-  const adminAvatar = safeImageSrc(profileImage(user.profile));
 
   const library = useMemo(
     () => db.projects.map((project) => ({ project, sheet: sheetSummary(project.id) })),
@@ -137,52 +149,6 @@ export function Admin() {
       pieces: library.reduce((total, entry) => total + (entry.sheet?.furniture ?? 0), 0),
     };
   }, [allUsers, db.projects, library]);
-
-  const chartDatasets = useMemo<Record<string, ChartDatum[]>>(() => {
-    const active = allUsers.filter((entry) => !entry.deletedAt);
-    const dayCounts = Array.from({ length: 14 }, (_, index) => {
-      const day = new Date();
-      day.setHours(0, 0, 0, 0);
-      day.setDate(day.getDate() - (13 - index));
-      const key = day.toISOString().slice(0, 10);
-      const label = day.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
-      return { key, label, value: 0 };
-    });
-    for (const entry of db.activity) {
-      const time = new Date(entry.at);
-      if (Number.isNaN(time.getTime())) continue;
-      const key = time.toISOString().slice(0, 10);
-      const bucket = dayCounts.find((datum) => datum.key === key);
-      if (bucket) bucket.value += 1;
-    }
-    const listingCounts = { pending: 0, published: 0, rejected: 0 };
-    for (const project of db.projects) {
-      if (project.listing) listingCounts[project.listing.status] += 1;
-    }
-    const topLiked = [...db.projects]
-      .sort((a, b) => (b.likes?.length ?? 0) - (a.likes?.length ?? 0))
-      .slice(0, 8)
-      .map((project) => ({ label: project.name.slice(0, 16), value: project.likes?.length ?? 0 }));
-    return {
-      'People by role': [
-        { label: 'Clients', value: active.filter((entry) => entry.role === 'client').length },
-        { label: 'Designers', value: active.filter((entry) => entry.role === 'designer').length },
-        { label: 'Admins', value: active.filter((entry) => entry.role === 'admin').length },
-      ],
-      'Plans by status': [
-        { label: 'Draft', value: db.projects.filter((project) => project.status === 'draft').length },
-        { label: 'In review', value: db.projects.filter((project) => project.status === 'in-review').length },
-        { label: 'Ready', value: db.projects.filter((project) => project.status === 'ready').length },
-      ],
-      'Market listings': [
-        { label: 'Pending', value: listingCounts.pending },
-        { label: 'Published', value: listingCounts.published },
-        { label: 'Rejected', value: listingCounts.rejected },
-      ],
-      'Most liked plans': topLiked,
-      'Activity over time': dayCounts.map(({ label, value }) => ({ label, value })),
-    };
-  }, [allUsers, db.activity, db.projects]);
 
   const filteredLibrary = useMemo(() => {
     const q = libraryQuery.trim().toLowerCase();
@@ -409,14 +375,42 @@ export function Admin() {
     });
   };
 
+  const waitingProjects = db.projects
+    .filter((project) => project.status === 'in-review')
+    .sort((a, b) => Date.parse(a.updatedAt) - Date.parse(b.updatedAt));
+  const listingCounts = {
+    pending: db.projects.filter((pr) => pr.listing?.status === 'pending').length,
+    published: db.projects.filter((pr) => pr.listing?.status === 'published').length,
+    rejected: db.projects.filter((pr) => pr.listing?.status === 'rejected').length,
+  };
+  const draftCount = Math.max(0, stats.projects - stats.ready - stats.inReview);
+  const todayEntries = db.activity.filter((entry) => relDayLabel(entry.at) === 'Today');
+  const ledgerEntries = (todayEntries.length ? todayEntries : db.activity).slice(0, 6);
+  const sheetById = new Map(library.map((entry) => [entry.project.id, entry.sheet]));
+  const projectCounts = {
+    all: db.projects.length,
+    draft: draftCount,
+    'in-review': stats.inReview,
+    ready: stats.ready,
+  };
+
+  const BarRow = ({ label, value, max }: { label: string; value: number; max: number }) => (
+    <li className="admin-bar-row">
+      <span>{label}</span>
+      <span className="admin-bar-row__track">
+        <span className="admin-bar-row__fill" style={{ width: `${max > 0 ? Math.round((value / max) * 100) : 0}%` }} />
+      </span>
+      <span className="mono admin-bar-row__num">{value}</span>
+    </li>
+  );
+
   return (
-    <div className="shell">
+    <div className="shell-wrap">
+    <div className="shell shell--admin">
       <aside className="shell__side">
-        <Link to="/" className="brand shell__brand">
-          <svg className="brand__mark" viewBox="0 0 24 24">
-            <path d="M12 12C9.4 8.8 7.5 7.6 5.7 8.4c-1.9 1-1.9 3.1 0 4.1 1.8.9 3.7-.3 6.3-3.4 2.6-3.1 4.5-4.3 6.3-3.4 1.9 1 1.9 3.1 0 4.1-1.8.9-3.7-.3-6.3-3.4Z" />
-          </svg>
-          <span className="brand__word">Kotha Studio</span>
+        <Link to="/" className="shell__brand" aria-label="Kotha Studio, back to top">
+          <span className="shell__brand-mark">KOTHA</span>
+          <span className="shell__brand-sub">Admin · Control sheet</span>
         </Link>
 
         <nav className="shell__nav" aria-label="Admin">
@@ -442,151 +436,90 @@ export function Admin() {
       <div className="shell__main">
         <header className="shell__head">
           <div>
-            <p className="mono shell__kicker">Admin · {actor}</p>
-            <h1 className="shell__title">{TAB_TITLE[tab]}</h1>
-          </div>
-          <div className="shell__user">
-            <span className="shell__avatar" aria-hidden="true">
-              {adminAvatar ? <img src={adminAvatar} alt="" /> : initials(user.name)}
-            </span>
-            <div>
-              <p className="shell__user-name">{user.name}</p>
-              <p className="mono">{roleLabel(user.role)}</p>
-            </div>
+            <p className="mono shell__kicker">Admin — {TAB_LABEL[tab]}</p>
+            <h1 className="shell__title">
+              {TAB_TITLE[tab]}
+            </h1>
           </div>
         </header>
 
         {tab === 'overview' ? (
           <div className="admin-overview">
-            <div className="stat-grid">
-              <div className="stat">
+            <div className="stat-grid stat-grid--ref">
+              <div className="stat stat--ref">
+                <p className="mono stat__label">Accounts</p>
                 <p className="stat__num">{stats.users}</p>
-                <p className="mono">Accounts</p>
-              </div>
-              <div className="stat">
-                <p className="stat__num">{stats.designers}</p>
-                <p className="mono">Designers</p>
-              </div>
-              <div className="stat">
-                <p className="stat__num">{stats.clients}</p>
-                <p className="mono">Clients</p>
-              </div>
-              <div className="stat">
-                <p className="stat__num">{stats.projects}</p>
-                <p className="mono">Plans</p>
-              </div>
-              <div className="stat">
-                <p className="stat__num">{stats.ready}</p>
-                <p className="mono">Ready</p>
-              </div>
-              <div className="stat">
-                <p className="stat__num">{stats.listings}</p>
-                <p className="mono">Listings</p>
-              </div>
-            </div>
-
-            <AdminChart datasets={chartDatasets} />
-
-            <div className="admin-two">
-              <section className="admin-panel">
-                <p className="mono admin-panel__title">Recent activity</p>
-                {db.activity.length === 0 ? (
-                  <p className="mono empty-inline">Nothing recorded yet.</p>
-                ) : (
-                  <ul className="activity-list">
-                    {db.activity.slice(0, 12).map((entry) => (
-                      <li key={entry.id}>
-                        <p className="activity-list__action">{entry.action}</p>
-                        <p className="mono">
-                          {entry.actor} · {formatDate(entry.at)}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-
-              <section className="admin-panel">
-                <p className="mono admin-panel__title">Design library</p>
-                <ul className="health-list">
-                  <li>
-                    <span>Sheets saved</span>
-                    <span className="mono">
-                      {stats.sheets} / {stats.projects}
-                    </span>
-                  </li>
-                  <li>
-                    <span>Floors drawn</span>
-                    <span className="mono">{stats.floors}</span>
-                  </li>
-                  <li>
-                    <span>Rooms drawn</span>
-                    <span className="mono">{stats.rooms}</span>
-                  </li>
-                  <li>
-                    <span>Reference pieces placed</span>
-                    <span className="mono">{stats.pieces}</span>
-                  </li>
-                </ul>
-                <button type="button" className="link-btn mono admin-panel__link" onClick={() => goTab('library')}>
-                  Open the library
-                </button>
-              </section>
-            </div>
-
-            <div className="admin-two">
-              <section className="admin-panel">
-                <p className="mono admin-panel__title">People and roles</p>
-                <ul className="health-list">
-                  <li>
-                    <span>Clients</span>
-                    <span className="mono">{stats.clients}</span>
-                  </li>
-                  <li>
-                    <span>Designers</span>
-                    <span className="mono">{stats.designers}</span>
-                  </li>
-                  <li>
-                    <span>Admins</span>
-                    <span className="mono">{stats.admins}</span>
-                  </li>
-                </ul>
-                <div className="admin-people-links">
-                  {allUsers
-                    .slice(0, 5)
-                    .map((entry) => (
-                      <Link key={entry.id} to={`/people/${entry.id}`} className="admin-person-link mono">
-                        {entry.name} ↗
-                      </Link>
-                    ))}
-                  {allUsers.length === 0 ? <p className="mono empty-inline">No profiles yet.</p> : null}
-                </div>
-                <p className="mono admin-panel__note">
-                  Designer profiles are public. Email addresses stay inside this dashboard.
+                <p className="stat__sub">
+                  {stats.clients} clients · {stats.designers} designers · {stats.admins} admin{stats.admins === 1 ? '' : 's'}
                 </p>
+              </div>
+              <div className="stat stat--ref">
+                <p className="mono stat__label">Plans</p>
+                <p className="stat__num">{stats.projects}</p>
+                <p className="stat__sub">across all accounts</p>
+              </div>
+              <div className="stat stat--ref stat--hot">
+                <p className="mono stat__label">Waiting for review</p>
+                <p className="stat__num">{stats.inReview}</p>
+                <p className="stat__sub">
+                  {waitingProjects[0] ? `oldest ${relDayLabel(waitingProjects[0].updatedAt).toLowerCase()}` : 'nothing waiting'}
+                </p>
+              </div>
+              <div className="stat stat--ref">
+                <p className="mono stat__label">On the market</p>
+                <p className="stat__num">{listingCounts.published}</p>
+                <p className="stat__sub">{listingCounts.rejected} rejected</p>
+              </div>
+            </div>
+
+            <div className="admin-overview-grid">
+              <section className="admin-panel">
+                <p className="mono admin-panel__title">Plans by status</p>
+                <ul className="admin-bar-list">
+                  <BarRow label="Draft" value={draftCount} max={stats.projects} />
+                  <BarRow label="In review" value={stats.inReview} max={stats.projects} />
+                  <BarRow label="Ready" value={stats.ready} max={stats.projects} />
+                </ul>
+                <p className="mono admin-panel__title admin-panel__title--gap">Accounts by role</p>
+                <ul className="admin-bar-list">
+                  <BarRow label="Clients" value={stats.clients} max={stats.users} />
+                  <BarRow label="Designers" value={stats.designers} max={stats.users} />
+                  <BarRow label="Admins" value={stats.admins} max={stats.users} />
+                </ul>
               </section>
 
               <section className="admin-panel">
-                <p className="mono admin-panel__title">Plan pipeline</p>
-                <ul className="health-list">
-                  <li>
-                    <span>Drafts</span>
-                    <span className="mono">{stats.projects - stats.ready - stats.inReview}</span>
-                  </li>
-                  <li>
-                    <span>In review</span>
-                    <span className="mono">{stats.inReview}</span>
-                  </li>
-                  <li>
-                    <span>Ready for handover</span>
-                    <span className="mono">{stats.ready}</span>
-                  </li>
+                <p className="mono admin-panel__title">Market listings</p>
+                <ul className="admin-bar-list">
+                  <BarRow label="Pending" value={listingCounts.pending} max={Math.max(1, stats.listings)} />
+                  <BarRow label="Published" value={listingCounts.published} max={Math.max(1, stats.listings)} />
+                  <BarRow label="Rejected" value={listingCounts.rejected} max={Math.max(1, stats.listings)} />
                 </ul>
-                <Link className="link-btn mono admin-panel__link" to="/studio">
-                  Open the plan board
-                </Link>
               </section>
+
             </div>
+
+            <section className="studio-ledger admin-ledger" aria-label="Today ledger">
+              <p className="mono studio-ledger__title">
+                Ledger — {todayEntries.length ? 'Today' : 'Recent activity'}
+              </p>
+              {ledgerEntries.length === 0 ? (
+                <p className="mono empty-inline">Nothing recorded yet.</p>
+              ) : (
+                <ul>
+                  {ledgerEntries.map((entry) => (
+                    <li key={entry.id}>
+                      <span className="mono">
+                        {new Date(entry.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                      <p>{entry.action}</p>
+                      <span className="mono">by {entry.actor}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
           </div>
         ) : null}
 
@@ -750,12 +683,12 @@ export function Admin() {
                         onChange={() => toggleActivity(entry.id)}
                         aria-label={`Select activity: ${entry.action}`}
                       />
-                      <div>
-                        <p className="activity-list__action">{entry.action}</p>
-                        <p className="mono">
-                          {entry.actor} · {formatDate(entry.at)}
-                        </p>
-                      </div>
+                      <span className="mono activity-list__when">
+                        {relDayLabel(entry.at)}{' '}
+                        {new Date(entry.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                      <p className="activity-list__action">{entry.action}</p>
+                      <span className="mono activity-list__actor">by {entry.actor}</span>
                     </li>
                   ))}
                 </ul>
@@ -765,140 +698,262 @@ export function Admin() {
         ) : null}
 
         {tab === 'projects' ? (
-          <div className="admin-table-wrap">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Plan</th>
-                  <th>Owner</th>
-                  <th>Status</th>
-                  <th>Rooms</th>
-                  <th>Area</th>
-                  <th>Updated</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {db.projects.map((project) => (
-                  <tr key={project.id}>
-                    <td>
-                      <span className="admin-table__name">{project.name}</span>
-                    </td>
-                    <td>
-                      {allUsers.find((entry) => entry.id === project.ownerId)?.role === 'designer' ? (
-                        <Link className="link-btn" to={`/designers/${project.ownerId}`}>
-                          {project.owner}
-                        </Link>
-                      ) : (
-                        project.owner
-                      )}
-                    </td>
-                    <td>
-                      <select
-                        value={project.status}
-                        onChange={(event) => setProjectStatus(project.id, event.target.value as 'draft' | 'in-review' | 'ready')}
-                        className="inline-select"
-                      >
-                        <option value="draft">Draft</option>
-                        <option value="in-review">In review</option>
-                        <option value="ready">Ready</option>
-                      </select>
-                    </td>
-                    <td className="mono">{project.rooms}</td>
-                    <td className="mono">{project.area ? `${project.area.toFixed(1)} m²` : '—'}</td>
-                    <td className="mono">{formatDate(project.updatedAt)}</td>
-                    <td className="admin-table__actions">
-                      <Link
-                        className="link-btn"
-                        to={`/plan/${project.id}`}
-                        state={{ from: '/admin?tab=projects', label: 'Admin' }}
-                      >
-                        Sheet
-                      </Link>
-                      <button type="button" className="link-btn" onClick={() => setReviewing(project)}>
-                        Review
-                      </button>
-                      <button type="button" className="link-btn" onClick={() => removeProject(project.id)}>
-                        Remove
-                      </button>
-                    </td>
-                  </tr>
+          <div>
+            <div className="studio-ref__bar">
+              <div className="studio-ref__filters" role="tablist" aria-label="Filter projects">
+                {(
+                  [
+                    ['all', 'All', projectCounts.all],
+                    ['in-review', 'In review', projectCounts['in-review']],
+                    ['ready', 'Ready', projectCounts.ready],
+                    ['draft', 'Draft', projectCounts.draft],
+                  ] as const
+                ).map(([id, label, count]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={projectFilter === id}
+                    className={`studio-ref__filter ${projectFilter === id ? 'is-active' : ''}`}
+                    onClick={() => setProjectFilter(id)}
+                  >
+                    {label} <span className="mono">{count}</span>
+                  </button>
                 ))}
-              </tbody>
-            </table>
-            {db.projects.length === 0 ? <p className="mono empty-inline">No plans in the studio yet.</p> : null}
+              </div>
+              <label className="studio-ref__search">
+                <input
+                  value={projectQuery}
+                  onChange={(event) => setProjectQuery(event.target.value)}
+                  placeholder="Search plans or owners"
+                  aria-label="Search plans or owners"
+                />
+              </label>
+            </div>
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Plan</th>
+                    <th>Owner</th>
+                    <th>Floors</th>
+                    <th>Status</th>
+                    <th>Updated</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {db.projects
+                    .filter((project) => {
+                      const bucket =
+                        project.listing?.status === 'published' || project.status === 'ready'
+                          ? 'ready'
+                          : project.status === 'in-review'
+                            ? 'in-review'
+                            : 'draft';
+                      if (projectFilter !== 'all' && bucket !== projectFilter) return false;
+                      const q = projectQuery.trim().toLowerCase();
+                      return !q || project.name.toLowerCase().includes(q) || project.owner.toLowerCase().includes(q);
+                    })
+                    .map((project) => (
+                      <tr key={project.id}>
+                        <td>
+                          <span className="admin-table__name">{project.name}</span>
+                          <span className="mono admin-table__sub">
+                            {project.rooms} room{project.rooms === 1 ? '' : 's'}
+                            {project.area ? ` · ${project.area.toFixed(1)} m²` : ''}
+                          </span>
+                        </td>
+                        <td className="admin-table__owner">
+                          {allUsers.find((entry) => entry.id === project.ownerId)?.role === 'designer' ? (
+                            <Link className="link-btn" to={`/designers/${project.ownerId}`}>
+                              {project.owner}
+                            </Link>
+                          ) : (
+                            project.owner
+                          )}
+                        </td>
+                        <td className="mono">{sheetById.get(project.id)?.floors ?? '—'}</td>
+                        <td>
+                          <select
+                            value={project.status}
+                            onChange={(event) => setProjectStatus(project.id, event.target.value as 'draft' | 'in-review' | 'ready')}
+                            className="inline-select admin-status-select"
+                            aria-label={`Status of ${project.name}`}
+                          >
+                            <option value="draft">Draft</option>
+                            <option value="in-review">In review</option>
+                            <option value="ready">Ready</option>
+                          </select>
+                        </td>
+                        <td className="mono">{relDayLabel(project.updatedAt)}</td>
+                        <td className="admin-table__actions">
+                          {project.status === 'in-review' ? (
+                            <>
+                              <button type="button" className="btn btn--solid btn--sm" onClick={() => setProjectStatus(project.id, 'ready')}>
+                                Ready ✓
+                              </button>
+                              <button type="button" className="btn btn--sm" onClick={() => setReviewing(project)}>
+                                Changes
+                              </button>
+                              <button type="button" className="btn btn--sm admin-act--danger" onClick={() => setReviewing(project)}>
+                                Reject
+                              </button>
+                            </>
+                          ) : (
+                            <Link
+                              className="btn btn--sm"
+                              to={`/plan/${project.id}`}
+                              state={{ from: '/admin?tab=projects', label: 'Admin' }}
+                            >
+                              Open →
+                            </Link>
+                          )}
+                          <button type="button" className="link-btn admin-act--danger-text" onClick={() => removeProject(project.id)}>
+                            Remove
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+              {db.projects.length === 0 ? <p className="mono empty-inline">No plans in the studio yet.</p> : null}
+            </div>
           </div>
         ) : null}
 
         {tab === 'market' ? (
-          <div className="admin-table-wrap">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Plan</th>
-                  <th>Designer</th>
-                  <th>Guide price</th>
-                  <th>Status</th>
-                  <th>Likes</th>
-                  <th>Price &amp; guidance</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {db.projects
-                  .filter((project) => project.listing)
-                  .map((project) => (
-                    <tr key={project.id}>
-                      <td className="admin-table__name">{project.name}</td>
-                      <td>{project.owner}</td>
-                      <td className="mono">NPR {project.listing?.price.toLocaleString()}</td>
-                      <td className="mono">{project.listing?.status}</td>
-                      <td className="mono">{project.likes?.length ?? 0}</td>
-                      <td>
-                        <PricingGuidance
-                          project={project}
-                          onSave={(patch) => {
-                            if (!project.listing) return;
-                            setListing(project.id, { ...project.listing, ...patch });
-                          }}
-                        />
-                      </td>
-                      <td className="admin-table__actions">
-                        <Link
-                          className="link-btn"
-                          to={`/plan/${project.id}`}
-                          state={{ from: '/admin?tab=market', label: 'Admin' }}
-                        >
-                          Sheet
-                        </Link>
-                        <button
-                          type="button"
-                          className="link-btn"
-                          onClick={() => publishListing(project)}
-                          disabled={project.listing?.status === 'published'}
-                        >
-                          {project.listing?.status === 'published' ? 'Published' : 'Publish'}
-                        </button>
-                        <button
-                          type="button"
-                          className="link-btn"
-                          onClick={() => rejectListing(project)}
-                        >
-                          Reject
-                        </button>
-                      </td>
-                    </tr>
+          <div>
+            <div>
+              <div className="studio-ref__bar">
+                <div className="studio-ref__filters" role="tablist" aria-label="Filter listings">
+                  {(
+                    [
+                      ['pending', 'Pending', listingCounts.pending],
+                      ['published', 'Published', listingCounts.published],
+                      ['rejected', 'Rejected', listingCounts.rejected],
+                      ['all', 'All', stats.listings],
+                    ] as const
+                  ).map(([id, label, count]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="tab"
+                      aria-selected={marketFilter === id}
+                      className={`studio-ref__filter ${marketFilter === id ? 'is-active' : ''}`}
+                      onClick={() => setMarketFilter(id)}
+                    >
+                      {label} <span className="mono">{count}</span>
+                    </button>
                   ))}
-              </tbody>
-            </table>
-            {db.projects.every((project) => !project.listing) ? (
-              <p className="mono empty-inline">No listings submitted yet.</p>
-            ) : null}
+                </div>
+                <label className="studio-ref__search">
+                  <input
+                    value={marketQuery}
+                    onChange={(event) => setMarketQuery(event.target.value)}
+                    placeholder="Search listings"
+                    aria-label="Search listings"
+                  />
+                </label>
+              </div>
+              <div className="admin-table-wrap">
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Plan</th>
+                      <th>Designer</th>
+                      <th>Guide price</th>
+                      <th>Status</th>
+                      <th>Likes</th>
+                      <th>Price &amp; guidance</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {db.projects
+                      .filter((project) => project.listing)
+                      .filter((project) => (marketFilter === 'all' ? true : project.listing?.status === marketFilter))
+                      .filter((project) => {
+                        const q = marketQuery.trim().toLowerCase();
+                        return !q || project.name.toLowerCase().includes(q) || project.owner.toLowerCase().includes(q);
+                      })
+                      .map((project) => (
+                        <tr key={project.id}>
+                          <td className="admin-table__name">{project.name}</td>
+                          <td>{project.owner}</td>
+                          <td className="mono">NPR {project.listing?.price.toLocaleString()}</td>
+                          <td>
+                            <span className="admin-status-chip" data-status={project.listing?.status}>
+                              {project.listing?.status}
+                            </span>
+                          </td>
+                          <td className="mono">{project.likes?.length ?? 0}</td>
+                          <td>
+                            <PricingGuidance
+                              project={project}
+                              onSave={(patch) => {
+                                if (!project.listing) return;
+                                setListing(project.id, { ...project.listing, ...patch });
+                              }}
+                            />
+                          </td>
+                          <td className="admin-table__actions">
+                            <Link
+                              className="btn btn--sm"
+                              to={`/plan/${project.id}`}
+                              state={{ from: '/admin?tab=market', label: 'Admin' }}
+                            >
+                              Sheet
+                            </Link>
+                            <button
+                              type="button"
+                              className="btn btn--solid btn--sm"
+                              onClick={() => publishListing(project)}
+                              disabled={project.listing?.status === 'published'}
+                            >
+                              {project.listing?.status === 'published' ? 'Published' : 'Publish'}
+                            </button>
+                            <button type="button" className="btn btn--sm admin-act--danger" onClick={() => rejectListing(project)}>
+                              Reject
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+                {db.projects.every((project) => !project.listing) ? (
+                  <p className="mono empty-inline">No listings submitted yet.</p>
+                ) : null}
+              </div>
+            </div>
           </div>
         ) : null}
 
         {tab === 'people' ? (
           <div>
+            <div className="studio-ref__bar">
+              <div className="studio-ref__filters" role="tablist" aria-label="Filter people">
+                {(
+                  [
+                    ['all', 'Everyone', stats.users],
+                    ['client', 'Clients', stats.clients],
+                    ['designer', 'Designers', stats.designers],
+                    ['admin', 'Admins', stats.admins],
+                  ] as const
+                ).map(([id, label, count]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={peopleRole === id}
+                    className={`studio-ref__filter ${peopleRole === id ? 'is-active' : ''}`}
+                    onClick={() => setPeopleRole(id)}
+                  >
+                    {label} <span className="mono">{count}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="admin-toolbar">
               <label className="field field--inline">
                 <span className="mono">Search people</span>
@@ -928,12 +983,12 @@ export function Admin() {
             <table className="admin-table">
               <thead>
                 <tr>
-                  <th>Person</th>
+                  <th>Name</th>
                   <th>Email</th>
                   <th>Role</th>
-                  <th>Source</th>
                   <th>Joined</th>
-                  <th>Actions</th>
+                  <th>Plans</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -943,6 +998,7 @@ export function Admin() {
                     return !allUsers.some((other) => other !== person && other.name === person.name && other.email.trim());
                   })
                   .filter((person) => {
+                    if (peopleRole !== 'all' && person.role !== peopleRole) return false;
                     const q = peopleQuery.trim().toLowerCase();
                     if (!q) return true;
                     return (
@@ -976,18 +1032,21 @@ export function Admin() {
                         <option value="admin">Admin</option>
                       </select>
                     </td>
-                    <td className="mono">{person.source}</td>
-                    <td className="mono">{formatDate(person.createdAt)}</td>
+                    <td className="mono">
+                      {new Date(person.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
+                    </td>
+                    <td className="mono">{db.projects.filter((pr) => pr.ownerId === person.id).length || '—'}</td>
                     <td className="admin-table__actions">
-                      <Link className="link-btn" to={`/people/${person.id}`}>
+                      {person.id === user.id ? <span className="admin-table__you">This is you</span> : null}
+                      <Link className="btn btn--sm" to={`/people/${person.id}`}>
                         Profile
                       </Link>
-                      <button type="button" className="link-btn" onClick={() => setSelectedUser(person)}>
+                      <button type="button" className="btn btn--sm" onClick={() => setSelectedUser(person)}>
                         Details
                       </button>
                       <button
                         type="button"
-                        className="link-btn"
+                        className="btn btn--sm"
                         onClick={() => {
                           setPasswordTarget(person);
                           setNewPassword('');
@@ -1001,7 +1060,7 @@ export function Admin() {
                       </button>
                       <button
                         type="button"
-                        className="link-btn"
+                        className="btn btn--sm admin-act--danger"
                         onClick={() => void closeUser(person.id)}
                         disabled={person.id === user.id}
                       >
@@ -1131,6 +1190,7 @@ export function Admin() {
           </div>
         </div>
       ) : null}
+    </div>
     </div>
   );
 }

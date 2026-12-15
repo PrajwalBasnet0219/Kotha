@@ -119,11 +119,9 @@ export function Profile() {
   return (
     <div className="shell profile-shell">
       <aside className="shell__side">
-        <Link to="/" className="brand shell__brand">
-          <svg className="brand__mark" viewBox="0 0 24 24">
-            <path d="M12 12C9.4 8.8 7.5 7.6 5.7 8.4c-1.9 1-1.9 3.1 0 4.1 1.8.9 3.7-.3 6.3-3.4 2.6-3.1 4.5-4.3 6.3-3.4 1.9 1 1.9 3.1 0 4.1-1.8.9-3.7-.3-6.3-3.4Z" />
-          </svg>
-          <span className="brand__word">Kotha Studio</span>
+        <Link to="/" className="shell__brand" aria-label="Kotha Studio, back to top">
+          <span className="shell__brand-mark">KOTHA</span>
+          <span className="shell__brand-sub">Studio · Drafting room</span>
         </Link>
 
         <nav className="shell__nav" aria-label="Profile">

@@ -789,7 +789,6 @@ button {
   max-height: calc(100dvh - 44px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin !important;
   padding: 26px;
   background: var(--paper);
   border: 1px solid var(--ink);
@@ -797,16 +796,7 @@ button {
   animation: dialogIn 0.55s var(--ease) both;
 }
 
-.dialog__card::-webkit-scrollbar {
-  display: block !important;
-  width: 8px !important;
-  height: auto !important;
-}
 
-.dialog__card::-webkit-scrollbar-thumb {
-  display: block !important;
-  background: var(--ink-38) !important;
-}
 
 @keyframes dialogIn {
   from {
