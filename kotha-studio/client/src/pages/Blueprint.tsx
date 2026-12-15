@@ -261,6 +261,11 @@ export function Blueprint() {
   const [pendingBlock, setPendingBlock] = useState<Block | null>(null);
   const [blocks, setBlocks] = useState<Block[]>(() => readBlocks());
   const [openingTypes, setOpeningTypes] = useState<CustomOpeningType[]>(() => readOpeningTypes());
+  useEffect(() => {
+    const onTypes = () => setOpeningTypes(readOpeningTypes());
+    window.addEventListener('kotha:opening-types-changed', onTypes);
+    return () => window.removeEventListener('kotha:opening-types-changed', onTypes);
+  }, []);
   const clipboard = useRef<string[]>([]);
 
   const notify = (message: string, tone: StatusTone = 'info') => {

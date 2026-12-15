@@ -208,6 +208,45 @@ export const updateMySettings = asyncHandler(async (req, res) => {
   if (typeof body.railCollapsed === 'boolean') patch.railCollapsed = body.railCollapsed;
   if (typeof body.sideCollapsed === 'boolean') patch.sideCollapsed = body.sideCollapsed;
   if (typeof body.adminChartType === 'string' && body.adminChartType.length <= 20) patch.adminChartType = body.adminChartType;
+  if (typeof body.soundEnabled === 'boolean') patch.soundEnabled = body.soundEnabled;
+  if (typeof body.humanHeight === 'number' && Number.isFinite(body.humanHeight)) {
+    patch.humanHeight = Math.min(2400, Math.max(800, body.humanHeight));
+  }
+  if (body.roof === null) {
+    patch.roof = null;
+  } else if (body.roof && typeof body.roof === 'object') {
+    const roof = body.roof as Record<string, unknown>;
+    const roofTypes = ['flat', 'shed', 'gable', 'hip', 'custom'];
+    if (typeof roof.type === 'string' && roofTypes.includes(roof.type)) {
+      const num = (v: unknown, lo: number, hi: number, fallback: number) =>
+        typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback;
+      patch.roof = {
+        type: roof.type,
+        pitch: num(roof.pitch, 0, 60, 28),
+        overhang: num(roof.overhang, 0, 1500, 450),
+        ridge: num(roof.ridge, 0, 1, 0.5),
+        lift: num(roof.lift, 0, 5000, 0),
+        includeBalcony: roof.includeBalcony === true,
+      };
+    }
+  }
+  if (Array.isArray(body.openingTypes)) {
+    const clean = (body.openingTypes as unknown[])
+      .filter((entry): entry is Record<string, unknown> => Boolean(entry) && typeof entry === 'object')
+      .map((entry) => ({
+        id: typeof entry.id === 'string' ? entry.id.slice(0, 60) : '',
+        name: typeof entry.name === 'string' ? entry.name.trim().slice(0, 60) : '',
+        kind: entry.kind === 'window' ? 'window' : 'door',
+        width: typeof entry.width === 'number' && Number.isFinite(entry.width) ? entry.width : 0,
+        height: typeof entry.height === 'number' && Number.isFinite(entry.height) ? entry.height : 0,
+        sill: typeof entry.sill === 'number' && Number.isFinite(entry.sill) ? entry.sill : 0,
+        style: typeof entry.style === 'string' ? entry.style.slice(0, 30) : 'single',
+        panels: typeof entry.panels === 'number' && Number.isFinite(entry.panels) ? Math.min(6, Math.max(1, Math.round(entry.panels))) : 1,
+      }))
+      .filter((entry) => entry.id && entry.name && entry.width >= 100 && entry.width <= 20000 && entry.height >= 100 && entry.height <= 20000)
+      .slice(0, 24);
+    patch.openingTypes = clean;
+  }
   if (typeof body.adminChartMetric === 'string' && body.adminChartMetric.length <= 40) patch.adminChartMetric = body.adminChartMetric;
   if (body.notifications && typeof body.notifications === 'object') {
     const notes: Record<string, boolean> = {};

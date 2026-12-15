@@ -273,9 +273,6 @@ export function Market() {
                 <article key={plan.id} className="designer-card">
                   <div className="plan-card__thumb">
                     <BlueprintThumbnail projectId={plan.id} projectName={plan.name} />
-                    <span className="plan-card__status plan-card__status--ready">
-                      {isOwned ? 'Owned' : 'For sale'}
-                    </span>
                   </div>
                   <h2 className="designer-card__name">{plan.name}</h2>
                   <p className="mono designer-card__meta">

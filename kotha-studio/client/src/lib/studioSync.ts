@@ -1,6 +1,10 @@
-import { getDb, getUiSettings, isOwnerEmail, mutate, setUiSetting, type Activity, type ProjectRecord, type UserRecord } from './store';
+import { getDb, getUiSettings, isOwnerEmail, mutate, setUiSetting, uid, withActivity, type Activity, type ProjectRecord, type UserRecord } from './store';
 import { getTheme, setTheme } from './theme';
 import { MUSIC_MUTE_EVENT, MUSIC_VOLUME_KEY, readMusicMuted, writeMusicMuted } from './music';
+import { soundEnabled, setSoundEnabled } from './sound';
+import { readDesignDefaults, writeDesignDefaults } from '../blueprint/designDefaults';
+import { readOpeningTypes, replaceOpeningTypes, type CustomOpeningType } from './openingTypes';
+import type { Roof } from '../blueprint/types';
 import { polygonArea } from '../blueprint/geometry';
 import { readAccessToken, writeAccessToken } from './tokenStore';
 
@@ -367,6 +371,54 @@ export async function refreshPublicMarket(): Promise<void> {
   mergeRemote(data.projects ?? [], data.users ?? []);
 }
 
+/** Add a starter plan once the server snapshot confirms the account has none; also removes duplicate empty starters left by older sign-ins. */
+function ensureStarterProject(): void {
+  const userId = sessionUserId();
+  if (!userId) return;
+  const db = getDb();
+  const user = db.users.find((entry) => entry.id === userId);
+  if (!user || user.role === 'admin') return;
+  const own = db.projects.filter((p) => p.ownerId === userId);
+  const emptyStarters = own.filter(
+    (p) => p.name === 'My first plan' && p.rooms === 0 && !p.seal && !(p.reviews?.length) && !p.listing,
+  );
+  let projects = db.projects;
+  if (emptyStarters.length > 1) {
+    const [keep, ...drop] = [...emptyStarters].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+    const dropIds = new Set(drop.map((p) => p.id));
+    projects = projects.filter((p) => !dropIds.has(p.id));
+    for (const id of dropIds) {
+      try { window.localStorage.removeItem(`${BLUEPRINT_PREFIX}${id}`); } catch { /* cache gone */ }
+      void removeRemoteProject(id);
+    }
+    void keep;
+  }
+  if (projects.some((p) => p.ownerId === userId)) {
+    if (projects !== db.projects) {
+      applyingRemote = true;
+      try { mutate((c) => ({ ...c, projects })); } finally { applyingRemote = false; }
+    }
+    return;
+  }
+  const starter = {
+    id: uid('prj'),
+    name: 'My first plan',
+    owner: user.name,
+    ownerId: user.id,
+    status: 'draft' as const,
+    rooms: 0,
+    area: 0,
+    updatedAt: new Date().toISOString(),
+  };
+  applyingRemote = true;
+  try {
+    mutate((c) => withActivity({ ...c, projects: [starter, ...c.projects] }, user.name, `created “${starter.name}”`));
+  } finally {
+    applyingRemote = false;
+  }
+  scheduleStudioPush();
+}
+
 /** Pull a complete authorized snapshot without pushing stale local edits back. */
 export async function pullStudioFromServer(): Promise<void> {
   const userId = sessionUserId();
@@ -382,6 +434,7 @@ export async function pullStudioFromServer(): Promise<void> {
       if (syncEtag) headers['If-None-Match'] = syncEtag;
       const response = await fetch(`${API_BASE}/studio/sync`, { credentials: 'include', headers });
       if (response.status === 304) {
+        ensureStarterProject();
         window.dispatchEvent(new CustomEvent('kotha:server-changed'));
         return;
       }
@@ -392,6 +445,7 @@ export async function pullStudioFromServer(): Promise<void> {
         if (data) {
           mergeRemote(data.projects ?? [], data.users ?? [], data.activity ?? [], { authoritative: true });
         }
+        ensureStarterProject();
       }
     } catch {
       /* periodic + event refresh can retry; local data remains available */
@@ -544,6 +598,10 @@ type AccountSettings = {
   sideCollapsed?: boolean;
   adminChartType?: string;
   adminChartMetric?: string;
+  soundEnabled?: boolean;
+  humanHeight?: number;
+  roof?: Roof | null;
+  openingTypes?: CustomOpeningType[];
 };
 
 let applyingSettings = false;
@@ -560,10 +618,15 @@ function readFlag(key: string): boolean | undefined {
 }
 
 function snapshotSettings(): AccountSettings {
+  const defaults = readDesignDefaults();
   const out: AccountSettings = {
     theme: getTheme(),
     notifications: { ...getUiSettings() },
     musicMuted: readMusicMuted(),
+    soundEnabled: soundEnabled(),
+    humanHeight: defaults.humanHeight,
+    roof: defaults.roof,
+    openingTypes: readOpeningTypes(),
   };
   try {
     const volume = Number(window.localStorage.getItem(MUSIC_VOLUME_KEY));
@@ -597,6 +660,18 @@ export function applyAccountSettings(raw: unknown): void {
       }
     }
     if (typeof s.musicMuted === 'boolean') writeMusicMuted(s.musicMuted);
+    if (typeof s.soundEnabled === 'boolean') setSoundEnabled(s.soundEnabled);
+    if (typeof s.humanHeight === 'number' || s.roof !== undefined) {
+      const current = readDesignDefaults();
+      writeDesignDefaults({
+        humanHeight:
+          typeof s.humanHeight === 'number' && Number.isFinite(s.humanHeight)
+            ? Math.min(2400, Math.max(800, s.humanHeight))
+            : current.humanHeight,
+        roof: s.roof === null ? null : s.roof && typeof s.roof === 'object' ? s.roof : current.roof,
+      });
+    }
+    if (Array.isArray(s.openingTypes)) replaceOpeningTypes(s.openingTypes);
     try {
       if (typeof s.musicVolume === 'number' && Number.isFinite(s.musicVolume)) {
         window.localStorage.setItem(MUSIC_VOLUME_KEY, String(Math.min(1, Math.max(0, s.musicVolume))));
@@ -652,6 +727,7 @@ export function startStudioSync(): () => void {
   window.addEventListener(MUSIC_MUTE_EVENT, onPreference);
   window.addEventListener('kotha:settings', onPreference);
   window.addEventListener('kotha:ui-preference', onPreference);
+  window.addEventListener('kotha:sound', onPreference);
   void refreshStudio();
 
   // Changes push immediately; ETag makes periodic checks cheap; guards stop loops.
@@ -679,6 +755,7 @@ export function startStudioSync(): () => void {
     window.removeEventListener(MUSIC_MUTE_EVENT, onPreference);
     window.removeEventListener('kotha:settings', onPreference);
     window.removeEventListener('kotha:ui-preference', onPreference);
+    window.removeEventListener('kotha:sound', onPreference);
     if (settingsTimer !== null) window.clearTimeout(settingsTimer);
     settingsTimer = null;
     stopped = true;

@@ -52,7 +52,14 @@ function write(types: CustomOpeningType[]): CustomOpeningType[] {
   } catch {
     /* keep working in memory */
   }
+  try { window.dispatchEvent(new CustomEvent('kotha:ui-preference')); } catch { /* non-browser */ }
+  try { window.dispatchEvent(new CustomEvent('kotha:opening-types-changed')); } catch { /* non-browser */ }
   return types;
+}
+
+/** Replace the saved types wholesale (used when applying synced settings). */
+export function replaceOpeningTypes(types: CustomOpeningType[]): CustomOpeningType[] {
+  return write(Array.isArray(types) ? types.filter((entry) => entry && entry.id && entry.kind) : []);
 }
 
 export function saveOpeningType(

@@ -89,6 +89,7 @@ export function Admin() {
   const [passwordNote, setPasswordNote] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [serverUsers, setServerUsers] = useState<Awaited<ReturnType<typeof fetchAdminUsers>>['users']>([]);
+  const [usersLoaded, setUsersLoaded] = useState(false);
   const [usersError, setUsersError] = useState('');
   const [usersLoading, setUsersLoading] = useState(true);
 
@@ -96,6 +97,7 @@ export function Admin() {
     const result = await fetchAdminUsers();
     setServerUsers(result.users);
     setUsersError(result.error);
+    if (!result.error) setUsersLoaded(true);
     setUsersLoading(false);
   }, []);
 
@@ -118,10 +120,13 @@ export function Admin() {
     for (const entry of db.users) {
       if (entry.deletedAt) continue;
       const key = entry.email.toLowerCase();
+      // Once the server list has loaded it is authoritative: local-only
+      // leftovers (deleted or test accounts cached on this device) drop out.
+      if (usersLoaded && !merged.has(key)) continue;
       merged.set(key, { ...merged.get(key), ...entry });
     }
     return [...merged.values()];
-  }, [serverUsers, db.users]);
+  }, [serverUsers, db.users, usersLoaded]);
 
   if (!user || user.role !== 'admin') return null;
 

@@ -50,4 +50,5 @@ export function writeDesignDefaults(next: DesignDefaults): void {
   } catch {
     /* keep working in memory */
   }
+  try { window.dispatchEvent(new CustomEvent('kotha:ui-preference')); } catch { /* non-browser */ }
 }

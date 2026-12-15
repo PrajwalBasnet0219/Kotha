@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
@@ -79,6 +79,19 @@ export function Studio() {
   const [tab, setTab] = useState<StudioTab>('plans');
   const [selected, setSelected] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
+  const popupRef = useRef<HTMLDivElement>(null);
+  const [scrollThumb, setScrollThumb] = useState({ h: 100, t: 0 });
+  const updateScrollThumb = () => {
+    const el = popupRef.current;
+    if (!el || el.scrollHeight <= el.clientHeight) {
+      setScrollThumb({ h: 100, t: 0 });
+      return;
+    }
+    setScrollThumb({
+      h: (el.clientHeight / el.scrollHeight) * 100,
+      t: (el.scrollTop / el.scrollHeight) * 100,
+    });
+  };
   const [wavePlan, setWavePlan] = useState<string | null>(null);
   const [listingPrice, setListingPrice] = useState('');
   const [purchases, setPurchases] = useState<PlanPurchase[]>([]);
@@ -90,6 +103,13 @@ export function Studio() {
   useEffect(() => {
     setWavePlan(null);
   }, [tab]);
+
+  useEffect(() => {
+    if (detailOpen) {
+      const frame = requestAnimationFrame(updateScrollThumb);
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [detailOpen, selected]);
 
   useEffect(() => {
     if (!detailOpen) return;
@@ -385,7 +405,17 @@ export function Studio() {
                       aria-label="Close plan details"
                       onClick={() => setDetailOpen(false)}
                     />
-                    <div className="dialog__card plan-popup">
+                    <div ref={popupRef} className="dialog__card plan-popup" onScroll={updateScrollThumb}>
+                      <div className="plan-popup__track" aria-hidden="true">
+                        <div
+                          className="plan-popup__thumb"
+                          style={{
+                            height: `${scrollThumb.h}%`,
+                            top: `${scrollThumb.t}%`,
+                            opacity: scrollThumb.h >= 100 ? 0 : 1,
+                          }}
+                        />
+                      </div>
                       <div className="google__top">
                         <span className="mono">Plan details</span>
                         <button

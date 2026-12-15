@@ -3799,3 +3799,68 @@
   text-transform: uppercase;
   color: var(--ink-38);
 }
+
+/* Rope animates only when the stage changes: settle swing on advance,
+   filling progress rope, and a one-time pop per reached tag. */
+.rope-sway {
+  animation: rope-settle 0.9s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
+
+@keyframes rope-settle {
+  0% { transform: rotate(-2.2deg); }
+  55% { transform: rotate(1.1deg); }
+  100% { transform: rotate(0deg); }
+}
+
+.rope-progress {
+  transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rope-node {
+  animation: rope-pop 0.55s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+@keyframes rope-pop {
+  0% { transform: scale(0.4) rotate(-10deg); opacity: 0.4; }
+  60% { transform: scale(1.25) rotate(3deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+.rope-node__halo {
+  animation: none;
+  opacity: 0.55;
+}
+
+.rope-path {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rope-sway,
+  .rope-node,
+  .rope-node__halo {
+    animation: none;
+  }
+  .rope-progress {
+    transition: none;
+  }
+}
+
+/* Slim custom scroll thumb for the plan popup (native bar stays hidden). */
+.plan-popup__track {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  right: 6px;
+  width: 4px;
+  pointer-events: none;
+}
+
+.plan-popup__thumb {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  min-height: 36px;
+  background: var(--ink-38);
+  transition: opacity 0.2s;
+}

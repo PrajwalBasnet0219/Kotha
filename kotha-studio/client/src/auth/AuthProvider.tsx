@@ -259,10 +259,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 : {
                     ...current,
                     users: [...current.users, local],
-                    projects:
-                      local.role === 'admin'
-                        ? current.projects
-                        : [starterProject(local), ...current.projects],
+                    // No starter here: studio sync adds one after the first
+                    // pull only if the account truly has no plans yet.
+                    projects: current.projects,
                   },
               local.name,
               'signed in',

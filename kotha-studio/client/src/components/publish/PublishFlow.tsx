@@ -585,9 +585,8 @@ function RopeTimeline({ current, error }: { current: number; error: boolean }) {
   };
   return (
     <svg className="rope-timeline" viewBox="0 0 640 150" role="img" aria-label={`Publishing stages: ${STEPS.join(', ')}`}>
-      <g className="rope-sway">
+      <g className="rope-sway" key={current}>
         <path
-          className="rope-path"
           d={`M ${P0.x} ${P0.y} Q ${C.x} ${C.y} ${P2.x} ${P2.y}`}
           fill="none"
           stroke="var(--ink-55)"
@@ -595,21 +594,28 @@ function RopeTimeline({ current, error }: { current: number; error: boolean }) {
           strokeDasharray="1 7"
           strokeLinecap="round"
         />
+        <path
+          className="rope-progress"
+          d={`M ${P0.x} ${P0.y} Q ${C.x} ${C.y} ${P2.x} ${P2.y}`}
+          fill="none"
+          stroke="var(--ink)"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          pathLength={100}
+          strokeDasharray={100}
+          strokeDashoffset={100 - (current / (STEPS.length - 1)) * 100}
+        />
         {STEPS.map((step, index) => {
           const p = point(index / (STEPS.length - 1));
           const done = index < current;
           const isCurrent = index === current;
           return (
             <g
-              key={step}
+              key={`${step}-${done ? 'done' : isCurrent ? 'current' : 'todo'}`}
               className={`rope-node${done ? ' is-done' : ''}${isCurrent ? ' is-current' : ''}${isCurrent && error ? ' is-error' : ''}`}
-              style={{
-                animationDelay: `${index * -0.85}s`,
-                animationDuration: `${3.3 + index * 0.45}s`,
-              }}
             >
               <line x1={p.x} y1={p.y - 16} x2={p.x} y2={p.y - 2} stroke="var(--ink-38)" strokeWidth="2" />
-              {isCurrent ? <circle className="rope-node__halo" cx={p.x} cy={p.y} r="17" /> : null}
+              {isCurrent ? <circle className="rope-node__halo" cx={p.x} cy={p.y} r="16" /> : null}
               <circle className="rope-node__dot" cx={p.x} cy={p.y} r="11" />
               <text className="rope-node__glyph" x={p.x} y={p.y} textAnchor="middle" dominantBaseline="central">
                 {done ? '✓' : index + 1}
