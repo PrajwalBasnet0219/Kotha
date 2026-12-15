@@ -11,7 +11,7 @@ import { CloseAccountDialog } from '../components/profile/CloseAccountDialog';
 import { AccountMenu } from '../components/layout/AccountMenu';
 import '../styles/profile.css';
 
-type Tab = 'dashboard' | 'profile' | 'card' | 'security';
+type Tab = 'dashboard' | 'profile' | 'security';
 
 /** Permanent account removal + email re-use after server-confirmed deletion. */
 const SOFT_LOCK_ACCOUNTS_ENABLED = true;
@@ -129,7 +129,6 @@ export function Profile() {
             [
               ['dashboard', 'Overview'],
               ['profile', 'Profile'],
-              ['card', 'Public card'],
               ['security', 'Security'],
             ] as Array<[Tab, string]>
           ).map(([id, label], index) => (
@@ -163,9 +162,7 @@ export function Profile() {
                 ? 'Your board.'
                 : tab === 'profile'
                   ? 'How you appear.'
-                  : tab === 'card'
-                    ? 'Your public card.'
-                    : 'Security.'}
+                  : 'Security.'}
             </h1>
           </div>
           <div className="shell__head-actions">
@@ -345,67 +342,6 @@ export function Profile() {
           </div>
         ) : null}
 
-        {tab === 'card' ? (
-          <div className="profile-card-page">
-            {user.role === 'designer' ? (
-              <>
-                <div className="profile-card-page__head">
-                  <div>
-                    <p className="mono profile-section__title">Public profile</p>
-                    <p className="profile-card-page__lede">
-                      This is what clients see in the directory.
-                    </p>
-                  </div>
-                  <div className="profile-card-page__actions">
-                    <Link className="btn btn--solid btn--sm" to={`/designers/${user.id}`}>
-                      Open public page
-                    </Link>
-                    <button type="button" className="btn btn--sm" onClick={() => setTab('profile')}>
-                      Edit details
-                    </button>
-                  </div>
-                </div>
-
-                <div className="profile-preview__card profile-preview__card--wide">
-                  <div className="designer-card__top">
-                    <Monogram user={{ name: preview.name }} size="lg" avatar={avatarPreview} />
-                    <Availability available={preview.available} />
-                  </div>
-                  <h2 className="designer-card__name">{preview.name}</h2>
-                  <p className="designer-card__headline">
-                    {preview.headline || (user.role === 'designer' ? 'Designer at Kotha Studio' : 'Client at Kotha Studio')}
-                  </p>
-                  <p className="mono designer-card__meta">
-                    {[preview.studio, preview.location].filter(Boolean).join(' · ')}
-                    {preview.years ? ` · ${preview.years} yr${preview.years === 1 ? '' : 's'}` : ''}
-                  </p>
-                  {preview.bio ? <p className="designer-card__bio">{preview.bio}</p> : null}
-                  {preview.specialties.length ? (
-                    <ul className="tag-row">
-                      {preview.specialties.map((entry) => (
-                        <li key={entry} className="tag mono">
-                          {entry}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </div>
-              </>
-            ) : (
-              <div className="profile-card-page__empty">
-                <p className="mono profile-section__title">Private by design</p>
-                <p className="profile-card-page__lede">
-                  Only designers are listed publicly. Your name and contact details still appear on handover sheets.
-                </p>
-                <Link className="btn btn--solid btn--sm" to="/studio">
-                  Back to the workspace
-                </Link>
-              </div>
-            )}
-          </div>
-        ) : null}
-
-
         {tab === 'security' ? (
           <div className="security-grid">
             <section className="security-card">
@@ -428,9 +364,6 @@ export function Profile() {
                   <dd>{formatDate(user.createdAt)}</dd>
                 </div>
               </dl>
-              <p className="mono profile-hint">
-                Roles are issued by Gritfeat. Ask an admin if your role needs to change.
-              </p>
             </section>
 
             <section className="security-card">

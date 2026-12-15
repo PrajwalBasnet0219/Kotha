@@ -72,6 +72,8 @@ type PlanCanvasProps = {
   highlight?: string[];
   /** Invalid items from publish checks, outlined in red briefly. */
   errorIds?: string[];
+  /** Published/shared view: notes and sketches stay editor-only. */
+  hideAnnotations?: boolean;
   onSelect: (selection: Selection) => void;
   onHighlight: (ids: string[]) => void;
   onChange: (updater: (floor: Floor) => Floor) => void;
@@ -409,6 +411,7 @@ export function PlanCanvas({
   activeProduct,
   highlight = [],
   errorIds = [],
+  hideAnnotations = false,
   onSelect,
   onHighlight,
   onChange,
@@ -1839,7 +1842,7 @@ export function PlanCanvas({
           );
         })}
 
-        {(floor.notes ?? []).map((note) => {
+        {!hideAnnotations ? (floor.notes ?? []).map((note) => {
           const isSelected = selected?.kind === 'note' && selected.id === note.id;
           const isHovered = hoverId === note.id && tool === 'select';
           const shown =
@@ -1886,10 +1889,10 @@ export function PlanCanvas({
               </text>
             </g>
           );
-        })}
+        }) : null}
 
         {/* Client sketches: ink on top of the sheet, never structural. */}
-        {(floor.sketches ?? []).map((sketch) => (
+        {!hideAnnotations ? (floor.sketches ?? []).map((sketch) => (
           <polyline
             key={sketch.id}
             points={sketch.points.map((point) => `${point.x},${point.y}`).join(' ')}
@@ -1901,7 +1904,7 @@ export function PlanCanvas({
             opacity={0.7}
             style={{ pointerEvents: 'none' }}
           />
-        ))}
+        )) : null}
         {sketchDraft.length > 1 ? (
           <polyline
             points={sketchDraft.map((point) => `${point.x},${point.y}`).join(' ')}

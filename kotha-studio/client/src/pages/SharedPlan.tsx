@@ -366,6 +366,7 @@ export function SharedPlan() {
             </>
           ) : (
             <PlanCanvas
+              hideAnnotations
               floor={floor}
               underlays={[]}
               tool="select"
