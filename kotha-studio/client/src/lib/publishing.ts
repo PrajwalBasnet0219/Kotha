@@ -144,10 +144,11 @@ export async function runChecks(
       if (length < 300) issues.push(`${floor.name}: a wall is shorter than 300 mm.`);
       if (!Number.isFinite(length)) issues.push(`${floor.name}: a wall has invalid coordinates.`);
     });
+    let orphans = 0;
     floor.openings.forEach((opening) => {
       const wall = floor.walls.find((entry) => entry.id === opening.wallId);
       if (!wall) {
-        issues.push(`${floor.name}: an opening is not attached to a wall.`);
+        orphans += 1;
         return;
       }
       const length = wallLength(wall);
@@ -155,6 +156,11 @@ export async function runChecks(
         issues.push(`${floor.name}: an opening does not fit its wall.`);
       }
     });
+    if (orphans) {
+      issues.push(
+        `${floor.name}: ${orphans} opening${orphans === 1 ? '' : 's'} not attached to a wall — remove below or use Clean up in the editor.`,
+      );
+    }
   });
   progress?.(`Measured ${rooms} room${rooms === 1 ? '' : 's'} · ${area.toFixed(2)} m²`);
 

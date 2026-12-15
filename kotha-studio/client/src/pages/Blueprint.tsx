@@ -166,6 +166,19 @@ export function Blueprint() {
     applyRemote,
   } = useBlueprint(projectKey, project?.name ?? 'Untitled plan');
 
+  const [errorIds, setErrorIds] = useState<string[]>([]);
+  useEffect(() => {
+    const floorParam = searchParams.get('floor');
+    if (floorParam && doc.floors.some((f) => f.id === floorParam)) setActiveFloorId(floorParam);
+    const errParam = searchParams.get('error');
+    if (!errParam) return;
+    setErrorIds(errParam.split('+').filter(Boolean));
+    const timer = window.setTimeout(() => setErrorIds([]), 5000);
+    return () => window.clearTimeout(timer);
+    // Run once on mount; params are stable for this visit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const updateFloor: typeof updateFloorRaw = (...args) => {
     if (!viewOnly) updateFloorRaw(...args);
   };
@@ -1319,6 +1332,7 @@ export function Blueprint() {
               layers={layers}
               activeProduct={activeProduct}
               highlight={highlight}
+              errorIds={errorIds}
               onSelect={setSelected}
               onHighlight={setHighlight}
               onChange={updateFloor}

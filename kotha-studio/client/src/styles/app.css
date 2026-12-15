@@ -3702,6 +3702,13 @@
   animation-duration: 5.5s;
 }
 
+.publish-flow__fixes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rope-node,
   .rope-path {

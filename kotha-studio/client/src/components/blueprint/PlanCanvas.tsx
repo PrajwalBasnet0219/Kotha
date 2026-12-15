@@ -70,6 +70,8 @@ type PlanCanvasProps = {
   activeProduct: Product | null;
   /** A marquee can highlight several objects while one stays selected. */
   highlight?: string[];
+  /** Invalid items from publish checks, outlined in red briefly. */
+  errorIds?: string[];
   onSelect: (selection: Selection) => void;
   onHighlight: (ids: string[]) => void;
   onChange: (updater: (floor: Floor) => Floor) => void;
@@ -406,6 +408,7 @@ export function PlanCanvas({
   layers,
   activeProduct,
   highlight = [],
+  errorIds = [],
   onSelect,
   onHighlight,
   onChange,
@@ -1436,11 +1439,13 @@ export function PlanCanvas({
               const area = Math.abs(polygonArea(shownPoints)) / 1_000_000;
               const c = polygonCentroid(shownPoints);
               const isSelected = selected?.kind === 'room' && selected.id === room.id;
+              const isErrorRoom = errorIds.includes(room.id);
               const isHighlighted = highlight.includes(room.id);
               const isHovered = hoverId === room.id && tool === 'select';
               return (
                 <g key={room.id}>
                   <polygon
+                    className={isErrorRoom ? 'bp-error-pulse' : undefined}
                     points={shownPoints.map((p) => `${p.x},${p.y}`).join(' ')}
                     fill={
                       room.kind === 'stair'
@@ -1455,12 +1460,14 @@ export function PlanCanvas({
                           : isSelected ? 0.55 : isHighlighted ? 0.5 : isHovered ? 0.48 : 0.42
                     }
                     stroke={
-                      room.kind === 'balcony'
-                        ? 'var(--ink-55)'
-                        : isSelected ? 'var(--ink)' : isHighlighted || isHovered ? 'var(--select-blue)' : 'none'
+                      isErrorRoom
+                        ? '#b3261e'
+                        : room.kind === 'balcony'
+                          ? 'var(--ink-55)'
+                          : isSelected ? 'var(--ink)' : isHighlighted || isHovered ? 'var(--select-blue)' : 'none'
                     }
-                    strokeWidth={room.kind === 'balcony' ? 18 : isHighlighted || isHovered ? 30 : 20}
-                    strokeDasharray={room.kind === 'balcony' ? '90 54' : isHighlighted && !isSelected ? '70 40' : undefined}
+                    strokeWidth={isErrorRoom ? 44 : room.kind === 'balcony' ? 18 : isHighlighted || isHovered ? 30 : 20}
+                    strokeDasharray={isErrorRoom ? '70 40' : room.kind === 'balcony' ? '90 54' : isHighlighted && !isSelected ? '70 40' : undefined}
                     onPointerDown={(event) => startRoomDrag(event, room)}
                     onPointerEnter={() => setHoverId(room.id)}
                     onPointerLeave={() => setHoverId((id) => (id === room.id ? null : id))}
@@ -1563,18 +1570,33 @@ export function PlanCanvas({
               else if (drag?.kind === 'curve' && drag.id === wall.id) shown = { ...wall, curve: drag.preview };
               else if (roomDrag && roomMovableWallIds.has(wall.id)) shown = translateWall(wall, roomDx, roomDy);
               const isSelected = selected?.kind === 'wall' && selected.id === wall.id;
-              const isHighlighted = highlight.includes(wall.id);
+              const isError = errorIds.includes(wall.id);
+              const isHighlighted = highlight.includes(wall.id) || isError;
               const isHovered = hoverId === wall.id && tool === 'select';
               return (
                 <g key={wall.id}>
                   {segmentsForWall(floor, shown).map(([a, b], index) => (
                     <g key={index}>
+                      {isError ? (
+                        <line
+                          className="bp-error-pulse"
+                          x1={a.x}
+                          y1={a.y}
+                          x2={b.x}
+                          y2={b.y}
+                          stroke="#b3261e"
+                          strokeWidth={wall.thickness + 90}
+                          strokeLinecap="butt"
+                          opacity={0.55}
+                          style={{ pointerEvents: 'none' }}
+                        />
+                      ) : null}
                       <line
                         x1={a.x}
                         y1={a.y}
                         x2={b.x}
                         y2={b.y}
-                        stroke={isHighlighted || isHovered ? 'var(--select-blue)' : floor.wallColor ?? 'var(--ink)'}
+                        stroke={isError ? '#b3261e' : isHighlighted || isHovered ? 'var(--select-blue)' : floor.wallColor ?? 'var(--ink)'}
                         strokeWidth={wall.thickness}
                         strokeLinecap="butt"
                         opacity={isSelected || isHovered ? 1 : 0.96}
@@ -1632,11 +1654,12 @@ export function PlanCanvas({
               const along = (t: number, offset = 0): Pt =>
                 pointOnWall(wall, previewOffset - opening.width / 2 + opening.width * t, offset);
               const panelCount = Math.max(1, Math.round(opening.panels ?? (opening.kind === 'window' ? 2 : 1)));
-              const ink = isSelected ? 'var(--ink)' : isHighlighted || isHovered ? 'var(--select-blue)' : 'var(--ink-55, #666)';
+              const ink = errorIds.includes(opening.id) ? '#b3261e' : isSelected ? 'var(--ink)' : isHighlighted || isHovered ? 'var(--select-blue)' : 'var(--ink-55, #666)';
               const style = opening.style ?? (opening.kind === 'door' ? 'single' : 'casement');
               return (
                 <g
                   key={opening.id}
+                  className={errorIds.includes(opening.id) ? 'bp-error-pulse' : undefined}
                   onPointerDown={(event) => startOpeningDrag(event, opening)}
                   onPointerEnter={() => setHoverId(opening.id)}
                   onPointerLeave={() => setHoverId((id) => (id === opening.id ? null : id))}

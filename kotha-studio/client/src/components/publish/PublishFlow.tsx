@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider';
 import { sound } from '../../lib/sound';
 import ThoughtLine from '../reactbits/ThoughtLine';
@@ -12,8 +12,11 @@ import {
   useDb,
   type ProjectRecord,
 } from '../../lib/store';
+import { wallLength } from '../../blueprint/geometry';
+import { scheduleStudioPush } from '../../lib/studioSync';
 import {
   copyPublished,
+  readDoc,
   ownerSignOff,
   reviewProject,
   revokeShare,
@@ -101,6 +104,50 @@ export function PublishFlow({ project, onCopy, onSubmitted, inlineTimeline = fal
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [timelineOpen]);
+
+  const navigate = useNavigate();
+
+  const fixInfo = useMemo(() => {
+    if (!checks || checks.ok) return null;
+    const saved = readDoc(project.id);
+    if (!saved) return null;
+    let orphans = 0;
+    let locate: { floorId: string; ids: string[] } | null = null;
+    for (const floor of saved.floors) {
+      const wallIds = new Set(floor.walls.map((w) => w.id));
+      orphans += floor.openings.filter((o) => !wallIds.has(o.wallId)).length;
+      if (!locate) {
+        const ids: string[] = [];
+        for (const wall of floor.walls) if (wallLength(wall) < 300) ids.push(wall.id);
+        for (const opening of floor.openings) {
+          const wall = floor.walls.find((w) => w.id === opening.wallId);
+          if (wall && (opening.width < 300 || opening.width > wallLength(wall))) ids.push(opening.id);
+        }
+        for (const room of floor.rooms) if (room.points.length < 3) ids.push(room.id);
+        if (ids.length) locate = { floorId: floor.id, ids };
+      }
+    }
+    return { orphans, locate };
+  }, [checks, project.id]);
+
+  const removeOrphans = () => {
+    const saved = readDoc(project.id);
+    if (!saved) return;
+    const cleaned = {
+      ...saved,
+      floors: saved.floors.map((f) => ({
+        ...f,
+        openings: f.openings.filter((o) => f.walls.some((w) => w.id === o.wallId)),
+      })),
+    };
+    window.localStorage.setItem(`kotha:blueprint:${project.id}`, JSON.stringify(cleaned));
+    window.dispatchEvent(new CustomEvent('kotha:blueprint-changed'));
+    scheduleStudioPush();
+    setChecks(null);
+    setTrace(null);
+    sound.success();
+    setMessage('Orphan openings removed. Submit again.');
+  };
 
   if (!user) return null;
   const state = lifecycleOf(project);
@@ -355,6 +402,26 @@ export function PublishFlow({ project, onCopy, onSubmitted, inlineTimeline = fal
               ! {warning}
             </p>
           ))}
+          {!checks.ok && fixInfo ? (
+            <div className="publish-flow__fixes">
+              {fixInfo.orphans ? (
+                <button type="button" className="btn btn--sm" onClick={removeOrphans}>
+                  Remove {fixInfo.orphans} orphan opening{fixInfo.orphans === 1 ? '' : 's'}
+                </button>
+              ) : null}
+              {fixInfo.locate ? (
+                <button
+                  type="button"
+                  className="btn btn--sm"
+                  onClick={() =>
+                    navigate(`/blueprint/${project.id}?floor=${fixInfo.locate!.floorId}&error=${fixInfo.locate!.ids.join('+')}`)
+                  }
+                >
+                  Show in editor
+                </button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       ) : null}
 
