@@ -114,10 +114,6 @@ export function BlueprintFold() {
               <span>Type a command for repeatable moves</span>
             </li>
           </ul>
-
-          <p className="feature__note">
-            Set the scale once and every wall, opening and dimension is real.
-          </p>
         </div>
 
         <div className="feature__stage blueprint" ref={stageRef} aria-hidden="true">
