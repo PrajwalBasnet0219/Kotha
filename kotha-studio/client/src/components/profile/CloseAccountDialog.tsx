@@ -114,7 +114,6 @@ export function CloseAccountDialog({ open, email, busy = false, onCancel, onConf
 
         <ul className="close-dialog__list">
           <li>Account and personal data are deleted.</li>
-          <li>The email address is freed for re-use.</li>
           <li>You are signed out immediately.</li>
         </ul>
 
