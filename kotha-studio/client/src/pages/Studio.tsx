@@ -333,7 +333,6 @@ export function Studio() {
                     >
                       <div className="plan-card__thumb">
                         <BlueprintThumbnail projectId={project.id} projectName={project.name} />
-                        {facts ? <span className="plan-card__dims mono">{facts.w.toLocaleString()}</span> : null}
                         <span className={`plan-card__status plan-card__status--${bucket}`}>
                           {planChip(bucket)}
                         </span>
