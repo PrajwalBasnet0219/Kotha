@@ -54,7 +54,7 @@ import { ToolSets } from '../components/blueprint/ToolSets';
 import { FurniturePicker } from '../components/blueprint/FurniturePicker';
 import { DOOR_STYLES, WINDOW_STYLES, readOpeningTypes, removeOpeningType, saveOpeningType, type CustomOpeningType } from '../lib/openingTypes';
 import { pushNotice } from '../lib/store';
-import type { Floor, FurnitureItem, Human, Note, Opening, OpeningStyle, Pt, Room, RoomKind, RoofType, Tool, Wall } from '../blueprint/types';
+import type { Floor, FurnitureItem, Human, Note, Opening, OpeningStyle, Pt, Room, RoomKind, Tool, Wall } from '../blueprint/types';
 import '../styles/blueprint.css';
 
 const TOOLS: Array<{ id: Tool; label: string; key: string; group: string; icon: string }> = [
@@ -1505,7 +1505,6 @@ export function Blueprint() {
               <ModifyPanel
                 hasWall={!!selectedWall}
                 hasRoom={!!selectedRoom}
-                blocks={blocks}
                 onMove={runMove}
                 onRotate={runRotate}
                 onMirror={runMirror}
@@ -1516,13 +1515,6 @@ export function Blueprint() {
                 onCommand={(usage) => {
                   const parsed = parseCommand(usage);
                   if (parsed) runCommand(parsed);
-                }}
-                onSaveBlock={() => saveSelectionBlock()}
-                onInsertBlock={() => startInsertBlock()}
-                onDeleteBlock={(id) => {
-                  deleteBlock(id);
-                  setBlocks(readBlocks());
-                  notify('Block removed.', 'ok');
                 }}
               />
             ) : null}
@@ -1672,136 +1664,6 @@ export function Blueprint() {
                     swatches={FLOOR_SWATCHES}
                     onChange={(floorColor) => updateFloor((current) => ({ ...current, floorColor }))}
                   />
-                </div>
-
-                <div className="bp-form__block">
-                  <p className="mono bp-form__label">Roof</p>
-                  <label className="bp-field">
-                    <span className="mono">Shape</span>
-                    <select
-                      value={floor.roof?.type ?? 'none'}
-                      onChange={(event) => {
-                        const value = event.target.value;
-                        updateFloor((current) => ({
-                          ...current,
-                          roof:
-                            value === 'none'
-                              ? undefined
-                              : {
-                                  ...current.roof,
-                                  type: value as RoofType,
-                                  pitch: current.roof?.pitch ?? 28,
-                                  overhang: current.roof?.overhang ?? 450,
-                                  ridge: current.roof?.ridge ?? 0.5,
-                                  lift: current.roof?.lift ?? 0,
-                                },
-                        }));
-                      }}
-                    >
-                      <option value="none">No roof</option>
-                      <option value="flat">Flat</option>
-                      <option value="shed">Shed</option>
-                      <option value="gable">Gable</option>
-                      <option value="hip">Hip</option>
-                      <option value="custom">Custom</option>
-                    </select>
-                  </label>
-                  {floor.roof ? (
-                    <button
-                      type="button"
-                      className="btn btn--sm roof-balcony-toggle"
-                      aria-pressed={floor.roof.includeBalcony ?? false}
-                      onClick={() =>
-                        updateFloor((current) => ({
-                          ...current,
-                          roof: current.roof
-                            ? {
-                                ...current.roof,
-                                includeBalcony: !(current.roof.includeBalcony ?? false),
-                              }
-                            : current.roof,
-                        }))
-                      }
-                    >
-                      Roof counts balcony · {(floor.roof.includeBalcony ?? false) ? 'on' : 'off'}
-                    </button>
-                  ) : null}
-                  {floor.roof && floor.roof.type !== 'flat' ? (
-                    <label className="bp-field">
-                      <span className="mono">Pitch · {floor.roof.pitch}°</span>
-                      <input
-                        type="range"
-                        min={5}
-                        max={55}
-                        step={1}
-                        value={floor.roof.pitch}
-                        onChange={(event) =>
-                          updateFloor((current) => ({
-                            ...current,
-                            roof: current.roof ? { ...current.roof, pitch: Number(event.target.value) } : current.roof,
-                          }))
-                        }
-                      />
-                    </label>
-                  ) : null}
-                  {floor.roof ? (
-                    <label className="bp-field">
-                      <span className="mono">Overhang · {floor.roof.overhang} mm</span>
-                      <input
-                        type="range"
-                        min={0}
-                        max={1200}
-                        step={50}
-                        value={floor.roof.overhang}
-                        onChange={(event) =>
-                          updateFloor((current) => ({
-                            ...current,
-                            roof: current.roof ? { ...current.roof, overhang: Number(event.target.value) } : current.roof,
-                          }))
-                        }
-                      />
-                    </label>
-                  ) : null}
-                  {floor.roof?.type === 'custom' ? (
-                    <>
-                      <label className="bp-field">
-                        <span className="mono">Ridge · {Math.round((floor.roof.ridge ?? 0.5) * 100)}%</span>
-                        <input
-                          type="range"
-                          min={10}
-                          max={90}
-                          step={1}
-                          value={Math.round((floor.roof.ridge ?? 0.5) * 100)}
-                          onChange={(event) =>
-                            updateFloor((current) => ({
-                              ...current,
-                              roof: current.roof
-                                ? { ...current.roof, ridge: Number(event.target.value) / 100 }
-                                : current.roof,
-                            }))
-                          }
-                        />
-                      </label>
-                      <label className="bp-field">
-                        <span className="mono">Eave lift · {floor.roof.lift ?? 0} mm</span>
-                        <input
-                          type="range"
-                          min={0}
-                          max={1200}
-                          step={50}
-                          value={floor.roof.lift ?? 0}
-                          onChange={(event) =>
-                            updateFloor((current) => ({
-                              ...current,
-                              roof: current.roof
-                                ? { ...current.roof, lift: Number(event.target.value) }
-                                : current.roof,
-                            }))
-                          }
-                        />
-                      </label>
-                    </>
-                  ) : null}
                 </div>
 
                 <div className="bp-form__block">
@@ -2579,7 +2441,6 @@ function RoomInspector({
 function ModifyPanel({
   hasWall,
   hasRoom,
-  blocks,
   onMove,
   onRotate,
   onMirror,
@@ -2588,13 +2449,9 @@ function ModifyPanel({
   onTrim,
   onHatch,
   onCommand,
-  onSaveBlock,
-  onInsertBlock,
-  onDeleteBlock,
 }: {
   hasWall: boolean;
   hasRoom: boolean;
-  blocks: Block[];
   onMove: (dx: number, dy: number) => void;
   onRotate: (degrees: number) => void;
   onMirror: (axis: 'h' | 'v') => void;
@@ -2603,9 +2460,6 @@ function ModifyPanel({
   onTrim: (mode: 'trim' | 'extend', end: 'a' | 'b') => void;
   onHatch: () => void;
   onCommand: (usage: string) => void;
-  onSaveBlock: () => void;
-  onInsertBlock: () => void;
-  onDeleteBlock: (id: string) => void;
 }) {
   return (
     <div className="bp-form bp-modify">
@@ -2638,25 +2492,6 @@ function ModifyPanel({
         <button type="button" className="bp-btn" onClick={() => onCommand('count')}>Count</button>
         <button type="button" className="bp-btn" onClick={() => onCommand('measure')}>Measure</button>
         <button type="button" className="bp-btn" onClick={() => onCommand('overkill')}>Clean up</button>
-      </div>
-      <div className="bp-modify__blocks">
-        <div className="bp-modify__blocks-head">
-          <span className="mono">Blocks</span>
-          <button type="button" className="bp-mini" onClick={onSaveBlock}>Save</button>
-          <button type="button" className="bp-mini" onClick={onInsertBlock}>Insert</button>
-        </div>
-        {blocks.length ? (
-          <ul className="bp-modify__block-list">
-            {blocks.slice(0, 6).map((block) => (
-              <li key={block.id}>
-                <span>{block.name}</span>
-                <button type="button" className="bp-mini" onClick={() => onDeleteBlock(block.id)} aria-label={`Delete block ${block.name}`}>×</button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="bp-note mono">No saved blocks yet — select objects and press Save.</p>
-        )}
       </div>
     </div>
   );

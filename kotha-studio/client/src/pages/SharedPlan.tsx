@@ -37,7 +37,6 @@ export function SharedPlan() {
   const [surfaceOpacity, setSurfaceOpacity] = useState(1);
   const [ghostOpacity, setGhostOpacity] = useState(0.16);
   const [showGrid, setShowGrid] = useState(true);
-  const [showRoof, setShowRoof] = useState(true);
   const [stackFloors, setStackFloors] = useState(false);
   const [autoRotate, setAutoRotate] = useState(false);
   const [orbitCommand, setOrbitCommand] = useState<{ id: number; delta: number } | null>(null);
@@ -307,14 +306,6 @@ export function SharedPlan() {
                     />
                     <span className="mono">Grid</span>
                   </label>
-                  <label className="sp-set sp-set--check">
-                    <input
-                      type="checkbox"
-                      checked={showRoof}
-                      onChange={(event) => setShowRoof(event.target.checked)}
-                    />
-                    <span className="mono">Roof</span>
-                  </label>
                   {saved && saved.floors.length > 1 ? (
                     <label className="sp-set sp-set--check">
                       <input
@@ -361,7 +352,7 @@ export function SharedPlan() {
                   ghostOpacity={ghostOpacity}
                   surfaceOpacity={surfaceOpacity}
                   showGrid={showGrid}
-                  showRoof={showRoof}
+                  showRoof={false}
                   autoRotate={autoRotate}
                   orbitCommand={orbitCommand}
                   resetKey={resetKey}
