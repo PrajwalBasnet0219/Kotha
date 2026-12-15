@@ -4,12 +4,11 @@ import { CraftText } from '../motion/CraftText';
 import { Reveal } from '../motion/Reveal';
 import { useStageDrift } from '../../lib/scrollFx';
 
-type Tab = 'plans' | 'collaboration' | 'history';
+type Tab = 'plans' | 'collaboration';
 
 const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'plans', label: 'Plans' },
   { id: 'collaboration', label: 'Collaboration' },
-  { id: 'history', label: 'History' },
 ];
 
 /** The real lifecycle written by the publishing functions, in order. */
@@ -43,13 +42,6 @@ const COLLAB = [
   ['Read-only links', 'Share links expire and can be revoked without unpublishing the plan.'],
 ];
 
-const HISTORY = [
-  ['Submitted', 'a sealed plan entered admin review'],
-  ['Approved', 'the reviewer signed off the version'],
-  ['Published', 'the listing went live in the market'],
-  ['Changes requested', 'the plan returned to the owner as a draft'],
-];
-
 /** Workspace section stuff. */
 export function Workspace() {
   const boardRef = useRef<HTMLDivElement>(null);
@@ -69,7 +61,7 @@ export function Workspace() {
           <CraftText as="h2" text="One account owns the whole story." className="feature__title blueprint-type" />
 
           <p className="feature__lede">
-            Plans, collaboration and history live in the same workspace. Every state is written by
+            Plans and collaboration live in the same workspace. Every state is written by
             a real action, from the first wall to a published market sheet.
           </p>
 
@@ -81,10 +73,6 @@ export function Workspace() {
             <li>
               <span className="mono">Publish</span>
               <span>Automated checks, seal, human review</span>
-            </li>
-            <li>
-              <span className="mono">History</span>
-              <span>Every submit, decision and listing</span>
             </li>
           </ul>
 
@@ -167,25 +155,7 @@ export function Workspace() {
               </>
             ) : null}
 
-            {tab === 'history' ? (
-              <>
-                <div className="workspace__head">
-                  <p className="mono">History · audit trail</p>
-                </div>
-                <ul className="workspace__log">
-                  {HISTORY.map(([action, note]) => (
-                    <li key={action}>
-                      <span className="workspace__log-mark mono" />
-                      <span className="workspace__log-action">{action}</span>
-                      <span className="workspace__log-note">{note}</span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="workspace__hint mono">
-                  The same entries appear in the plan&apos;s review log.
-                </p>
-              </>
-            ) : null}
+
           </div>
 
         </div>
