@@ -336,10 +336,7 @@ export function openingSpan(floor: Floor, opening: Opening) {
   return { wall, start, end };
 }
 
-/**
- * Cuts on this wall, including openings from a coincident neighbour run —
- * shared boundaries keep two wall copies, so a door must break both.
- */
+/** Wall cuts incl. neighbour openings. */
 export type OpeningCut = { opening: Opening; start: number; end: number };
 
 export function openingsForWall(floor: Floor, wall: Wall): OpeningCut[] {
@@ -428,10 +425,7 @@ function coversWall(cover: Wall, wall: Wall): boolean {
   return lo <= 1 && hi >= length - 1;
 }
 
-/**
- * Hide covered duplicate walls: attached rooms leave a redundant shared run,
- * which would z-fight in 3D and double the ink in plan.
- */
+/** Hide duplicate shared walls. */
 export function visibleWalls(floor: Floor): Wall[] {
   return floor.walls.filter((wall, index) => {
     for (let i = 0; i < floor.walls.length; i += 1) {

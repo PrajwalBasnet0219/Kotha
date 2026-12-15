@@ -3,11 +3,7 @@ import { getUiSettings } from '../../lib/store';
 
 type Notice = { id: number | string; message: string; tone: 'ok' | 'error' | 'info' };
 
-/**
- * Pop-up only — appears for explicit notices (pushNotice), then disappears
- * on its own. Activity-log entries deliberately do NOT toast: the audit log
- * is for review in Admin/History, not for pop-up noise on every change.
- */
+/** Toast stuff. Explicit notices only. */
 export function NotificationDock() {
   const [notices, setNotices] = useState<Notice[]>([]);
   const [enabled, setEnabled] = useState(getUiSettings().notifications);

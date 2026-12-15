@@ -844,8 +844,7 @@
   pointer-events: none;
 }
 
-/* One tidy floating bar: view style, camera actions, then stacking pushed
-   to the right edge. It overlays the canvas instead of pushing it down. */
+/* Floating view bar stuff. */
 .bp-scene__toolbar {
   position: absolute;
   top: 12px;
@@ -2089,9 +2088,7 @@
   }
 }
 
-/* ---------------------------------------------------- persistent tool strip */
-/* Every drawing tool stays on the sheet, CAD-style, so nothing hides behind
-   the Tool sets dialog. The dialog remains for modify, blocks and visibility. */
+/* Tool strip stuff. */
 
 .bp-toolstrip {
   display: flex;
@@ -2468,8 +2465,7 @@
     transition: none;
   }
 }
-/* The rail's Tool sets launcher had no styling; make it read as the door to
-   every advanced tool instead of a bare browser button. */
+/* Tool sets launcher stuff. */
 .bp-rail__tool-btn {
   display: flex;
   align-items: center;
@@ -2694,8 +2690,7 @@
 .bp-shell,
 .bp-shell * { text-transform: none !important; }
 
-/* Mobile header + menus: anchored panels overflowed past the left edge
-   (triggers sit mid-bar). Pin them as a sheet under the top bar instead. */
+/* Mobile menu stuff. */
 @media (max-width: 640px) {
   .bp-top {
     padding: 10px 12px;

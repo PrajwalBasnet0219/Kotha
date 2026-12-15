@@ -69,14 +69,7 @@ function stepIndex(project: ProjectRecord): number {
   return 0;
 }
 
-/**
- * The publishing flow from the studio's flow map: private draft, automated
- * checks, sealed version, human review, owner sign-off when escalated, and a
- * published plan in the library. Every action is written to the review log.
- *
- * The ThoughtLine is driven by those real operations — it reports each step
- * only after the check, seal, approval or listing write actually happened.
- */
+/** Publishing flow stuff. */
 export function PublishFlow({ project, onCopy, onSubmitted, inlineTimeline = false }: Props) {
   const { user } = useAuth();
   const db = useDb();

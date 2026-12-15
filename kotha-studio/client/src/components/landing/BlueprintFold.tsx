@@ -3,11 +3,7 @@ import { CraftText } from '../motion/CraftText';
 import { PlanSheet } from './PlanSheet';
 import { ScrollTrigger, gsap, reducedMotion } from '../../lib/motion';
 
-/**
- * The sheet is folded in half along the wall between the two rooms, so the
- * crease falls on something that already exists in the drawing. It drops in,
- * opens like a page, then the ink is plotted from top to bottom.
- */
+/** Sheet folded along a wall crease. */
 export function BlueprintFold() {
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);

@@ -76,10 +76,7 @@ marketRouter.get(
   }),
 );
 
-/**
- * Start a Khalti ePayment for a published plan. The amount comes from the
- * plan row in MongoDB — a client cannot choose what it pays.
- */
+/** Start Khalti payment; price from the plan row. */
 marketRouter.post(
   '/plans/:projectId/purchase',
   authenticate,
@@ -104,10 +101,7 @@ marketRouter.post(
       throw serviceUnavailable('Online payments are not configured yet. Ask the studio to enable Khalti.');
     }
 
-    // Self-heal a payment that completed at Khalti but whose verify call
-    // never arrived (tab closed, network drop): look up the latest pending
-    // pidx before creating or reusing anything. Lookup failures fall through
-    // to the normal reuse/create flow below.
+    // Recover a paid-but-unverified purchase.
     const recoverable = await PlanPurchase.findOne({
       buyerId,
       projectId,
@@ -196,11 +190,7 @@ marketRouter.post(
   }),
 );
 
-/**
- * Khalti redirects the browser back with `pidx`. The browser is not trusted:
- * the server looks the payment up with the secret key, checks the exact amount,
- * and only then marks the purchase paid. Idempotent on repeat calls.
- */
+/** Verify the Khalti return server-side. */
 marketRouter.post(
   '/purchases/verify',
   authenticate,

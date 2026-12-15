@@ -104,8 +104,7 @@ function SceneRenderMode({
           opacity: number;
         };
         mat.userData.kothaRenderOriginal = original;
-        // Invisible helpers (ground plane) must stay invisible in every mode;
-        // forcing opacity to 1 painted a slab over the scene.
+        // Invisible helpers stay invisible.
         if (original.opacity === 0) {
           mat.opacity = 0;
           mat.transparent = true;
@@ -714,7 +713,7 @@ function RoofMesh({
   }
 
   if (roof.type === 'custom') {
-    // Asymmetric gable: ridge slides across the depth, eave lift raises the roof.
+    // Asymmetric gable stuff.
     const ridge = Math.max(0.08, Math.min(0.92, roof.ridge ?? 0.5));
     const ridgeZ = (ridge - 0.5) * d;
     const spanBack = Math.max(0.2, d / 2 - ridgeZ);
@@ -785,8 +784,7 @@ function CameraRig({
   const tweening = useRef(false);
   const keys = useRef(new Set<string>());
 
-  // Free-roam keys: W/S walk, A/D turn in place, Q/E lift, Shift for speed.
-  // Dragging with the left mouse button still orbits (OrbitControls).
+  // Free-roam keys stuff.
   useEffect(() => {
     const typing = () => {
       const el = document.activeElement as HTMLElement | null;

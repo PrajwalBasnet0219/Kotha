@@ -75,12 +75,12 @@ export function SharedPlan() {
     void fetchSharedPlan(projectId, token).then((result) => {
       if (!alive) return;
       if (result.ok && (result.access === 'collaborator' || result.access === 'owner')) {
-        // An emailed invitation (or your own plan) opens the editor, not the read-only sheet.
+        // Invite opens editor stuff.
         navigate(`/blueprint/${projectId}`, { replace: true });
         return;
       }
       if (!result.ok && result.status === 403 && !user) {
-        // The invite email link: sign in with the invited address, then come back here.
+        // Invite link stuff.
         navigate('/signin', { replace: true, state: { from: location.pathname } });
         return;
       }

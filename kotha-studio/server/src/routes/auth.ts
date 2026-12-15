@@ -29,10 +29,7 @@ import { authenticate } from '../middleware/auth';
 import { authLimiter, credentialLimiter, emailLimiter } from '../middleware/rateLimit';
 import { validate } from '../middleware/validate';
 
-/**
- * Public auth surface. Refresh and logout read the httpOnly cookie. Every
- * credential request is capped by both IP + email and by email alone.
- */
+/** Auth routes stuff. */
 export const authRouter = Router();
 
 authRouter.post('/signup/request', credentialLimiter, emailLimiter, validate({ body: signupRequestBodySchema }), signupRequest);

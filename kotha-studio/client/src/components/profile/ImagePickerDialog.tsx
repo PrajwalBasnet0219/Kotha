@@ -47,11 +47,7 @@ function coverScale(img: HTMLImageElement, kind: 'avatar' | 'banner'): number {
   return Math.max(out.w / img.naturalWidth, out.h / img.naturalHeight);
 }
 
-/**
- * Keep the photo covering the frame. Zooming out or dragging too far would
- * otherwise expose the checkerboard, so the centre is bounded to the real
- * overflow of the scaled image.
- */
+/** Keep photo covering the frame. */
 function clampFrame(img: HTMLImageElement, kind: 'avatar' | 'banner', frame: Frame): Frame {
   const out = frameFor(kind);
   const scale = coverScale(img, kind) * frame.zoom;
@@ -88,14 +84,7 @@ function renderCrop(img: HTMLImageElement, frame: Frame, kind: 'avatar' | 'banne
   return canvas.toDataURL('image/jpeg', 0.92);
 }
 
-/**
- * Photo editor for profile avatar/banner. Supports URL or local file, then
- * pans, zooms and clamps the crop before applying a raster data URL.
- *
- * The stage is drawn in percentages of the output frame, so the preview is
- * exactly what gets exported at every viewport size. Drag with a mouse or one
- * finger, pinch with two, use the wheel or +/- keys, and press 0 to reset.
- */
+/** Photo cropper. URL or upload, pan/zoom, apply. */
 export function ImagePickerDialog({ open, kind, value, onClose, onApply }: Props) {
   const [tab, setTab] = useState<'url' | 'upload'>('url');
   const [url, setUrl] = useState(value.startsWith('data:') ? '' : value);
@@ -153,8 +142,7 @@ export function ImagePickerDialog({ open, kind, value, onClose, onApply }: Props
     };
   }, [open, source]);
 
-  // Wheel zoom needs a non-passive listener so the page behind the dialog does
-  // not scroll while the crop is being adjusted.
+  // Wheel zoom: non-passive, stops page scroll.
   useEffect(() => {
     const node = viewportRef.current;
     if (!open || !node || !image) return undefined;
@@ -248,8 +236,7 @@ export function ImagePickerDialog({ open, kind, value, onClose, onApply }: Props
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     const box = viewportRef.current?.getBoundingClientRect();
     if (!box || !box.width || !box.height) return;
-    // The stage and the export share an aspect ratio, so one factor maps
-    // pointer pixels to output pixels in both axes.
+    // Stage and export share aspect ratio.
     const toOutput = out.w / box.width;
 
     if (pointers.current.size >= 2 && pinchRef.current) {
@@ -320,8 +307,7 @@ export function ImagePickerDialog({ open, kind, value, onClose, onApply }: Props
     }
   };
 
-  // The stage and the small result share the output aspect ratio, so the same
-  // percentages produce the same crop in both.
+  // Stage and result share aspect ratio.
   const previewStyle = (() => {
     if (!image) return undefined;
     const scale = coverScale(image, kind) * frame.zoom;

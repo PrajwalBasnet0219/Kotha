@@ -8,14 +8,7 @@ import { useTheme } from '../../lib/theme';
 import { fetchBlueprintThumbnailSrc } from './BlueprintThumbnail';
 import { refreshPublicMarket } from '../../lib/studioSync';
 
-/**
- * Showcase is the live market, not a demo reel: only admin-approved, published
- * sheets appear here (at most seven), ordered by likes. The React Bits
- * FlexCarousel is the primary surface — drag or arrow through the real sheets,
- * click (or press Enter) and the chosen sheet expands into a large DecayCard
- * with a quiet dissolve under the pointer. Moving the cursor out of the
- * showcase (or Back / Escape) blends smoothly back to the carousel.
- */
+/** Live market showcase. Published plans only. */
 export function Showcase() {
   const db = useDb();
   const theme = useTheme();
@@ -105,8 +98,7 @@ export function Showcase() {
     });
   }, [projects, previews]);
 
-  // Only sheets with a real preview enter the carousel; the featured card and
-  // the strip always share this order, so an index means the same plan in both.
+  // Only sheets with previews enter the carousel.
   const sheets = useMemo(
     () => plans.filter((plan): plan is { project: (typeof plans)[number]['project']; sheet: FlexCarouselItem } => Boolean(plan.sheet)),
     [plans],
@@ -115,8 +107,7 @@ export function Showcase() {
   const featured = sheets[featuredIndex] ?? null;
   const carouselItems = useMemo(() => sheets.map((plan) => plan.sheet), [sheets]);
 
-  // Leaving the expanded sheet: Escape goes back to the carousel, and focus
-  // lands on the back button when the sheet opens.
+  // Escape exits back to the carousel.
   useEffect(() => {
     if (expanded === null) return;
     backRef.current?.focus({ preventScroll: true });
@@ -236,9 +227,7 @@ export function Showcase() {
                     captureWheel={false}
                     focusOnClick={false}
                     autoplay={false}
-                    // Keeps drifting left on its own; the engine pauses the
-                    // row while the pointer hovers or focuses it (and stays
-                    // still under prefers-reduced-motion).
+                    // Auto-drift left; pauses on hover/focus.
                     drift={26}
                     onChange={(index) => setFocused(index)}
                     onSelect={(index) => {

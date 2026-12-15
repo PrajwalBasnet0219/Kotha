@@ -19,12 +19,11 @@ export function Designers() {
 
   useEffect(() => {
     let alive = true;
-    // Pull published plans once on mount (not in load(): merging emits
-    // db-changed, which would retrigger load() in a loop).
+    // Market pull once on mount.
     void refreshPublicMarket();
     const load = () => {
       void fetchServerDesigners().then((list) => {
-        // Keep the last good snapshot on a failed poll; null only before first answer.
+        // Keep last good list.
         if (alive && list) setServerDesigners(list);
       });
     };
@@ -45,7 +44,7 @@ export function Designers() {
   }, []);
 
   const designers = useMemo(() => {
-    // Server directory wins once it answers; stale local-only accounts must not linger.
+    // Server directory wins.
     if (serverDesigners) {
       const local = new Map(db.users.map((entry) => [entry.id, entry]));
       return serverDesigners.map((entry) => {
@@ -63,8 +62,7 @@ export function Designers() {
     return db.users.filter((entry) => entry.role === 'designer');
   }, [db.users, serverDesigners]);
 
-  // Real plans per designer, from the synced store (published market plans
-  // are pulled above; own drafts only ever appear for their owner).
+  // Plans per designer stuff.
   const plansByDesigner = useMemo(() => {
     const map = new Map<string, { all: typeof db.projects; market: typeof db.projects }>();
     for (const project of db.projects) {

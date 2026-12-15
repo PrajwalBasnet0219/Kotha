@@ -85,7 +85,7 @@ describe('Vercel-compatible shared collaboration', () => {
     const noRead = await request(appOnAnotherInstance).get(`${BASE}/collab/rooms/${room}`).set(auth(outsiderToken));
     expect(noRead.status).toBe(403);
 
-    // Invite through Studio (which grants project + room membership + 29-day expiry).
+    // Invite expiry stuff.
     const invited = await request(app)
       .post(`${BASE}/studio/plans/shared-room-plan/invites`)
       .set(auth(ownerToken))
@@ -104,7 +104,7 @@ describe('Vercel-compatible shared collaboration', () => {
       .send({ scene, version: 1 });
     expect(pushed.body.data.version).toBe(1);
 
-    // A separate app instance reads the same shared Mongo scene, not its own memory.
+    // Shared Mongo scene stuff.
     const pulled = await request(appOnAnotherInstance).get(`${BASE}/collab/rooms/${room}`).set(auth(otherToken));
     expect(pulled.status).toBe(200);
     expect(pulled.body.data.scene).toEqual({ ...scene, updatedAt: expect.any(String) });

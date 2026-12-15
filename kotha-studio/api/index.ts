@@ -1,5 +1,4 @@
-// Vercel serverless entry (see vercel.json). One Mongo connection is reused per
-// warm instance; co-op rooms use shared Mongo + HTTP polling (collabHttp).
+// Vercel entry stuff.
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { app } from '../server/src/app';
 import { connectDb } from '../server/src/db';

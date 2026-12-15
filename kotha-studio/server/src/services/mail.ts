@@ -63,8 +63,7 @@ type Rendered = { to: string; subject: string; text: string; html: string };
 async function sendViaSmtp(options: Rendered): Promise<void> {
   const { subject, text, html } = options;
 
-  // Reuse one pooled connection: repeated Gmail logins are slower and more
-  // likely to be throttled than a kept-alive socket.
+  // Pooled mail connection.
   if (!smtpTransport) {
     smtpTransport = nodemailer.createTransport({
       host: env.SMTP_HOST.trim(),
@@ -90,10 +89,7 @@ async function sendViaSmtp(options: Rendered): Promise<void> {
   });
 }
 
-/**
- * Sends the one-time code through SMTP with Nodemailer.
- * Without a configured sender, development logs only that no email was sent.
- */
+/** Mail stuff. */
 export async function sendOtpEmail(options: OtpMailOptions): Promise<void> {
   const { subject, line } = copy(options.purpose);
   const { text, html } = body(options, line);

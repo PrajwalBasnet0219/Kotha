@@ -1,7 +1,4 @@
-/**
- * Access token lives in memory only; the httpOnly refresh cookie is the durable
- * session, so XSS can't read the token from localStorage. Reload renews silently.
- */
+/** Token in memory only. */
 let accessToken = '';
 
 export function readAccessToken(): string {

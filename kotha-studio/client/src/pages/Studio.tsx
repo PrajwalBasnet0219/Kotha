@@ -122,7 +122,7 @@ export function Studio() {
 
   const projects = useMemo(() => {
     if (!user) return [];
-    // Studio is personal; all-account plans live on Admin, so filter by owner here.
+    // Studio = own plans only.
     return db.projects.filter((project) => project.ownerId === user.id);
   }, [db.projects, user]);
 

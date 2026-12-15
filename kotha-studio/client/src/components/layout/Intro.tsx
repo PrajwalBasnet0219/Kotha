@@ -6,9 +6,7 @@ import { getLenis, startScroll, stopScroll } from '../../lib/smooth';
 const WORD = ['K', 'O', 'T', 'H', 'A'];
 const STUDIO = ['S', 'T', 'U', 'D', 'I', 'O'];
 
-/** The wordmark is not set in type and revealed — it is drafted. Each letter
- *  sits in a measured cell, its contour is drawn by a pen, then the hatch
- *  fill floods in behind the line. */
+/** Wordmark drafted letter by letter. */
 const CELL = 144;
 const BASELINE = 246;
 
@@ -73,9 +71,7 @@ function DraftWord() {
   );
 }
 
-/** A small floor plan that the wordmark lies down into for the middle beat.
- *  It is drawn from the same drafting vocabulary as the landing sections:
- *  one outer wall, one inner line, a door swing and two dimension ticks. */
+/** Mini floor plan for the middle beat. */
 function PlanArt() {
   return (
     <svg className="intro__plan" viewBox="0 0 640 320" fill="none" aria-hidden="true">
@@ -117,9 +113,7 @@ export function Intro({ compact = false }: { compact?: boolean }) {
   const meterRef = useRef<HTMLElement>(null);
   const playable = introWillPlay();
 
-  // Layout effect: the sheet is armed (every stroke hidden) before the browser
-  // paints, so the finished drawing never appears for a frame before the pen
-  // starts. The timeline still waits for the fonts.
+  // Arm strokes before first paint.
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root || !playable) return;
@@ -187,12 +181,9 @@ export function Intro({ compact = false }: { compact?: boolean }) {
       }
     };
 
-    // Every stroke and label starts hidden. This runs before the first paint so
-    // the finished sheet never flashes for a frame before the pen starts.
+    // All strokes hidden before first paint.
     const arm = () => {
-      // The contour length of each glyph is unknown, so give the pen a generous
-      // run: the dash is longer than the outline, which keeps the line single
-      // and lets the letter finish a little before the tween does.
+      // Long dash: glyph length unknown.
       outlines.forEach((glyph) => {
         const box = glyph.getBBox();
         const length = Math.ceil((box.width + box.height) * 3.4);
@@ -225,8 +216,7 @@ export function Intro({ compact = false }: { compact?: boolean }) {
     const play = () => {
       if (cancelled || finished) return;
 
-      // Measure once more with the final face; the first arm may have used the
-      // fallback font while we waited for document.fonts.ready.
+      // Remeasure with the final font.
       arm();
 
       timeline = gsap.timeline({

@@ -15,7 +15,7 @@ import { getLenis } from './lib/smooth';
 import { ScrollTrigger } from './lib/motion';
 import { startStudioSync } from './lib/studioSync';
 
-// Lazy routes keep three.js and the CAD toolkit off the landing page's critical path.
+// Lazy routes stuff.
 const Studio = lazy(() => import('./pages/Studio').then((m) => ({ default: m.Studio })));
 const Blueprint = lazy(() => import('./pages/Blueprint').then((m) => ({ default: m.Blueprint })));
 const Admin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin })));
@@ -51,7 +51,7 @@ function ScrollToTop() {
 
 function RouteView({ children }: { children: (location: ReturnType<typeof useLocation>) => React.ReactNode }) {
   const location = useLocation();
-  // A short sheet-turn between routes. The old page leaves, the new one settles.
+  // Route turn stuff.
   return (
     <AnimatePresence mode="wait" initial={false}>
       <motion.div

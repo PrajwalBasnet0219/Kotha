@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
 import { MUSIC_MUTE_EVENT, readMusicMuted, writeMusicMuted } from '../../lib/music';
 
-/**
- * The speaker beside the theme toggle is the same music mute as the small
- * panel on public pages. One preference, one icon, one silent result.
- */
+/** Music mute button stuff. */
 export function SoundToggle({
   className = '',
   showLabel = false,

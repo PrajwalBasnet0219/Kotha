@@ -12,11 +12,7 @@ function interactive(event: Event): HTMLElement | null {
   return target.closest<HTMLElement>(PRESS_TARGET);
 }
 
-/**
- * One global listener rather than a handler on every button. It unlocks the
- * audio engine on the first real gesture and then plays a quiet, consistent
- * cue for presses, hovers and notices.
- */
+/** Global button-sound listener stuff. */
 export function UiSound() {
   useEffect(() => {
     let lastHover: Element | null = null;

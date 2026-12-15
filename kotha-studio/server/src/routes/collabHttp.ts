@@ -123,8 +123,7 @@ async function requireMember(room: InstanceType<typeof CollabRoom>, user: Collab
   const members = (room.members ?? []).map(String);
   if (!members.includes(user.userId)) throw forbidden('You were not invited to this room.');
 
-  // Re-validate current project access on every read/write; an invitation can
-  // expire, be removed, or change while a room object is still in memory.
+  // Re-check access on every room read/write.
   const project = await findJoinableProject(user, room.projectId, shareToken);
   if (project) return;
 
@@ -219,9 +218,7 @@ collabHttpRouter.post(
     room.version = Math.max((room.version ?? 0) + 1, Number(req.body?.version) || 0);
     room.updatedAt = Date.now();
 
-    // Write through, so the owner's next sync and the admin dashboard see the edit
-    // even when nobody has the room open. Keep room + project scene timestamps
-    // aligned; shared sync uses `scene.updatedAt` for conflict resolution.
+    // Write through to the project row.
     const stamp = new Date().toISOString();
     const scene = req.body.scene as { updatedAt?: unknown };
     if (scene && typeof scene === 'object') scene.updatedAt = stamp;

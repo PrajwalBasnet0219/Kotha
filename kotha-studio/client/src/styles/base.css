@@ -631,9 +631,7 @@ button {
   inset: 0;
   z-index: 80;
   pointer-events: none;
-  /* A soft vignette instead of a full-viewport backdrop blur: the blur had to
-     recompute the whole page every scroll frame, which is what made the
-     landing feel heavy on laptops. */
+  /* Vignette, not full blur. */
   background: radial-gradient(
     ellipse 76% 72% at 50% 50%,
     transparent 56%,
@@ -701,8 +699,7 @@ button {
   gap: clamp(24px, 2.4vw, 44px);
 }
 
-/* Grid items must not size to the long email address and spill into the
-   next column (which also stretched its underline over the column). */
+/* Email must not stretch columns. */
 .footer__cols > div {
   min-width: 0;
 }
@@ -784,8 +781,7 @@ button {
 .dialog__card {
   position: relative;
   width: min(520px, 100%);
-  /* Tall cards (photo cropper, publish flow) must scroll inside the
-     viewport instead of overflowing centered and becoming unreachable. */
+  /* Tall cards scroll inside. */
   max-height: calc(100dvh - 44px);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -917,9 +913,7 @@ button {
   }
 }
 
-/* The six section links plus the account actions stop fitting on a laptop
-   before the 980px fold, so drop the index numbers and tighten the gaps
-   earlier. This keeps every label and the primary action fully visible. */
+/* Nav tightens on laptops. */
 @media (max-width: 1320px) {
   .nav__menu {
     gap: clamp(12px, 1.4vw, 18px);
@@ -934,8 +928,7 @@ button {
   }
 }
 
-/* The menu no longer fits beside the brand and actions; fold it into the
-   sheet a little earlier so links never touch. */
+/* Nav folds to sheet earlier. */
 @media (max-width: 980px) {
   .nav {
     grid-template-columns: 1fr auto;
@@ -1071,9 +1064,7 @@ button {
   }
 }
 
-/* ---- shared interaction polish
-   Colour and elevation ease everywhere; transforms are left to GSAP so the
-   drawing animations never fight a CSS transition. */
+/* Shared polish stuff. */
 
 button,
 a,
@@ -1112,8 +1103,7 @@ summary:focus-visible {
   }
 }
 
-/* Light/dark switch: colours cross-fade for a moment, then the helper class is
-   removed so normal hover/transform easing is untouched. */
+/* Theme switch fade stuff. */
 @media (prefers-reduced-motion: no-preference) {
   html.theme-switching,
   html.theme-switching body,
@@ -1136,8 +1126,7 @@ summary:focus-visible {
   }
 }
 
-/* Dropdowns: a sharp sheet control, not a browser widget. The closed box is
-   fully styled; open menus still follow the OS but inherit the sheet colours. */
+/* Dropdown stuff. */
 select {
   appearance: none;
   -webkit-appearance: none;

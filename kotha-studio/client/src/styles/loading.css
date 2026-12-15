@@ -1,7 +1,4 @@
-/* ---------------------------------------------------------------- plotter */
-/* A pen crosses a sheet drawing the progress rule while a percentage counts
-   up. Kept deliberately spare: a short label, the rule and the count.
-   Used as the route transition and as the 3D room's loading state. */
+/* Loading pen stuff. */
 
 .plotter {
   --plotter-pad: clamp(18px, 3.4vw, 46px);

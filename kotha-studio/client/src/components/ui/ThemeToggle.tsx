@@ -6,11 +6,7 @@ type ThemeToggleProps = {
   showLabel?: boolean;
 };
 
-/**
- * Appearance controls live together: the sheet theme and the interface sound.
- * Both are remembered per device, and the sound stays silent until the first
- * real gesture so browsers never block it.
- */
+/** Theme + sound buttons. */
 export function ThemeToggle({ className = '', showLabel = false }: ThemeToggleProps) {
   const theme = useTheme();
   const next = theme === 'dark' ? 'light' : 'dark';

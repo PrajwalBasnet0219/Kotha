@@ -13,10 +13,7 @@ export const adminRouter = Router();
 
 adminRouter.use(authenticate, adminOnly, adminLimiter);
 
-/**
- * Small read-only surface that proves the admin guard end to end. Real admin
- * features will grow from here.
- */
+/** Admin guard surface stuff. */
 adminRouter.get(
   '/users',
   asyncHandler(async (_req, res) => {
@@ -55,10 +52,7 @@ adminRouter.delete(
   }),
 );
 
-/**
- * Admin permanently removes activity entries: either the selected ids, or
- * every entry whose day falls inside the inclusive from/to range.
- */
+/** Activity delete stuff. */
 adminRouter.delete(
   '/activity',
   validate({
@@ -77,7 +71,7 @@ adminRouter.delete(
     if (!body.from || !body.to || body.from > body.to) {
       throw badRequest('Choose a start and end date, with start on or before end.');
     }
-    // Entries store ISO timestamps; lexicographic day bounds are chronological.
+    // ISO day bounds stuff.
     const result = await StudioActivity.deleteMany({
       at: { $gte: `${body.from}T00:00:00.000Z`, $lte: `${body.to}T23:59:59.999Z` },
     });

@@ -67,10 +67,7 @@ export interface PasswordResetVerifyInput {
 
 type UserDocument = InstanceType<typeof User>;
 
-/**
- * Explicit allow-list. Never spread a Mongoose document into a response: the
- * schema transform is a safety net, not the contract.
- */
+/** Allow-listed public user fields. */
 export function toPublicUser(user: UserDoc): PublicUser {
   const timestamps = user as unknown as { createdAt?: Date; updatedAt?: Date };
   return {
@@ -182,15 +179,7 @@ const sixDigitCode = (): string => String(randomInt(100_000, 1_000_000));
 const sentLikeReply = () => ({ expiresInSeconds: OTP_TTL_MS / 1000 });
 
 
-/**
- * Step one of sign-up. Nothing is created in the user collection yet: the
- * request waits in `SignupRequest` until the emailed code comes back.
- *
- * The account is never created here — a valid 6-digit code is always required
- * before `verifySignup` issues a session. This closes the flow where clicking
- * "Send verification code" could log a user in without proving ownership of
- * the email address.
- */
+/** Sign-up step 1: store request, email code. */
 export async function requestSignup(
   input: SignupRequestInput,
 ): Promise<{ expiresInSeconds: number; verificationRequired: boolean; session?: SessionPayload }> {
@@ -236,11 +225,7 @@ export async function requestSignup(
   return { expiresInSeconds: OTP_TTL_MS / 1000, verificationRequired: true };
 }
 
-/**
- * Step two of sign-up. The account is created only after the 6-digit code in
- * the email matches. A verified code also proves ownership, so the user starts
- * with `isVerified: true`.
- */
+/** Sign-up step 2: verify code, create account. */
 export async function verifySignup(input: SignupVerifyInput): Promise<SessionPayload> {
   const email = normalizeEmail(input.email);
   const pending = await SignupRequest.findOne({ email });
@@ -431,14 +416,7 @@ export async function verifyOtp(input: { email: string; code: string }): Promise
   return issueSession(user);
 }
 
-/**
- * Admin password change, step one.
- *
- * The new password is hashed and held as `pendingPasswordHash`; the current
- * `passwordHash` is NOT touched. The 6-digit code goes to the *admin's* inbox,
- * because the admin is the one who will type it back. Nothing is accepted
- * until `adminPasswordVerify` succeeds.
- */
+/** Admin password change step 1: hold pending hash. */
 export async function adminPasswordChange(
   input: AdminPasswordInput,
   actorEmail: string,
@@ -490,10 +468,7 @@ export interface AdminPasswordVerifyInput {
   code: string;
 }
 
-/**
- * Admin password change, step two. The pending password is applied only when
- * the 6-digit email code matches. Old sessions are revoked.
- */
+/** Admin password change step 2: apply on code match. */
 export async function adminPasswordVerify(input: AdminPasswordVerifyInput): Promise<{ email: string }> {
   const user = await User.findById(input.userId).select(
     '+pendingPasswordHash +adminOtp +adminOtpExpiresAt +adminOtpAttempts',

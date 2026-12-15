@@ -27,7 +27,7 @@ export function PurchaseReturn() {
     };
   }, []);
 
-  // Retry-safe: server verification is idempotent, so blips don't strand a paid purchase.
+  // Retry-safe verify stuff.
   const runVerify = useCallback(() => {
     if (!pidx) {
       setState({ phase: 'failed', message: 'The payment reference is missing.' });

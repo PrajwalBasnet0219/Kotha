@@ -45,9 +45,7 @@ export async function makeBadgeImage(
     ctx.drawImage(image, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
   };
 
-  // Full-bleed photo face: the lanyard is the person's picture, not a text
-  // card. Name and details stay on the back; the sheet face is only the
-  // fallback when no photo exists (or an image cannot be loaded).
+  // Badge front = full-bleed photo.
   if (!back && fullPhoto && avatarSrc) {
     const image = await load(avatarSrc);
     if (image) {
@@ -56,7 +54,7 @@ export async function makeBadgeImage(
     }
   }
 
-  // Sheet face: grid, border, circular picture (or initials) and small details.
+  // Badge face stuff.
   ctx.fillStyle = back ? '#1a1917' : '#efece4';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   if (!back) {

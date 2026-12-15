@@ -9,19 +9,7 @@ import { isOwner } from '../middleware/role';
 import { onSyncChanged } from './syncEvents';
 import { activeCollaboratorIds } from '../services/collaborators';
 
-/**
- * Co-op rooms for the blueprint editor.
- *
- * One room per plan. A room holds the latest scene and the people currently
- * in it. This Socket.IO transport keeps rooms in per-instance memory for a
- * long-running single-instance host. The Vercel/serverless transport in
- * `routes/collabHttp` uses shared MongoDB + HTTP polling instead; it never
- * relies on cross-request in-memory rooms.
- *
- * Access control: the socket handshake must carry a valid access token, and a
- * room can only be opened by the project owner (or an admin). Invited members
- * are added server-side by the owner, never because a client claimed an id.
- */
+/** Editor co-op rooms, one per plan. */
 
 type Cursor = { x: number; y: number; floorId?: string; tool?: string };
 
@@ -100,7 +88,7 @@ async function canOpenProject(
     return project as StudioProjectDocLike;
   }
 
-  // Shared/published sheets can join; scene writes still require `members`.
+  // Join open, writes members-only.
   if ((project.listing as { status?: string } | null | undefined)?.status === 'published') return project as StudioProjectDocLike;
   const share = (project.share as { token?: string; expiresAt?: string; revoked?: boolean } | null | undefined) ?? null;
   const shareValid = Boolean(
@@ -154,7 +142,7 @@ export function attachCollab(server: HttpServer): void {
   const timer = setInterval(pruneRooms, 1000 * 60 * 10);
   timer.unref();
 
-  // Send only invalidations. Every recipient re-reads its own authorized scope.
+  // Invalidations only.
   onSyncChanged((event) => {
     io.emit('sync:changed', event);
   });
@@ -275,8 +263,7 @@ export function attachCollab(server: HttpServer): void {
           ack?.({ ok: false, error: 'A client and a room are required.' });
           return;
         }
-        // Only a member of this room may invite, and only the owner/admin may
-        // grant access to it.
+        // Invite rights: members invite, owner grants.
         const ownerOrAdmin = room.ownerId === userId || userRole === 'admin' || isOwner(userEmail);
         if (!room.members.has(userId) || !ownerOrAdmin) {
           ack?.({ ok: false, error: 'Only the plan owner can invite people to this room.' });

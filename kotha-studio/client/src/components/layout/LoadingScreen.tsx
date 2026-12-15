@@ -13,12 +13,7 @@ type Props = {
   onDone?: () => void;
 };
 
-/**
- * The plotter: a pen crosses a sheet drawing the progress rule while a
- * percentage counts up. Kept deliberately spare — a short label, the rule
- * and the count, nothing else. Used as the route transition and as the
- * loading state for the 3D room.
- */
+/** Loading screen: pen draws the progress rule. */
 export function LoadingScreen({
   label = 'Loading',
   variant = 'full',
@@ -63,8 +58,7 @@ export function LoadingScreen({
     const width = rail.clientWidth - carriage.offsetWidth;
     const timeline = gsap.timeline({
       defaults: { ease: 'power1.inOut' },
-      // Never restart 0→100. `loop` no longer repeats; the sweep finishes at
-      // 100 and the caller unmounts it. A real async wait uses `mode="once"`.
+      // One sweep to 100, then unmount.
       repeat: 0,
       onComplete: () => {
         if (mode === 'once' || mode === 'loop') doneRef.current?.();

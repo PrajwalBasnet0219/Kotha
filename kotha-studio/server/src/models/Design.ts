@@ -14,10 +14,7 @@ const placementSchema = new Schema(
   { _id: false },
 );
 
-/**
- * A design version is an immutable snapshot. Restoring never edits history;
- * it copies a snapshot into a new version.
- */
+/** Design snapshots stuff. */
 const designSchema = new Schema(
   {
     project: { type: Schema.Types.ObjectId, ref: 'Project', required: true, index: true },

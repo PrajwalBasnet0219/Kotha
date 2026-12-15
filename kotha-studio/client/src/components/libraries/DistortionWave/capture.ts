@@ -1,24 +1,4 @@
-/* Distortion waves — a picture of live DOM.
-
-   The wave bends what is on screen, and the browser gives no way to read a
-   page's pixels. So the element is drawn again: its tree is written out as
-   XHTML with every computed style inlined, wrapped in an SVG <foreignObject>,
-   loaded as an image and drawn to a canvas. The picture then goes to WebGL.
-
-   An SVG image is a sealed document — no stylesheets, no network — so
-   everything it needs travels inside it:
-
-   - Styles are the computed ones, written per element. Only what differs
-     from what the copy would get anyway is written: for an inherited property
-     its parent's value, otherwise the browser's own default for that tag
-     (read once from a blank iframe, so the page's stylesheets do not skew
-     it). Every box carries its laid-out size, so the copy cannot reflow.
-   - Images, backgrounds and fonts are embedded as data URLs, fetched once and
-     kept. A first picture that meets a new one waits for it.
-
-   What it cannot see: cross-origin images and fonts served without CORS,
-   closed shadow roots, iframes, and WebGL canvases that do not preserve
-   their buffer. */
+/* Distortion waves: live DOM drawn to canvas, then bent by WebGL. */
 
 const XHTML_NS = "http://www.w3.org/1999/xhtml";
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -32,13 +12,11 @@ export interface CaptureRequest {
   /** The area to draw — the element's padding box — in CSS pixels. */
   width: number;
   height: number;
-  /** Backing pixels per CSS pixel: the picture should be
-      `width × scale` by `height × scale`. */
+  /** Pixels per CSS pixel for the picture. */
   scale: number;
   /** The colour behind the element, for a picture with no holes. */
   background: string;
-  /** True for elements to leave out: the wave's own canvas, and the view
-      that is not being drawn. */
+  /** Elements left out of the picture. */
   ignore: (el: Element) => boolean;
 }
 
@@ -171,8 +149,7 @@ let TRANSFORM = -1;
 let TRANSFORM_ORIGIN = -1;
 let PERSPECTIVE_ORIGIN = -1;
 let APPEARANCE = -1;
-/* The box of a control: what tells a styled one from a bare one, and what a
-   styled one must carry whole. */
+/* Native control box handling. */
 let STYLES_BOX: number[] = [];
 let IN_BOX: boolean[] = [];
 let DIV: Base = { inh: [], non: [] };
@@ -196,7 +173,7 @@ function setup(): boolean {
     frame.remove();
     return false;
   }
-  // A doctype, so the defaults are the standards-mode ones an XML document gets.
+  // Doctype for standard defaults.
   doc.open();
   doc.write(`<!doctype html><html><head></head><body><div id="h" style="display:none"><svg xmlns="${SVG_NS}"></svg></div></body></html>`);
   doc.close();
@@ -239,9 +216,7 @@ function setup(): boolean {
   return true;
 }
 
-/* The computed style of a bare element of this kind: what the browser alone
-   gives it. Read inside a `display: none` parent, so sizes come back as
-   written (`auto`) rather than as laid out. */
+/* Default style of a bare element. */
 function base(tag: string, ns: string | null, type: string): Base {
   const svg = ns === SVG_NS;
   const key = svg ? "svg:" + tag : type ? tag + ":" + type : tag;
@@ -310,8 +285,7 @@ async function fetchData(url: string): Promise<string | null> {
   }
 }
 
-/* A large image, redrawn at the size it shows at — so a photograph far
-   bigger than its box does not travel, and get decoded, whole each time. */
+/* Big images shrunk to display size first. */
 async function resample(img: HTMLImageElement, src: string, w: number, h: number): Promise<string | null> {
   try {
     const c = document.createElement("canvas");
@@ -468,8 +442,7 @@ async function collectFaces(): Promise<Face[]> {
   return out;
 }
 
-/* The first source of a `src` list the browser can surely read: woff2 if
-   there is one, else the first URL. */
+/* First usable font source. */
 function pickSource(src: string, base: string): { url: string; format: string } | null {
   const re = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*?))\s*\)(?:\s*format\(\s*["']?([\w-]+)["']?\s*\))?/g;
   let first: { url: string; format: string } | null = null;
@@ -491,8 +464,7 @@ function pickSource(src: string, base: string): { url: string; format: string } 
   return first;
 }
 
-/* The @font-face rules the picture needs: those of the families it uses
-   whose font the page has in fact loaded, with the font inside. */
+/* Font rules the picture needs. */
 async function fontCSS(families: Set<string>): Promise<string> {
   if (!families.size || !document.fonts) return "";
   const all = await collectFaces();
@@ -680,8 +652,7 @@ function element(el: Element, parent: string[] | null, parentNS: string | null, 
   const tb = base(tag, ns, type);
   const db = svg ? tb : DIV;
 
-  // Inherited properties: written where they part from the parent, or where
-  // the browser styles this tag itself and would otherwise override it.
+  // Inherited styles: only where different.
   const mine = new Array<string>(INH.length);
   let css = "";
   const tI = tb.inh;
@@ -694,8 +665,7 @@ function element(el: Element, parent: string[] | null, parentNS: string | null, 
   const color = mine[COLOR];
   if (parent === null || mine[FAMILY] !== parent[FAMILY]) noteFamilies(mine[FAMILY], w);
 
-  // The rest: written where they part from the initial value, or where the
-  // browser styles this tag itself.
+  // Other styles: only where different.
   const tN = tb.non;
   const dN = db.non;
   const flat =
@@ -705,10 +675,7 @@ function element(el: Element, parent: string[] | null, parentNS: string | null, 
     (cs.getPropertyValue("rotate") || "none") === "none" &&
     (cs.getPropertyValue("scale") || "none") === "none" &&
     (cs.getPropertyValue("offset-path") || "none") === "none";
-  // A control the browser draws itself gives that up once the page styles its
-  // box, and falls back to the stylesheet's plain border and padding. A bare
-  // control does not always report those (WebKit's button says it has no top
-  // or bottom border), so a styled one carries its whole box.
+  // Styled native controls lose native drawing.
   let boxed = false;
   if (!svg && APPEARANCE >= 0 && tN[APPEARANCE] !== "none") {
     for (let k = 0; k < STYLES_BOX.length; k++) {
@@ -831,21 +798,17 @@ export function backgroundOf(el: Element): string {
   return "#fff";
 }
 
-/* WebKit lays out a picture's embedded images and fonts a beat after it
-   reports the picture loaded: the first draw can come out without them. */
+/* WebKit needs a beat before first draw. */
 const SETTLES = typeof navigator !== "undefined" && /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg\//.test(navigator.userAgent);
 
-/* Chromium and WebKit lay a picture out at the backing scale with CSS zoom.
-   Firefox's zoom inside a <foreignObject> rounds text widths up and wraps
-   lines that fit, and drops some images, so it keeps the 1× layout. */
+/* Zoom differences per browser. */
 const ZOOMS =
   typeof CSS !== "undefined" &&
   typeof CSS.supports === "function" &&
   CSS.supports("zoom", "2") &&
   !(typeof navigator !== "undefined" && /Firefox\//.test(navigator.userAgent));
 
-/** A picture of `root` as it is now, `width × scale` by `height × scale`
-    pixels, with the root's padding box at the origin. */
+/** Picture of an element at scale. */
 export async function snapshot(root: HTMLElement, o: SnapshotOptions): Promise<Snapshot> {
   if (!setup()) throw new Error("distortion-waves: no document to read styles in");
   const t0 = performance.now();
@@ -865,14 +828,7 @@ export async function snapshot(root: HTMLElement, o: SnapshotOptions): Promise<S
   const H = Math.max(1, Math.round(o.height * o.scale));
   const embedded = fonts.length > 0 || w.out.some((s) => s.indexOf("data:") >= 0);
   const body = `<style>${escapeText(fonts + w.rules.join(""))}</style>` + w.out.join("");
-  // The picture is laid out at the backing scale, as the page is on screen:
-  // text on a half CSS pixel (common in centred rows) then snaps to the same
-  // device pixel as the live text. Laid out at 1× and scaled as it draws, it
-  // snaps to a whole CSS pixel instead and lands a device pixel off, which
-  // shows as a 1px jump where the wave hands back to the live element.
-  // CSS zoom does the scaling inside the <foreignObject>; a viewBox would not,
-  // since WebKit does not carry a viewBox's scale into a <foreignObject>'s
-  // layers and draws them at 1× in a corner.
+  // Picture laid out at backing scale.
   const svg = ZOOMS && o.scale !== 1
     ? `<svg xmlns="${SVG_NS}" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
       `<foreignObject x="0" y="0" width="${W}" height="${H}">` +

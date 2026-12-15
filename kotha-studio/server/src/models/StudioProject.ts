@@ -11,12 +11,7 @@ const listingSchema = new Schema(
   { _id: false },
 );
 
-/**
- * Client-side studio projects, mirrored here once an account has a server
- * session. Unlike the Mongoose `Project` legacy model, this keeps Kotha's own
- * blueprint document (floors, walls, rooms, furniture…) verbatim so published
- * sheets can open on any account or device.
- */
+/** Studio projects mirrored from the client. */
 const studioProjectSchema = new Schema(
   {
     projectId: { type: String, required: true, unique: true, trim: true, index: true },

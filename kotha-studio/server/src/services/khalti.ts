@@ -2,14 +2,7 @@ import { z } from 'zod';
 import { env, khaltiEnabled } from '../config/env';
 import { badGateway, serviceUnavailable } from '../utils/errors';
 
-/**
- * Khalti ePayment (v2) client. The secret key never leaves this file's
- * process: the browser only ever receives Khalti's hosted `payment_url`.
- *
- * Sandbox and live differ only by `KHALTI_BASE_URL`:
- *   sandbox: https://dev.khalti.com/api/v2
- *   live:    https://khalti.com/api/v2
- */
+/** Khalti payment stuff. Secret stays server-side. */
 
 const initiateResponse = z
   .object({
@@ -105,8 +98,7 @@ export function initiateKhaltiPayment(input: {
 
 export async function lookupKhaltiPayment(pidx: string): Promise<KhaltiLookup> {
   const result = await khaltiRequest('/epayment/lookup/', { pidx });
-  // Expired / User canceled arrive with HTTP 400 but a valid status body, and
-  // the caller needs that status to close the purchase honestly.
+  // Cancelled/expired still return a status body.
   const parsed = lookupResponse.safeParse(result.payload);
   if (parsed.success) return parsed.data;
   if (!result.ok) {

@@ -1,6 +1,4 @@
-/* Blueprint lettering — condensed drafting capitals with a chalk-hatch fill.
-   Everything is drawn from the theme ink, so it stays black on white and
-   white on black in dark mode. */
+/* Blueprint lettering stuff. */
 
 .blueprint-type {
   font-family: var(--font-display);
@@ -21,8 +19,7 @@
   -webkit-text-fill-color: transparent;
 }
 
-/* The animated layers carry the same texture so the drawing effect survives
-   the letter-by-letter reveal and the hero shatter. */
+/* Animated layers keep the texture. */
 .blueprint-type .craft-ink,
 .blueprint-type .craft-ghost,
 .blueprint-type .float-char,
@@ -52,9 +49,7 @@
   letter-spacing: 0.01em;
 }
 
-/* The hero wordmark is solid ink, not a clipped hatch. Some browsers paint a
-   clipped-background letter (notably the K) as a full rectangle; solid ink
-   keeps every letter crisp and readable. */
+/* Hero wordmark: solid ink. */
 .wordmark.blueprint-type,
 .wordmark.blueprint-type .float-char {
   background: none;
@@ -62,8 +57,7 @@
   -webkit-text-fill-color: var(--ink);
 }
 
-/* The paper halo stays tight so objects on the lower arc remain visible in
-   the gaps around the letters. */
+/* Tight paper halo. */
 .wordmark.blueprint-type::before {
   inset: -3% -1%;
   background: radial-gradient(
@@ -118,9 +112,7 @@
   }
 }
 
-/* Fallback: if the browser cannot clip a background to text, the hatch would
-   paint as solid blocks behind transparent letters — the hero K would read as
-   a rectangle. Use plain ink instead. */
+/* No-clip fallback stuff. */
 @supports not ((-webkit-background-clip: text) or (background-clip: text)) {
   .blueprint-type,
   .blueprint-type .craft-ink,

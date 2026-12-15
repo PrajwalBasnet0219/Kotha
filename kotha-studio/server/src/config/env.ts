@@ -13,12 +13,11 @@ const schema = z.object({
   // MONGO_URI preferred; MONGODB_URI (e.g. from Atlas) is an alias.
   MONGO_URI: z.string().min(1).optional(),
   MONGODB_URI: z.string().optional().default(''),
-  // Atlas credentials fill an empty/<password> placeholder inside the URI.
-  // Never logged; secrets stay in `.env` or the host env.
+  // Env stuff. Secrets never logged.
   MONGODB_USERNAME: z.string().optional().default(''),
   MONGODB_PASSWORD: z.string().optional().default(''),
 
-  // Production must supply its own long secrets; a public default is forgeable.
+  // Prod secrets must be real.
   JWT_ACCESS_SECRET: z.string().optional(),
   JWT_REFRESH_SECRET: z.string().optional(),
   ACCESS_TOKEN_TTL: z.string().default('15m'),
@@ -33,7 +32,7 @@ const schema = z.object({
   SMTP_PASS: z.string().optional().default(''),
   MAIL_FROM: z.string().default('Kotha Studio <no-reply@kotha.studio>'),
 
-  // Dev/test escape hatch; production always requires verification. Not a secret.
+  // Dev escape hatch stuff.
   EMAIL_VERIFICATION_REQUIRED: z
     .string()
     .default('true')

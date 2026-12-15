@@ -1,6 +1,4 @@
-/* Distortion waves — the timeline, ported line for line from DistortionWavesKit.
-   Everything on screen is a pure function of one progress number, so the React
-   component and the SwiftUI library move alike. Lengths in points, times in seconds. */
+/* Distortion waves: timeline math. */
 
 export type WaveType = "vertical" | "horizontal" | "center";
 export type RGB = [number, number, number];
@@ -72,8 +70,7 @@ export interface WaveStyle {
   linger: number;
   rimFade: number;
   returnSpeed: number;
-  /** The front's travel curve, as CSS cubic-bezier(easeX1, easeY1, easeX2,
-      easeY2). Left out, it is (0.22, 1, 0.36, 1). */
+  /** Front easing curve. */
   easeX1?: number;
   easeY1?: number;
   easeX2?: number;
@@ -329,8 +326,7 @@ const MAX_TILT = 0.45;
 const SETTLE_START = 0.2;
 const SETTLE_END = 0.55;
 
-/** Where the wave is at `progress`, 0–1 of its duration (WaveFront.init).
-    Give `out` to fill an existing front instead of allocating one per frame. */
+/** Wave front at progress 0-1. */
 export function waveFront(progress: number, source: Rect, width: number, height: number, style: WaveStyle, focus?: Point | null, out?: Front): Front {
   const dur = duration(style);
   const t = Math.min(Math.max(progress, 0), 1) * dur;
@@ -378,8 +374,7 @@ export function waveFront(progress: number, source: Rect, width: number, height:
   const clearStart = startRadius - style.rimSoftness;
   const clearEnd = reach + (style.rimSoftness + style.swell) * fullSquash;
   const f = out ?? newFront();
-  // The lean toward the press is in place as the front leaves the source: it
-  // turns in over the first tenth of the move, not while the front opens.
+  // Press lean turns in at the start.
   const facing = smooth(0, 0.1, moved);
   f.ox = midX + fullShift * facing * ax;
   f.oy = midY + fullShift * facing * ay;
@@ -409,8 +404,7 @@ export function waveFront(progress: number, source: Rect, width: number, height:
   return f;
 }
 
-/** The lumps on the edges (WaveRim.lumps): centre, length and depth of each,
-    flattened, worked out once a frame. */
+/** Edge lumps for this frame. */
 export const LUMPS = 7;
 const LUMP_BUFFER = new Float32Array(LUMPS * 3);
 const lumpHash = (i: number, a: number, b: number) => {
@@ -524,8 +518,7 @@ export function particleAt(p: Particle, front: Front, source: Rect, style: WaveS
     const nearest = style.particleGap + style.particleFlight;
     const away = nearest + Math.max(style.particleReach - nearest, 0) * pHash(p.index, count, 2);
     const corner = Math.min(source.w, source.h) / 2;
-    // From `far` off the source's face to the face itself: `x` along its
-    // long side, kept off the rounded ends where it lands.
+    // Along the long side, off rounded ends.
     const far = face + away;
     const landing = Math.min(Math.max(x, -half + corner), half - corner);
     const startX = front.sideways ? midX + far : midX + x;

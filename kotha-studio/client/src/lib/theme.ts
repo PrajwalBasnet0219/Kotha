@@ -44,7 +44,7 @@ function paint(theme: Theme): void {
     }, 520);
   }
 
-  // View transitions cross-fade canvases/images; reduced-motion browsers use the class fallback.
+  // View-transition fade stuff.
   const doc = document as Document & { startViewTransition?: (callback: () => void) => unknown };
   if (changing && !reduced && typeof doc.startViewTransition === 'function') {
     doc.startViewTransition(commit);

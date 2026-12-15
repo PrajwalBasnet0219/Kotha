@@ -268,8 +268,7 @@ function renderSvg(projectId: string, projectName = '') {
   const plan = buildPlan(projectId, projectName);
   if (!plan) return null;
 
-  // A data URL needs its own namespace and intrinsic size, or <img> cannot decode
-  // it; the paper fill stops the shader treating transparency as black.
+  // Data URL needs a namespace.
   const intrinsicWidth = 1200;
   const intrinsicHeight = Math.max(1, Math.round(intrinsicWidth / (plan.vbW / plan.vbH)));
 
@@ -316,8 +315,7 @@ export function BlueprintThumbnail({ projectId, projectName = '' }: { projectId:
   return svg;
 }
 
-/** SVG data URL for canvas/WebGL consumers (Showcase); the plan is centred in
- *  the card ratio so the DecayCard shader never cover-crops it. */
+/** SVG data URL for canvas stuff. */
 export function blueprintThumbnailSrc(
   projectId: string,
   projectName = '',
@@ -331,7 +329,7 @@ export function blueprintThumbnailSrc(
   const ink = theme === 'dark' ? '#e9e6dd' : '#1a1917';
   const width = 1400;
   const height = Math.max(1, Math.round(width / aspect));
-  // Keep the drawing inside the card's 8.33% inset frame instead of underneath it.
+  // Drawing inside inset frame.
   const gutterX = Math.round(width * 0.115);
   const gutterY = Math.round(height * 0.115);
   const innerWidth = Math.max(1, width - gutterX * 2);

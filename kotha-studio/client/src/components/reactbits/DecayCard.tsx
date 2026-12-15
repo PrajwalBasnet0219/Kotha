@@ -1,13 +1,6 @@
 'use client';
 
-/**
- * React Bits — Decay Card (https://reactbits.dev/components/decay-card)
- * Vendored as TypeScript. See DecayCard.LICENSE.
- *
- * A photo card that dissolves and recovers as the pointer moves. The shader and
- * behaviour are unchanged; the studio only supplies real market-sheet images
- * and types the public API so the Showcase can use it safely.
- */
+/** React Bits Decay Card. Vendored, see DecayCard.LICENSE. */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import './DecayCard.css';
 

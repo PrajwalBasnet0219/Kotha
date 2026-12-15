@@ -59,7 +59,7 @@ const reviewSchema = z.object({
   id: z.string().min(1).max(120).nullish(),
   actor: z.string().trim().max(80).nullish(),
   action: z.string().trim().min(1).max(300),
-  // Legacy rows may carry note: null; normalize instead of rejecting the sync.
+  // Normalize null notes.
   note: z.string().max(2000).nullish(),
   at: z.string().max(40).nullish(),
 });
@@ -305,7 +305,7 @@ async function publishedProjects(): Promise<Record<string, unknown>[]> {
     .lean();
   return docs.map((doc) => {
     const serialized = serialize(doc as unknown as Record<string, unknown>, false);
-    // Public shelf: drawing preview only; full sheet needs purchase. Share/reviews stay private.
+    // Public preview only stuff.
     return {
       ...serialized,
       blueprint: previewBlueprint((doc as unknown as { blueprint?: unknown }).blueprint) ?? undefined,
@@ -610,8 +610,7 @@ studioRouter.post(
       }
       // Keep an existing drawing when this sync only changes metadata.
       if (incoming.blueprint !== undefined && incoming.blueprint !== null) {
-        // Conflict resolution: never let a stale cached copy overwrite a
-        // newer blueprint that another account already saved. Newest wins.
+        // Newest blueprint wins.
         const incomingDoc = incoming.blueprint as { updatedAt?: string };
         const existingDoc = (existing as { blueprint?: { updatedAt?: string } } | null)?.blueprint ?? null;
         const incomingTime = incomingDoc.updatedAt ? Date.parse(incomingDoc.updatedAt) : NaN;
@@ -701,8 +700,7 @@ studioRouter.post(
     const targetId = String(target._id);
     if (targetId === String(doc.ownerId)) return ok(res, { invited: false, reason: 'owner' });
 
-    // Re-inviting an expired (or active) collaborator refreshes their 29-day
-    // expiry. Expired ids are pruned; active invitations are not permanent.
+    // Re-invite refreshes expiry.
     const activeIds = activeCollaboratorIds(doc as unknown as { collaborators?: string[]; collaboratorExpiresAt?: Record<string, string> });
     const already = activeIds.includes(targetId);
     const expiresAt = new Date(Date.now() + COLLABORATOR_INVITE_TTL_MS).toISOString();

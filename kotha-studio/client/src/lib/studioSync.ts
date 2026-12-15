@@ -133,7 +133,7 @@ function incomingProject(project: ProjectRecord): Record<string, unknown> {
     ...project,
     id: project.id,
     projectId: project.id,
-    // Legacy rows can carry note: null, which rejects the whole sync payload; strip it.
+    // Strip null notes stuff.
     reviews: (project.reviews ?? []).map((entry) => ({
       ...entry,
       note: entry.note ? entry.note : undefined,
@@ -190,7 +190,7 @@ function mergeRemote(
         const mine = Boolean(remote.ownerId && remote.ownerId === sessionUserId());
         const existingUpdatedMs = existing?.updatedAt ? Date.parse(existing.updatedAt) : -Infinity;
         const remoteUpdatedMs = remote.updatedAt ? Date.parse(remote.updatedAt) : NaN;
-        // A sync started before a local edit can return older metadata; don't revert it.
+        // Older pull must not revert edits.
         const remoteOlder =
           Boolean(existing) &&
           Number.isFinite(remoteUpdatedMs) &&
@@ -350,7 +350,7 @@ function projectsToSend(): Record<string, unknown>[] {
   const user = currentUser();
   const userId = sessionUserId();
   const admin = user?.role === 'admin' || Boolean(user?.email && isOwnerEmail(user.email));
-  // Admins push every plan; others only their own. Server + merge check `updatedAt`.
+  // Admins push all, others own.
   if (admin) return db.projects.slice(0, 200).map(incomingProject);
   return db.projects
     .filter((project) => !project.remoteOnly && (!userId || project.ownerId === userId))
@@ -465,8 +465,7 @@ export async function pushStudioToServer(): Promise<void> {
     const payload = { projects: projectsToSend(), activity: activityToSend() };
     const data = await authedRequest<SyncPayload>('/studio/sync', { method: 'POST', body: JSON.stringify(payload) });
     if (!data) {
-      // Push failed: keep every local plan and retry before pulling, with
-      // exponential backoff (6s doubling to a 2-minute cap).
+      // Push failed: keep plans, retry later.
       syncPushFailed = true;
       syncFailures += 1;
       const delayMs = Math.min(120_000, 6_000 * 2 ** Math.min(syncFailures - 1, 5));
@@ -515,7 +514,7 @@ export async function toggleRemoteLike(projectId: string, _userId: string): Prom
     method: 'POST',
     body: '{}',
   }).catch(() => null);
-  // With no server account, just re-read public state; the local like stays optimistic.
+  // Guest like stays optimistic.
   if (data?.project) {
     mergeRemote([{ id: data.project.id, likes: data.project.likes ?? [] } as ServerProject]);
   } else scheduleStudioPush(100);
@@ -689,8 +688,7 @@ export function applyAccountSettings(raw: unknown): void {
 }
 
 function scheduleSettingsPush(): void {
-  // Only push after server settings have been seen once, so a fresh device
-  // cannot clobber newer server preferences before its first pull lands.
+  // Push settings only after first pull.
   if (applyingSettings || !settingsHydrated || typeof window === 'undefined') return;
   if (!sessionUserId()) return;
   if (settingsTimer !== null) window.clearTimeout(settingsTimer);
@@ -709,7 +707,7 @@ export function startStudioSync(): () => void {
   const onChange = () => scheduleStudioPush();
   const onBlueprint = () => scheduleStudioPush(1500);
   const onServerChanged = () => {
-    // Retry a failed push before pulling so a snapshot can't race ahead of local work.
+    // Retry push before pull.
     if (syncPushFailed) {
       if (Date.now() >= nextSyncRetryAt) void pushStudioToServer();
     } else void pullStudioFromServer();
@@ -730,9 +728,9 @@ export function startStudioSync(): () => void {
   window.addEventListener('kotha:sound', onPreference);
   void refreshStudio();
 
-  // Changes push immediately; ETag makes periodic checks cheap; guards stop loops.
+  // Sync loop guards stuff.
   const tick = onServerChanged;
-  // Visible tabs poll every few seconds so plans move live; hidden tabs back off.
+  // Poll fast visible, slow hidden.
   let stopped = false;
   const loop = () => {
     if (stopped) return;

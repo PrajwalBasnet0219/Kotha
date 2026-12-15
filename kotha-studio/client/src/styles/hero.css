@@ -82,8 +82,7 @@
   color: var(--ink);
 }
 
-/* The loop is split: the lower arc and every object on it sit behind the
-   wordmark, the upper arc and its objects pass over it. */
+/* Hero loop split stuff. */
 .hero__path--band {
   z-index: 1;
 }
@@ -116,8 +115,7 @@
 /* wordmark */
 .hero__center {
   position: relative;
-  /* Keep the wordmark readable above the upper arc, front icons and bottom
-     fade — no unknown overlay should sit on a letter, especially the K. */
+  /* Keep wordmark readable. */
   z-index: 6;
   display: flex;
   flex-direction: column;
@@ -134,9 +132,7 @@
   margin-bottom: 18px;
 }
 
-/* A soft paper patch under the wordmark alone. Objects on the lower arc
-   disappear behind it; the wordmark, and the objects on the upper arc, sit
-   above it. Keep it off the lede. */
+/* Paper patch under wordmark. */
 .wordmark {
   position: relative;
   font-family: var(--font-serif);
@@ -159,9 +155,7 @@
   will-change: transform;
 }
 
-/* shatter type — the wordmark is cut into four slices per glyph so it can
-   break apart on hover. Sizes come from a hidden copy of the letter, so the
-   composition and the loop's clearance box stay exactly the same. */
+/* Shatter type stuff. */
 .shatter {
   cursor: default;
   pointer-events: auto;

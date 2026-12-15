@@ -215,8 +215,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const remote = await serverSignIn(address, password);
         if (remote.ok) {
           const secret = await hashPassword(password);
-          // Keep any richer local profile fields the server copy lacks yet
-          // (e.g. a photo cropped before image sync existed).
+          // Keep richer local profile bits.
           const lp = found?.profile ?? {};
           const rp = remote.user.profile ?? {};
           const local: UserRecord = {
@@ -259,8 +258,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 : {
                     ...current,
                     users: [...current.users, local],
-                    // No starter here: studio sync adds one after the first
-                    // pull only if the account truly has no plans yet.
+                    // Starter comes from sync pull.
                     projects: current.projects,
                   },
               local.name,

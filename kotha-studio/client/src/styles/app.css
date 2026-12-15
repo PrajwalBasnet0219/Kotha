@@ -2462,9 +2462,7 @@
   min-width: 0;
 }
 
-/* ---------------------------------------------------------------- drafting micro-motion */
-/* Rules draw themselves, icons re-trace, and controls get a light-table frame.
-   Everything here is decorative and switches off with reduced motion. */
+/* Decorative motion stuff. */
 
 .nav__menu a::after,
 .link-btn::after,
@@ -3123,9 +3121,7 @@
   color: var(--paper);
 }
 
-/* Mobile account menu: anchored dropdowns overflowed the viewport
-   (off-screen left in the nav sheet, off the top in the shell header).
-   Pin sheet-style below the bar / above the sheet foot instead. */
+/* Mobile account menu stuff. */
 @media (max-width: 900px) {
   .account__menu,
   .shell__side-foot .account__menu {
@@ -3800,8 +3796,7 @@
   color: var(--ink-38);
 }
 
-/* Rope animates only when the stage changes: settle swing on advance,
-   filling progress rope, and a one-time pop per reached tag. */
+/* Rope stuff. */
 .rope-sway {
   animation: rope-settle 0.9s cubic-bezier(0.22, 1.2, 0.36, 1) both;
 }

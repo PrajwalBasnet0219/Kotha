@@ -2,13 +2,7 @@ import request from 'supertest';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 
-/**
- * Auth + sync integration tests.
- *
- * The mail transport is stubbed so the generated 6-digit code can be read in
- * the test instead of an inbox. Everything else (Express app, Mongo models,
- * rate limits, token rotation) is the real thing.
- */
+/** Auth and sync tests. */
 jest.mock('../src/services/mail', () => ({
   sendOtpEmail: jest.fn(async () => undefined),
 }));
@@ -481,7 +475,7 @@ describe('admin password change', () => {
     const stored = await User.findById(target._id).select('+adminOtp +adminOtpAttempts +pendingPasswordHash');
     expect(stored?.adminOtp).toBe('');
     expect(stored?.pendingPasswordHash).toBe('');
-    // The apparently-correct original code cannot work after pending state is cleared.
+    // Old code dead after pending cleared.
     const original = await request(app)
       .post(`${BASE}/admin/users/password/verify`)
       .set(auth(adminSession.accessToken))

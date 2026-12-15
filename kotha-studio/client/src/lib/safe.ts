@@ -1,7 +1,4 @@
-/**
- * Profile input guards: only https links or raster image data URLs reach an
- * <img>/<a>; javascript:, file:, blobs and inline SVG are dropped.
- */
+/** Input guards stuff. */
 
 const RASTER_DATA_URL = /^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=\s]+$/i;
 

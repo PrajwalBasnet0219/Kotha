@@ -18,8 +18,7 @@ const DEFAULT_LEVEL = 0.1;
 function readNumber(key: string, fallback: number): number {
   try {
     const raw = window.localStorage.getItem(key);
-    // A missing key must keep the fallback. Number(null) is 0, which used to
-    // leave the track playing at zero volume on a first visit.
+    // Missing key keeps the fallback volume.
     if (raw === null || raw === '') return fallback;
     const value = Number(raw);
     return Number.isFinite(value) && value >= 0 && value <= 1 ? value : fallback;
@@ -28,12 +27,7 @@ function readNumber(key: string, fallback: number): number {
   }
 }
 
-/**
- * Background music for the public pages only (landing, market and designer
- * profiles). The track fades in after the first gesture allowed by the browser
- * and fades out the moment the visitor opens the studio, admin or auth pages.
- * The little speaker control stays out of the way in the bottom-left corner.
- */
+/** Background music stuff. Public pages only. */
 export function BackgroundMusic() {
   const location = useLocation();
   const enabled = MUSIC_ROUTES.test(location.pathname);
@@ -132,9 +126,7 @@ export function BackgroundMusic() {
     });
   }, [fadeTo]);
 
-  // One audio element for the whole session, so moving between public pages
-  // does not restart the track. The 4 MB file is not fetched until a start is
-  // actually attempted, so it no longer competes with the landing page.
+  // One audio element all session.
   useEffect(() => {
     const audio = new Audio();
     audio.src = '/kotha-theme.m4a';
@@ -150,8 +142,7 @@ export function BackgroundMusic() {
     };
   }, []);
 
-  // React to route changes and to the mute switch. The first attempt waits for
-  // the window load so the music never delays the first screen.
+  // Route/mute reactions. First play waits for load.
   useEffect(() => {
     if (!enabled || muted) {
       stop();
@@ -176,9 +167,7 @@ export function BackgroundMusic() {
     };
   }, [enabled, muted, start, stop]);
 
-  // Browsers block autoplay until the visitor touches the page. Stay armed for
-  // every gesture until the track is actually running (not just the first one,
-  // which may land while the previous play() is still pending).
+  // Autoplay needs a touch first. Stay armed.
   useEffect(() => {
     if (!enabled || muted || playing) return;
     const audio = audioRef.current;
@@ -205,8 +194,7 @@ export function BackgroundMusic() {
     window.dispatchEvent(new CustomEvent('kotha:ui-preference'));
   }, [level]);
 
-  // Mute is a hard stop. A 2.2 s fade is right when the route changes, but a
-  // person pressing mute expects silence now, even if play() is still pending.
+  // Mute = instant stop.
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;

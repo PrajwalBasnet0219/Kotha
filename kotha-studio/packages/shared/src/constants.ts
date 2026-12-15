@@ -1,7 +1,4 @@
-/**
- * Every constant that both sides of the wire must agree on.
- * Money is integer paisa. Lengths are millimetres. No exceptions.
- */
+/** Shared constants stuff. */
 
 export const ROLES = ['client', 'designer', 'admin'] as const;
 export type Role = (typeof ROLES)[number];

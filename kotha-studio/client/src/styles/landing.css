@@ -346,8 +346,7 @@
   background: var(--paper-2);
 }
 
-/* Desktop: the section becomes a short scroll movement and the sheet changes
-   under a sticky frame. JS only adds this class when motion is allowed. */
+/* Sticky sheet scroll stuff. */
 .feature--collection.is-scroll-driven {
   min-height: 300vh;
   padding: 0;
@@ -1238,25 +1237,20 @@
   color: var(--ink-55);
 }
 
-/* Full-bleed flow, not a box: break out of the padded inner column to the
-   viewport edges so the bending carousel ribbon runs edge to edge and off
-   both sides, like the FlexCarousel demo. Body overflow-x: clip keeps the
-   bleed from creating a horizontal scrollbar. */
+/* Full-bleed showcase flow. */
 .showcase__stage {
   position: relative;
   width: 100vw;
   margin-inline: calc(50% - 50vw);
 }
 
-/* DecayCard + FlexCarousel combination: the featured sheet on the left, its
-   details beside it, and the carousel strip of every published sheet below. */
+/* Showcase combo stuff. */
 .showcase__combo {
   display: flex;
   flex-direction: column;
 }
 
-/* The expanded sheet stays at the normal content width, centred inside the
-   full-bleed stage. */
+/* Expanded sheet width stuff. */
 .showcase__featured {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(240px, 1fr);
@@ -1290,11 +1284,7 @@
   outline: none;
 }
 
-/* The FlexCarousel is the primary surface: a tall stage the sheets bend
-   through. It stays mounted (hidden) while a sheet is expanded, so going
-   back returns to the same carousel position. */
-/* Tall enough for card + caption (title/subtitle/count) inside the
-   carousel's clipped root — at 410px the count was half-cut. */
+/* Stage height stuff. */
 .showcase__carousel {
   height: clamp(450px, 62vh, 580px);
   background: transparent;
@@ -1315,8 +1305,7 @@
   overflow: hidden;
 }
 
-/* Expanded sheet blends in; closing (button, Escape, or the cursor leaving
-   the showcase) fades it back down into the carousel. */
+/* Expand/collapse fade stuff. */
 @keyframes showcase-expand-in {
   from {
     opacity: 0;

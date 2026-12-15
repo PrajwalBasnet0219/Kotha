@@ -36,17 +36,16 @@ const userSchema = new Schema(
     // Per-account throttling: wrong-code attempts and the last send time.
     otpAttempts: { type: Number, default: 0 },
     otpSentAt: { type: Date, default: null },
-    // Admin-initiated password change waiting for email verification.
-    // Kept separate from `otp` so a reset code can never verify this.
+    // Pending admin password change.
     pendingPasswordHash: { type: String, default: '', select: false },
     adminOtp: { type: String, default: '', select: false },
     adminOtpExpiresAt: { type: Date, default: null, select: false },
     adminOtpAttempts: { type: Number, default: 0, select: false },
     adminOtpSentAt: { type: Date, default: null, select: false },
     isActive: { type: Boolean, default: true },
-    // Public designer profile fields, synced from the client (incl. capped raster image data URLs).
+    // Synced profile stuff.
     profile: { type: Schema.Types.Mixed, default: {} },
-    // Private account preferences (theme, notifications, music, layout), synced across devices.
+    // Synced prefs stuff.
     settings: { type: Schema.Types.Mixed, default: {} },
     roleAudit: {
       type: [{ role: String, note: String, by: { type: Schema.Types.ObjectId, ref: 'User' }, at: Date }],

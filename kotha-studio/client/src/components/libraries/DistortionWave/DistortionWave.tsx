@@ -16,8 +16,7 @@ export interface DistortionWaveProps extends WaveOptions, Omit<HTMLAttributes<HT
   children?: ReactNode;
   /** The view the wave leaves behind it. */
   revealedContent?: ReactNode;
-  /** What stays above the wave untouched, such as a close control. Only its
-      own children take clicks. */
+  /** Overlay above the wave. */
   overlay?: ReactNode;
 }
 
@@ -38,23 +37,14 @@ export interface DistortionWaveHandle {
 
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
-/* The two views share one grid cell. These objects never change, so React
-   never writes over what the controller sets on the layers as it runs. */
+/* Shared-cell styles, set once. */
 const LAYER: CSSProperties = { gridArea: "1 / 1", minWidth: 0, minHeight: 0, isolation: "isolate" };
 const LAYER_HIDDEN: CSSProperties = { ...LAYER, opacity: 0, pointerEvents: "none" };
 /* Over the canvas, taking no clicks itself; the rule gives them back to its children. */
 const OVERLAY: CSSProperties = { gridArea: "1 / 1", minWidth: 0, minHeight: 0, position: "relative", zIndex: 2, pointerEvents: "none" };
 const OVERLAY_RULE = ':where([data-dw-layer="overlay"])>*{pointer-events:auto}';
 
-/**
- * A wave that leaves a button, an edge or a point and carries one view into another.
- *
- * ```tsx
- * <DistortionWave revealed={sent} revealedContent={<Receipt />}>
- *   <Review onSend={() => setSent(true)} />
- * </DistortionWave>
- * ```
- */
+/** Wave between two views. */
 export const DistortionWave = forwardRef<DistortionWaveHandle, DistortionWaveProps>(function DistortionWave(props, ref) {
   const {
     children,

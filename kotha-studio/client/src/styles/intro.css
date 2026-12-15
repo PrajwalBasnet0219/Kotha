@@ -1,8 +1,4 @@
-/* ---------------------------------------------------------------- title sheet */
-/* The opening is a typesetting proof: a sheet is measured, the wordmark is set
-   in ink, the type lies down into the floor plan it describes, then the sheet
-   is handed over to the hero. Motion lives in Intro.tsx; this file describes
-   the paper, the rules and the ink. */
+/* Intro sheet stuff. */
 
 .intro {
   position: fixed;
@@ -172,10 +168,7 @@
   will-change: transform, opacity;
 }
 
-/* ---------------------------------------------------------------- wordmark */
-/* The wordmark is drawn, not typed: a contour line traces each glyph and the
-   hatch floods in behind it. Sizes live in the SVG viewBox so the lettering
-   scales as one measured block. */
+/* Wordmark drawn, not typed. */
 .intro__word {
   display: block;
   margin: 0;

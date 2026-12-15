@@ -1667,9 +1667,7 @@
   }
 }
 
-/* Small/short screens: shrink the crop stage so the actions fit, keep
-   Apply reachable, and give tabs/buttons proper touch height. The card
-   itself scrolls (see .dialog__card). */
+/* Small-screen cropper stuff. */
 @media (max-width: 640px), (max-height: 780px) {
   .image-picker--editor {
     width: 100%;

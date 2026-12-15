@@ -1,9 +1,6 @@
 import mongoose, { Schema, type InferSchemaType, type Model } from 'mongoose';
 
-/**
- * Created only by the server from the plan's stored guide price; `pidx` is
- * fulfilled only after a Khalti lookup confirms `Completed` and the exact amount.
- */
+/** Server-created purchase row. */
 const planPurchaseSchema = new Schema(
   {
     projectId: { type: String, required: true, trim: true, index: true },

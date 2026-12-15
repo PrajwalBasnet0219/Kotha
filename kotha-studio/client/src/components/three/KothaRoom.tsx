@@ -155,8 +155,7 @@ function CameraRig({ progress }: { progress: Progress }) {
   useFrame(() => {
     const p = ease(progress.current);
     const aspect = size.width / Math.max(1, size.height);
-    // A narrow stage would crop the room to one corner, so step back instead
-    // of changing the lens — the perspective should stay honest.
+    // Step back on narrow stages.
     const fit = aspect < 0.9 ? 1.56 : aspect < 1.15 ? 1.2 : 1;
     const azimuth = 0.98 - 0.26 * p;
     const radius = (8.8 - 2.3 * p) * fit;

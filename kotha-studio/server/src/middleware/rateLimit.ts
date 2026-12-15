@@ -76,10 +76,7 @@ function sharedRateLimit(scope: string, options: SharedRateLimitOptions & typeof
   };
 }
 
-/**
- * Live-collab traffic has its own per-account limiters; a shared per-IP bucket
- * let a few open tabs on one network lock everyone out.
- */
+/** Collab rate limits stuff. */
 const LIVE_PATH = /^\/api(?:\/v1)?\/(?:studio|collab|admin|auth\/refresh)(?:[/?]|$)/;
 
 export const globalLimiter = sharedRateLimit('global', {
@@ -90,10 +87,7 @@ export const globalLimiter = sharedRateLimit('global', {
   handler: limitBody('Too many requests. Slow down and try again shortly.'),
 });
 
-/**
- * Credential requests get per-address and per-address+IP buckets; shared Mongo
- * counters keep the caps meaningful across serverless instances.
- */
+/** Credential rate-limit buckets. */
 export const authLimiter = sharedRateLimit('auth', {
   ...base,
   windowMs: 15 * 60 * 1000,

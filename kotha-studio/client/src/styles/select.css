@@ -1,8 +1,4 @@
-/*
- * Dropdowns. One drafting-sheet treatment for every select in the product:
- * flat, hairline border, a thin chevron, the sheet's own colours in both themes.
- * The extra `html` raises specificity so page styles loaded later cannot undo it.
- */
+/* Select stuff. */
 
 :root {
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23141414' stroke-width='1.1'/%3E%3C/svg%3E");

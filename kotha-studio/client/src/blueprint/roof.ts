@@ -1,9 +1,6 @@
 import type { Floor, Pt, Roof } from './types';
 
-/**
- * Balconies stay out of the roof by default: it covers the house, not the open
- * balcony. Balcony-only walls go too; walls shared with indoor rooms stay.
- */
+/** Balconies out of roof by default. */
 export function roofFootprintPoints(floor: Floor, roof: Roof): Pt[] {
   const includeBalcony = roof.includeBalcony ?? false;
   const balconies = floor.rooms.filter((room) => room.kind === 'balcony');

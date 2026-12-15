@@ -67,7 +67,7 @@ describe('roof balcony inclusion', () => {
 
   it('keeps walls shared with an indoor room when balconies are excluded', () => {
     const floor = makeFloor();
-    // The house edge at x=4000 is also the balcony's inner edge: it must stay.
+    // Shared house edge stays.
     const points = roofFootprintPoints(floor, roof(false));
     expect(points.some((point) => point.x === 4000 && point.y === 0)).toBe(true);
     expect(points.some((point) => point.x === 4000 && point.y === 3000)).toBe(true);

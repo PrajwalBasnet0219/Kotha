@@ -119,7 +119,7 @@ export function Blueprint() {
   const [inviteBusy, setInviteBusy] = useState(false);
   const [invitees, setInvitees] = useState<PlanInvitee[]>([]);
 
-  // Non-owners (admins, invitees) auto-join the live room so the owner sees moves live.
+  // Non-owners auto-join room.
   useEffect(() => {
     if (canCoop && project && user && !isPlanOwner) setCollabEnabled(true);
   }, [canCoop, project, user, isPlanOwner]);
@@ -324,7 +324,7 @@ export function Blueprint() {
         setTool('select');
         return;
       }
-      // In the 3D room W/S/A/D/Q/E drive the free-roam camera instead of tools.
+      // 3D keys drive camera, not tools.
       if (viewMode === '3d' && ['w', 'a', 's', 'd', 'q', 'e'].includes(key)) return;
       if (viewMode === '3d' && key === 'f') {
         event.preventDefault();

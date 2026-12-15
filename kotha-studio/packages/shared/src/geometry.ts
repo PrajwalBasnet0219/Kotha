@@ -1,10 +1,4 @@
-/**
- * Pure geometry. No database, no network, no React.
- * Everything here is unit-testable and is the single source of truth for
- * "does it fit", "is the plan valid" and "which rooms can I walk to".
- *
- * Units: millimetres everywhere. Area helpers convert to m² at the edge.
- */
+/** Pure geometry stuff. */
 import {
   BOUNDS_TOLERANCE_MM,
   CORNER_CLEARANCE_MM,

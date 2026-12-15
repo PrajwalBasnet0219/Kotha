@@ -20,7 +20,7 @@ export function initSmoothScroll(): Lenis | null {
   if (!wired) {
     wired = true;
     instance.on('scroll', (event) => {
-      // The intro/locked page can leave a stale scroll limit; resync to the document.
+      // Resync scroll limit.
       const actual = document.documentElement.scrollHeight - window.innerHeight;
       if (instance && Math.abs((instance.limit ?? 0) - actual) > 60) instance.resize();
       ScrollTrigger.update();

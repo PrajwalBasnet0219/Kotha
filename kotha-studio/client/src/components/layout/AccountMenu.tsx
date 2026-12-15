@@ -11,10 +11,7 @@ type AccountMenuProps = {
   compact?: boolean;
 };
 
-/**
- * One control for every account destination, so the HUD has a single entry
- * point.
- */
+/** Account menu stuff. */
 export function AccountMenu({ up = false, compact = false }: AccountMenuProps) {
   const { user, signOut } = useAuth();
   const { pathname } = useLocation();

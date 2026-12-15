@@ -14,15 +14,7 @@ type CraftTextProps = {
   stagger?: number;
 };
 
-/**
- * The "crafted" reveal.
- *
- * Every letter has two layers: a hairline outline of itself sitting slightly
- * above, and the solid ink version below. On entry the ink rises from under
- * the baseline while the outline lifts away and fades — the letter looks like
- * it is being drawn onto the sheet, then printed. Words stay unbroken, so the
- * browser still wraps the heading naturally.
- */
+/** Crafted letter reveal. */
 export function CraftText({
   text,
   as = 'span',

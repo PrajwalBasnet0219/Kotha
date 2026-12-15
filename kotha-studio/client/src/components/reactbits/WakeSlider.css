@@ -1,7 +1,4 @@
-/* React Bits — Wake Slider (https://reactbits.dev/micro/wake-slider)
-   Vendored unchanged from upstream. Theme colours and sizing live on the
-   component props; the studio adds local spacing in music.css.
-   See WakeSlider.LICENSE. */
+/* Wake Slider styles. Vendored. */
 
 .wake-slider {
   --ws-fill: #f5f5f5;

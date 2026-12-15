@@ -894,8 +894,7 @@ const FlexCarousel = ({
         animating = true;
       }
 
-      // The showcase row drifts to the left on its own. Hover, focus, a held
-      // pointer or an open sheet pauses it exactly where it is.
+      // Auto-drift left; pauses on interaction.
       if (
         s.drift > 0 &&
         !reducedMotion &&

@@ -179,7 +179,7 @@ export const updateMyProfile = asyncHandler(async (req, res) => {  if (!req.user
   const update: Record<string, unknown> = {};
   if (name && name.length >= 2) update.name = name;
   if (profile) {
-    // Cropped photos sync as capped raster data URLs; anything else is dropped.
+    // Photo data: capped or dropped.
     const rest: Record<string, unknown> = { ...(profile as Record<string, unknown>) };
     if ('avatarData' in rest && !isRasterData(rest.avatarData, 350_000)) delete rest.avatarData;
     if ('bannerData' in rest && !isRasterData(rest.bannerData, 900_000)) delete rest.bannerData;

@@ -24,10 +24,7 @@ export interface RoomSpec {
   origin?: Point;
 }
 
-/**
- * Build a valid blueprint from room specs. Adjacent rooms that share an edge
- * get one shared wall, which is what makes a doorway between them possible.
- */
+/** Blueprint builder stuff. */
 export function makeBlueprint(specs: RoomSpec[], opts: { calibrated?: boolean } = {}): Blueprint {
   const spaces: Blueprint['spaces'] = [];
   const walls: Blueprint['walls'] = [];

@@ -119,7 +119,7 @@ describe('secure review + publish workflow', () => {
     insert(project());
     insertBlueprint();
     const initial = saved();
-    // Avoid the first-time owner escalated branch for this normal approval test.
+    // Skip owner-escalated branch.
     const otherPublished = project({ id: 'other-published', ownerId: initial.ownerId, lifecycle: 'published', status: 'ready' });
     const result = await submitForReview(initial, 'Owner', [initial, otherPublished]);
     expect(result.ok).toBe(true);
@@ -161,7 +161,7 @@ describe('market publish flow for clients + designers', () => {
     resetDb();
     memoryStorage.clear();
     const initial = project({ id: `${role}-${id}`, ownerId: `${role}-owner`, owner: `${role} owner`, lifecycle: 'draft', status: 'draft' });
-    // `insertBlueprint` uses module-level id; create matching blueprint for this project id.
+    // Matching blueprint for this id.
     const originalId = id;
     void originalId;
     // Reuse the module-id blueprint, then repoint it at this project id.

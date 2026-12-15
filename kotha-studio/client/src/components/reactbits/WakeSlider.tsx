@@ -1,13 +1,6 @@
 'use client';
 
-/**
- * React Bits — Wake Slider (https://reactbits.dev/micro/wake-slider)
- * Vendored as TypeScript. See WakeSlider.LICENSE.
- *
- * The behaviour is unchanged: bars wake as the pointer or keys move the value,
- * then settle back. The studio only themes it with paper/ink colours so it
- * belongs on the drafting sheet.
- */
+/** React Bits Wake Slider. Vendored, see WakeSlider.LICENSE. */
 import {
   useCallback,
   useEffect,

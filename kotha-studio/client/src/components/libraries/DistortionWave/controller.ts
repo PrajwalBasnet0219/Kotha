@@ -1,20 +1,4 @@
-/* Distortion waves — the wave over live DOM.
-
-   The page stays the page: a clear WebGL canvas lies over the element and
-   owns only the pixels the wave changes. Where it bends, splits or blurs what
-   is underneath it draws from a picture of the element (capture.ts); the
-   colour, the rim and the dots are laid over whatever is there. Everything
-   else on screen is the live DOM, still sharp and still clickable.
-
-   With two views the element shows the first until the wave has left the
-   area and the second from then on; in between, the canvas carries the
-   second in behind the front and hands over to the real one with a short
-   fade. Without pictures — capture off, or the browser will not give one —
-   the colour still crosses and the second view fades in under it.
-
-   The wave is laid out in points, as on the phone it was tuned on. One point
-   is `scale` CSS pixels, so a wide card gets a wave of the same proportions
-   rather than a phone-sized one in its corner. */
+/* Distortion waves over live DOM. */
 
 import {
   bezierEase,
@@ -42,60 +26,45 @@ import {
 import { WaveRenderer, type DotBuffer, type ScreenSlot } from "./renderer";
 import { backgroundOf, forgetFonts, snapshot, type CaptureFunction } from "./capture";
 
-/** Where the wave starts: an element, a ref to one, or a rectangle in the
-    wave element's own CSS pixels (from its padding box's corner). */
+/** Wave start: element, ref, or rect. */
 export type SourceLike = Element | { current: Element | null } | Rect | null | undefined;
 
 /** A palette by name, one colour as `#RRGGBB`, or the colours themselves. */
 export type PaletteLike = PaletteName | Palette | (string & {});
 
-/** Any of the wave's numbers, over the defaults for its type. Lengths are in
-    points: they grow with `scale`. */
+/** Wave options, lengths in points. */
 export type WaveStyleInput = Partial<Omit<WaveStyle, "type" | "palette" | "cornerRadius">> & { palette?: PaletteLike };
 
 export interface WaveOptions {
-  /** Which view shows. Changing it runs the wave: forwards to reveal,
-      backwards, faster and eased, to return. Leave it out to drive the wave
-      with `play()` alone. */
+  /** Shows first (0) or second (1) view. */
   revealed?: boolean;
   /** The shape of the front. Default "vertical". */
   type?: WaveType;
-  /** Where the wave starts. Read when a wave leaves from rest. Default: the
-      button, link or field last pressed inside the element, else the focused
-      one, else a place that suits the type. */
+  /** Wave start point. Default: last press. */
   source?: SourceLike;
-  /** The point of the touch, in the element's CSS pixels: the front leans
-      toward it. Default: the last press, when it landed on the source. */
+  /** Touch point the wave leans toward. */
   focus?: Point | null;
   /** Numbers to change, over the type's defaults. */
   waveStyle?: WaveStyleInput;
   /** The colours. Default: the type's own. */
   palette?: PaletteLike;
-  /** CSS pixels per point. "auto" (default) sizes the wave to the element;
-      1 keeps every length as written. */
+  /** CSS pixels per point. */
   scale?: number | "auto";
-  /** The radius the edge colour follows, in CSS pixels. Default: the
-      element's own border radius. */
+  /** Edge colour radius. */
   cornerRadius?: number;
   /** Holds the wave at this point of its run, 0–1, instead of playing. */
   scrub?: number | null;
-  /** How the element is pictured for the lens. `false` draws the colour
-      alone; a function replaces the built-in capture. Default true. */
+  /** Picture mode. False = colour only. */
   capture?: boolean | CaptureFunction;
-  /** Whether the picture follows the element while the wave is out: `true`
-      (default) after it changes, "animations" also while CSS animations
-      run, `false` never. */
+  /** Keep picture fresh while wave is out. */
   live?: boolean | "animations";
-  /** Take the first picture when the browser is next idle after mounting,
-      so the first wave has its lens from the start. Default true. */
+  /** Take first picture at idle. */
   prewarm?: boolean;
   /** Canvas pixels per CSS pixel. Default: the display's. */
   resolution?: number;
-  /** "system" (default) follows the visitor's reduced-motion setting and
-      crossfades instead. */
+  /** Reduced motion: crossfade instead. */
   reducedMotion?: "system" | "always" | "never";
-  /** Called when a wave ends, with the view now showing. Not called for a
-      wave that was turned around before it got there. */
+  /** Called when a wave ends. */
   onFinish?: (revealed: boolean) => void;
 }
 
@@ -183,8 +152,7 @@ const idle = (fn: () => void) => {
   else window.setTimeout(fn, 1);
 };
 
-/* A palette keeps its identity between renders: the renderer reads its
-   colours again only when the object changes. */
+/* Palette identity kept between renders. */
 const HEX_PALETTES = new Map<string, Palette>();
 function paletteOf(given: PaletteLike | undefined, fallback: Palette): Palette {
   if (!given) return fallback;
@@ -249,8 +217,7 @@ export class WaveController {
   private particles: Particle[] = [];
   private particlesKey = "";
   private dots: DotBuffer = { data: new Float32Array(0), count: 0 };
-  /* Kept from frame to frame, so that a running wave makes nothing for the
-     collector to pick up: its pauses are frames too. */
+  /* Kept across frames, no per-frame allocation. */
   private front = newFront();
   private probe = newFront();
   private spot: Spot = { x: 0, y: 0, a: 0 };
@@ -323,8 +290,7 @@ export class WaveController {
     this.listen();
   }
 
-  /** The options as they now stand. Cheap when nothing has changed: call it
-      on every render. */
+  /** Current options, cheap if unchanged. */
   update(next: WaveOptions) {
     if (this.destroyed) return;
     const prev = this.opts;
@@ -540,8 +506,7 @@ export class WaveController {
     }
     s.palette = paletteOf(o.palette ?? input?.palette, s.palette);
     s.cornerRadius = g.radius / g.k;
-    // Hairline and dots grow with the square root of the scale: twice the
-    // card wants a firmer line, not one twice as thick.
+    // Line grows with sqrt of scale.
     const thin = Math.sqrt(g.k);
     s.hairlineWidth /= thin;
     s.particleSize /= thin;
@@ -690,8 +655,7 @@ export class WaveController {
       ease: to === 1 ? LINEAR : COLLAPSE,
     };
     if (resting) {
-      // A picture from before the last change would show the old screen:
-      // take new ones, and keep the lens off until they are in.
+      // Retake pictures after a change.
       const capturing = this.opts.capture !== false;
       this.runAt = performance.now();
       let all = capturing;
@@ -822,8 +786,7 @@ export class WaveController {
     let lens = open;
     const span = HANDOVER / this.total;
     if (two) {
-      // Once the second view has to show, the run keeps to one way of
-      // bringing it in: a picture landing late does not switch it over.
+      // Late pictures do not switch modes mid-run.
       if (!this.scrubbing && this.mode === null && p > this.launchAt && p < this.clearAt + span) this.mode = open ? "lens" : "plain";
       if (!this.scrubbing && this.mode !== null) lens = this.mode === "lens";
       if (lens) {
@@ -872,10 +835,7 @@ export class WaveController {
     if (capturing) this.chase(ts, front, (gain > 0 && (front.energy > 0 || front.gravity > 0)) || floor > 0 || (two && lens && front.launched && p < this.clearAt + span));
   }
 
-  /** Copies each live canvas (`<canvas data-dw-live>`) in a view onto that
-      view's screen, over the part of the picture it covers, so the wave
-      bends it as it animates. The picture leaves these canvases out; each
-      frame lays the canvas over that part of the picture again. */
+  /** Copies live canvases onto the screen. */
   private patchLive() {
     const r = this.renderer;
     const g = this.geom;
@@ -953,8 +913,7 @@ export class WaveController {
     return layer.getAnimations({ subtree: true }).some((a) => a.playState === "running");
   }
 
-  /** Which view the element shows: 0 the first, 1 the second, between them
-      the second fading in over the first. */
+  /** 0 = first view, 1 = second. */
   private show(k: number) {
     if (k === this.shown) return;
     this.shown = k;
@@ -1032,8 +991,7 @@ export class WaveController {
     }
     if (renderer?.ok) {
       renderer.dispose();
-      // The canvas is ours alone: give its context back now, rather than
-      // when the collector gets to it. Browsers allow only so many.
+      // Release context now, not at GC.
       canvas?.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
     }
     canvas?.remove();
@@ -1066,10 +1024,7 @@ export class WaveController {
       if (typeof custom === "function") {
         source = await custom({ element: root, slot: which, width: g.w, height: g.h, scale: g.bs, background, ignore: skip });
       } else {
-        // The element alone, its padding box at the corner, as it lies
-        // when nothing moves or hides it. Its corners are left square: the
-        // canvas is cut to the rounded shape, and where the lens reaches
-        // past the edge it should find the card, not what is behind it.
+        // Element at rest, padding box at corner.
         const rootForce: Record<string, string> = {
           "border-radius": "0",
           position: "absolute",
@@ -1137,9 +1092,7 @@ export class WaveController {
     }
   }
 
-  /** One frame nobody sees, once the pictures are in at rest, so that the
-      first frame of the first wave does not wait on the GPU (see
-      WaveRenderer.prime). Once for each renderer. */
+  /** Warm-up frame, unseen. */
   private prime() {
     const r = this.renderer;
     const g = this.geom;
@@ -1148,8 +1101,7 @@ export class WaveController {
     for (let i = 0; i < views.length; i++) if (!this.slots[views[i]].ready) return;
     this.primed = true;
     const s = this.style;
-    // Any wave will do: one from the middle, just after it has left, with
-    // its lens, its colour and a dot all on.
+    // Warm wave: mid-run, fully dressed.
     const side = Math.min(g.vw, g.vh) / 4;
     const source = { x: (g.vw - side) / 2, y: (g.vh - side) / 2, w: side, h: side };
     const front = waveFront((s.anticipation + s.travel * 0.1) / duration(s), source, g.vw, g.vh, s, null, this.probe);
@@ -1166,8 +1118,7 @@ export class WaveController {
     if (dots) dots.count = 0;
   }
 
-  /** Makes the renderer and takes the first pictures, when the browser has
-      a moment. */
+  /** Makes renderer, takes first pictures. */
   private warm() {
     if (this.opts.capture === false) return;
     idle(() => {
@@ -1186,9 +1137,7 @@ export class WaveController {
     }
   }
 
-  /** At rest the pictures are kept up only while someone is near: a pointer
-      over the element, or focus inside it. `eager` is for the rare changes
-      worth a picture anyway: a new size, an image or a font arriving. */
+  /** Pictures refresh only while hovered or focused. */
   private scheduleRefresh(eager = false) {
     if (this.destroyed || this.run || this.scrubbing || this.opts.capture === false) return;
     if (!this.renderer || this.renderer.lost) return;
@@ -1199,8 +1148,7 @@ export class WaveController {
     this.refreshTimer = window.setTimeout(() => idle(() => this.refresh()), Math.max(140, cost * 8));
   }
 
-  /** Nothing to do: keep the pictures fresh if someone is near, and let the
-      GPU memory go if nobody is for a while. */
+  /** Idle upkeep for pictures. */
   private rest() {
     if (this.destroyed) return;
     this.scheduleRefresh();
@@ -1212,8 +1160,7 @@ export class WaveController {
     }, RELEASE_AFTER);
   }
 
-  /** Notes a change to what the pictures show. False when the change is in
-      something the pictures leave out, such as the overlay. */
+  /** Flags picture-affecting changes. */
   private mark(node: Node | null): boolean {
     if (node && node !== this.root) {
       const el = node.nodeType === 1 ? (node as Element) : node.parentElement;

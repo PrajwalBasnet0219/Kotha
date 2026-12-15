@@ -1,7 +1,4 @@
-/**
- * Interface sound effects are disabled: playCue/sound.* are no-ops and only
- * background music remains. Preference helpers stay so existing UI works.
- */
+/** UI sounds off. Music only. */
 
 const PREF_KEY = 'kotha:sound';
 

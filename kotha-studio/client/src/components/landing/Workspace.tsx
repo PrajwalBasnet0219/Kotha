@@ -50,12 +50,7 @@ const HISTORY = [
   ['Changes requested', 'the plan returned to the owner as a draft'],
 ];
 
-/**
- * Workspace is the part of the product that owns a plan after it is drawn:
- * the studio tabs, the publishing lifecycle and the audit trail. It mirrors
- * what the signed-in Studio page actually exposes rather than a marketing
- * dashboard with invented projects.
- */
+/** Workspace section stuff. */
 export function Workspace() {
   const boardRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<Tab>('plans');

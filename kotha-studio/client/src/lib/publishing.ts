@@ -201,7 +201,7 @@ function sessionAdmin(): ReturnType<typeof getDb>['users'][number] | undefined {
 }
 
 function stamp(project: ProjectRecord, actor: string, action: string, note?: string): ProjectRecord {
-  // Omit note entirely when empty: a null/undefined note is rejected and blocks every plan.
+  // Omit empty notes.
   const entry = { id: uid('rev'), actor, action, ...(note ? { note } : {}), at: new Date().toISOString() };
   return { ...project, reviews: [entry, ...(project.reviews ?? [])].slice(0, 60) };
 }
@@ -234,7 +234,7 @@ export async function submitForReview(
   const checks = await runChecks(project, allProjects, progress);
   if (!checks.ok) return checks;
 
-  // Refresh totals at submission so the sealed record carries real rooms/area.
+  // Fresh totals at seal.
   const doc = readDoc(project.id);
   const totals = doc ? totalsFromDoc(doc) : null;
 
@@ -449,10 +449,7 @@ export function ownerSignOff(
   return { ok: true };
 }
 
-/**
- * Server issues share tokens so a client can't mint a never-expiring link;
- * offline it falls back to a local token the next sync replaces.
- */
+/** Share tokens from server stuff. */
 export async function makeShare(project: ProjectRecord, days = 7): Promise<string> {
   const remote = await createServerShare(project.id, days);
   const now = Date.now();

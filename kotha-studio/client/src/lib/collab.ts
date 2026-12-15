@@ -207,7 +207,7 @@ export function useCollab({ room, projectId, user, doc, enabled, onRemote }: Opt
       setStatus('off');
       setPeers([]);
     };
-    // The document is read from docRef when sending; no reconnect on each keystroke.
+    // Doc read at send time stuff.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, room, projectId, user?.id, user?.name, authNonce]);
 

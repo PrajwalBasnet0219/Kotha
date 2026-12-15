@@ -1,13 +1,6 @@
 'use client';
 
-/**
- * React Bits — SoftAurora (https://reactbits.dev/backgrounds/soft-aurora)
- * Vendored as TypeScript. See SoftAurora.LICENSE.
- *
- * Theme note: the studio is monochrome, so the shipped defaults use a
- * black/white pair driven by `lightMode`. Pass `spectrum={0}` to keep the
- * aurora fully greyscale on the site palette.
- */
+/** React Bits SoftAurora. Vendored, see SoftAurora.LICENSE. */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import './SoftAurora.css';
 

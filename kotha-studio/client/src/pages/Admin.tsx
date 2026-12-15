@@ -114,14 +114,13 @@ export function Admin() {
   }, [loadUsers]);
 
   const allUsers = useMemo(() => {
-    // Keyed by email: the same person can have a different id on this device.
+    // Keyed by email stuff.
     const merged = new Map<string, (typeof db.users)[number]>();
     for (const entry of serverUsers) merged.set(entry.email.toLowerCase(), entry);
     for (const entry of db.users) {
       if (entry.deletedAt) continue;
       const key = entry.email.toLowerCase();
-      // Once the server list has loaded it is authoritative: local-only
-      // leftovers (deleted or test accounts cached on this device) drop out.
+      // Server list wins once loaded.
       if (usersLoaded && !merged.has(key)) continue;
       merged.set(key, { ...merged.get(key), ...entry });
     }
@@ -245,7 +244,7 @@ export function Admin() {
     const project = db.projects.find((entry) => entry.id === id);
     if (!project) return;
 
-    // Admin `ready` means publish through full review, not a raw status edit.
+    // Ready = full review publish.
     if (status === 'ready') {
       const result = adminPublishProject(project, actor);
       if (!result.ok) pushNotice(result.error ?? 'That plan cannot be published yet.', 'error');

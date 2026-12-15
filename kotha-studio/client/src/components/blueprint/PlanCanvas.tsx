@@ -560,7 +560,7 @@ export function PlanCanvas({
       x: snap(last.x + Math.cos(snapped) * distance),
       y: snap(last.y + Math.sin(snapped) * distance),
     };
-    // Snap to a nearby existing corner when one is close enough to be intended.
+    // Snap to nearby corners.
     const endpoint = snapEndpoint(floor, point);
     return dist(endpoint, last) >= MIN_WALL ? endpoint : point;
   };
@@ -806,7 +806,7 @@ export function PlanCanvas({
     if (tool === 'note') return placeNote(snapPt(toWorld(event)));
     if (tool === 'human') return placeHuman(snapPt(toWorld(event)));
     if (tool === 'block') return onPlaceBlock?.(snapPt(toWorld(event)));
-    // Select on empty sheet: start a marquee; a click without movement clears selection.
+    // Marquee select stuff.
     onHighlight([]);
     setDrag({ kind: 'marquee', start: p, current: p, moved: false });
     (event.currentTarget as Element).setPointerCapture(event.pointerId);

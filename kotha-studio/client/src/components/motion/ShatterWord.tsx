@@ -9,12 +9,7 @@ type FloatWordProps = {
   delay?: number;
 };
 
-/**
- * The hero wordmark. Each letter arrives as one printed piece and then floats
- * on its own small, slow orbit — enough to feel drawn by hand, never enough to
- * stop reading the word. No shatter, no confetti. Reduced motion keeps the
- * wordmark perfectly still.
- */
+/** Hero wordmark. Letters float on small orbits. */
 export function ShatterWord({ text, className = '', play = true, delay = 0 }: FloatWordProps) {
   const ref = useRef<HTMLHeadingElement>(null);
 
@@ -43,8 +38,7 @@ export function ShatterWord({ text, className = '', play = true, delay = 0 }: Fl
           stagger: { each: 0.06, from: 'start' },
           ease: 'expo.out',
           onComplete: () => {
-            // Independent, very small drift. Each letter gets its own timing
-            // so the group never pulses together like one block.
+            // Per-letter drift timing.
             letters.forEach((letter, index) => {
               const direction = index % 2 === 0 ? 1 : -1;
               gsap.to(letter, {

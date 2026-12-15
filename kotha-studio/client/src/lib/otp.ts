@@ -85,7 +85,7 @@ function toUserRecord(raw: ServerUser): UserRecord | null {
     email,
     role,
     source: 'password',
-    // The local hash supports offline sign-in; the server remains the source of truth.
+    // Offline sign-in hash stuff.
     secret: '',
     createdAt: raw.createdAt ?? new Date().toISOString(),
     profile: raw.profile

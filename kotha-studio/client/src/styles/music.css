@@ -1,6 +1,4 @@
-/* --------------------------------------------------------------- room tone */
-/* A quiet speaker control for the public pages. It only appears where music
-   is allowed and never covers the bottom-right notification dock. */
+/* Speaker button stuff. */
 
 .sound {
   position: fixed;

@@ -1,13 +1,6 @@
 'use client';
 
-/**
- * React Bits — Aurora (https://reactbits.dev/backgrounds/aurora)
- * Vendored as TypeScript. See Aurora.LICENSE.
- *
- * Theme note: the auth art panel is always ink-dark, so the studio passes a
- * monochrome paper/graphite ramp and keeps the animation low and quiet. The
- * shader is unchanged from upstream apart from typing.
- */
+/** React Bits Aurora. Vendored, see Aurora.LICENSE. */
 import { useEffect, useRef, type CSSProperties } from 'react';
 import './Aurora.css';
 

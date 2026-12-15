@@ -1,4 +1,4 @@
-// currentColor keeps the drawing visible on a dark sheet instead of black-on-black.
+// currentColor for dark sheets.
 const INK = 'currentColor';
 
 /** A simplified version of the sheet, used inside the live-editing board. */

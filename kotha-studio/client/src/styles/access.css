@@ -1,7 +1,4 @@
-/* ---------------------------------------------------------------- access
-   Sign in, sign up and admin sign in. A dark ink panel on the left carries the
-   message and a small drawing; the right side is a plain, roomy form. The ink
-   panel stays dark in both themes so the pages feel like one product. */
+/* Access screens stuff. */
 
 .ax {
   --ax-dark: #131312;
@@ -37,8 +34,7 @@
   isolation: isolate;
 }
 
-/* React Bits Aurora, held behind the drafting grid in a mono paper/graphite
-   ramp. The art panel stays ink-dark in both themes, so it stays monochrome. */
+/* Aurora art behind the grid. */
 .ax-art .ax-art__aurora {
   position: absolute;
   inset: 0;

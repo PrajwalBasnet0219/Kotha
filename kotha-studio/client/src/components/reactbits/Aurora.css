@@ -1,6 +1,4 @@
-/* React Bits — Aurora container, unchanged from upstream. Local placement and
-   colour live in access.css so the art panel remains the single owner of its
-   background. See Aurora.LICENSE. */
+/* Aurora styles. Vendored. */
 
 .aurora-container {
   position: relative;

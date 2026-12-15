@@ -27,7 +27,7 @@ export function ProfileBoard({ user, own = false, onEdit, onSecurity }: Props) {
   const activity = myActivity.slice(0, 5);
   const isDesigner = user.role === 'designer';
   const avatar = profile.avatarData || profile.avatarUrl || null;
-  // A designer's board lists handed-over plans; a client sees everything they own.
+  // Board listing rules stuff.
   const shown = isDesigner ? ready : projects;
 
   const stats = isDesigner

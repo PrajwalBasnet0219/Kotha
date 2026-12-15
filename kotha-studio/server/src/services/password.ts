@@ -3,11 +3,7 @@ import bcrypt from 'bcryptjs';
 /** Work factor for every stored password. Deliberately slow. */
 const BCRYPT_ROUNDS = 12;
 
-/**
- * A real bcrypt hash of a throwaway string. When an email does not exist we
- * still run one comparison so that response timing does not reveal whether an
- * account exists. Never compare against a plain string or skip the work.
- */
+/** Dummy hash: equal timing for unknown emails. */
 const DUMMY_HASH = '$2a$12$G4P/efV3rGhDhIii.xPr4eHKJf8Dhx30nbM68/1AFvncUqlVUneqa';
 
 export const hashPassword = (password: string): Promise<string> => bcrypt.hash(password, BCRYPT_ROUNDS);

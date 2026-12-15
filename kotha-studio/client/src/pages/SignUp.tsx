@@ -97,7 +97,7 @@ export function SignUp() {
       return;
     }
 
-    // Verification on: only NOW reveal the six code boxes + send-code actions.
+    // Code boxes when verification on.
     setStep('code');
     setCooldown(RESEND_SECONDS);
     setNotice(`A 6-digit code is on its way to ${address}.`);

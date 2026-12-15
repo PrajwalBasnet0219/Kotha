@@ -1,10 +1,7 @@
 import mongoose, { Schema, type InferSchemaType, type Model } from 'mongoose';
 import { ROLES } from '@kotha/shared';
 
-/**
- * Unverified sign-up: the password is already hashed and a TTL index removes
- * abandoned requests once the code expires.
- */
+/** Pending sign-up stuff. */
 const signupRequestSchema = new Schema(
   {
     name: { type: String, required: true, trim: true, minlength: 2, maxlength: 60 },

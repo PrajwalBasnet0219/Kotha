@@ -36,8 +36,7 @@ export function Hero() {
   const [armed, setArmed] = useState(!introWillPlay());
   const [path, setPath] = useState('');
 
-  // Wait for the intro sheet to lift so the two animations don't race;
-  // the timeout arms the hero if the intro event is missed.
+  // Wait for intro lift first.
   useEffect(() => {
     if (ready.current) return;
     const arm = () => {
@@ -66,7 +65,7 @@ export function Hero() {
       const width = stage.clientWidth;
       const height = stage.clientHeight;
       const a = Math.min(width * (width < 640 ? 0.42 : 0.375), 640);
-      // A tall loop stops reading as a figure of eight on a phone, so cap by width too.
+      // Tall loop width cap.
       const b = Math.min(height * 0.62, width * 0.86, 780);
       const unit = width < 640 ? 0.72 : width < 1024 ? 0.86 : 1;
 
@@ -103,7 +102,7 @@ export function Hero() {
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(stage);
-    // The wordmark is measured in the fallback face; measure again once the serif loads.
+    // Remeasure with serif font.
     let cancelled = false;
     document.fonts?.ready.then(() => {
       if (!cancelled) measure();
@@ -114,7 +113,7 @@ export function Hero() {
     };
   }, []);
 
-  // Objects drift out and fade; the blueprint sheet is the next section's move.
+  // Hero exits into next section.
   useEffect(() => {
     const hero = heroRef.current;
     if (!hero) return;
@@ -178,8 +177,7 @@ export function Hero() {
           const px = cx + rx + Math.cos(item.scatterAngle) * item.scatterDist * drift;
           const py = cy + ry + bob + Math.sin(item.scatterAngle) * item.scatterDist * drift * 0.7;
 
-          // Upper arc crosses over the wordmark, the lower arc under it; keeping
-          // objects clear of the letterforms stops the name becoming a collage.
+          // Arcs cross over/under wordmark.
           const front = ry < 0;
           let clear = 1;
           if (word) {
