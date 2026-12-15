@@ -15,6 +15,8 @@ export function initSmoothScroll(): Lenis | null {
     syncTouch: false,
     touchMultiplier: 1.3,
     easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+    // Dialog cards scroll natively; Lenis must not hijack their wheel.
+    prevent: (node) => node.closest('.dialog__card') !== null,
   });
 
   if (!wired) {

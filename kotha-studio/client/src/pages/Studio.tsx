@@ -405,7 +405,7 @@ export function Studio() {
                       aria-label="Close plan details"
                       onClick={() => setDetailOpen(false)}
                     />
-                    <div ref={popupRef} className="dialog__card plan-popup" onScroll={updateScrollThumb}>
+                    <div ref={popupRef} className="dialog__card plan-popup" data-lenis-prevent onScroll={updateScrollThumb}>
                       <div className="plan-popup__track" aria-hidden="true">
                         <div
                           className="plan-popup__thumb"
