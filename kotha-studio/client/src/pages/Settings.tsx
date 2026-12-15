@@ -7,7 +7,6 @@ import {
   roleLabel,
   setUiSetting,
   signOutAll,
-  useDb,
   type UiSettings,
 } from '../lib/store';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
@@ -19,7 +18,6 @@ type Section = 'notifications' | 'appearance' | 'account';
 
 export function Settings() {
   const { user, signOut } = useAuth();
-  const db = useDb();
   const navigate = useNavigate();
   const [section, setSection] = useState<Section>('notifications');
   const [ui, setUi] = useState<UiSettings>(getUiSettings());
@@ -40,7 +38,6 @@ export function Settings() {
     </label>
   );
 
-  const activity = db.activity.filter((entry) => entry.actor === user.name).length;
 
   return (
     <div className="shell profile-shell">
@@ -105,15 +102,6 @@ export function Settings() {
               {switchRow('notifActivity', 'Plan activity', 'Walls, rooms and furniture changes')}
               {switchRow('notifListings', 'Listing approvals', 'When a market plan is approved or rejected')}
               {switchRow('notifHandover', 'Plan handovers', 'When a plan is marked ready')}
-            </section>
-            <section className="security-card">
-              <p className="mono profile-section__title">This device</p>
-              <p className="profile-card-page__lede">
-                {activity} activity entries on this device. Nothing is uploaded.
-              </p>
-              <Link className="btn btn--sm" to="/profile">
-                Open your board
-              </Link>
             </section>
           </div>
         ) : null}
