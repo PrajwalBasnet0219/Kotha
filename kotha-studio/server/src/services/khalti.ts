@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { env, khaltiEnabled } from '../config/env';
 import { badGateway, serviceUnavailable } from '../utils/errors';
+import { logger } from '../config/logger';
 
 /** Khalti payment stuff. Secret stays server-side. */
 
@@ -34,22 +35,31 @@ async function khaltiRequest(path: string, body: Record<string, unknown>): Promi
   const key = env.KHALTI_SECRET_KEY.trim();
   if (!key) throw serviceUnavailable('Online payments are not configured yet.');
 
-  let response: Response;
-  try {
-    response = await fetch(`${env.KHALTI_BASE_URL.replace(/\/$/, '')}${path}`, {
-      method: 'POST',
-      headers: {
-        Authorization: `key ${key}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(15_000),
-    });
-  } catch {
-    throw badGateway('Khalti could not be reached. Try again in a moment.');
+  const url = `${env.KHALTI_BASE_URL.replace(/\/$/, '')}${path}`;
+  let lastError: unknown;
+  // One retry: transient DNS/connect hiccups should not fail a purchase.
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          Authorization: `key ${key}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(15_000),
+      });
+      return { ok: response.ok, payload: (await response.json().catch(() => null)) as unknown };
+    } catch (err) {
+      lastError = err;
+      logger.warn(
+        { path, attempt, host: new URL(url).host, err: err instanceof Error ? `${err.name}: ${err.message}` : String(err) },
+        'khalti request failed',
+      );
+    }
   }
-
-  return { ok: response.ok, payload: (await response.json().catch(() => null)) as unknown };
+  void lastError;
+  throw badGateway('Khalti could not be reached. Try again in a moment.');
 }
 
 function gatewayDetail(payload: unknown): string {
