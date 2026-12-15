@@ -46,7 +46,7 @@ export type ProjectShare = {
   revoked?: boolean;
 };
 
-/** Public-facing detail a person can add to their account. No image uploads. */
+/** Public-facing detail a person can add to their account. Images sync as capped data URLs. */
 export type UserProfile = {
   headline?: string;
   studio?: string;
@@ -62,7 +62,7 @@ export type UserProfile = {
   bannerData?: string;
   /** External image URL, entered by the designer. */
   avatarUrl?: string;
-  /** Local data URL from a picked file. Stored on this device, never uploaded. */
+  /** Cropped photo data URL from a picked file; synced to the account. */
   avatarData?: string;
 };
 
@@ -81,6 +81,8 @@ export type UserRecord = {
   secret: string;
   createdAt: string;
   profile?: UserProfile;
+  /** Account preferences mirrored from the server (theme, music, layout). */
+  settings?: Record<string, unknown>;
   /** Soft delete: the account is hidden from the studio but the email stays reserved. */
   deletedAt?: string;
   /** Server verification status when known. */

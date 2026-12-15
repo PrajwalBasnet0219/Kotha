@@ -215,11 +215,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const remote = await serverSignIn(address, password);
         if (remote.ok) {
           const secret = await hashPassword(password);
+          // Keep any richer local profile fields the server copy lacks yet
+          // (e.g. a photo cropped before image sync existed).
+          const lp = found?.profile ?? {};
+          const rp = remote.user.profile ?? {};
           const local: UserRecord = {
             ...remote.user,
+            profile: {
+              ...lp,
+              ...rp,
+              avatarData: rp.avatarData || lp.avatarData,
+              bannerData: rp.bannerData || lp.bannerData,
+              avatarUrl: rp.avatarUrl || lp.avatarUrl,
+              bannerUrl: rp.bannerUrl || lp.bannerUrl,
+              headline: rp.headline || lp.headline,
+              studio: rp.studio || lp.studio,
+              location: rp.location || lp.location,
+              bio: rp.bio || lp.bio,
+              specialties: rp.specialties?.length ? rp.specialties : lp.specialties,
+            },
             role: isOwnerEmail(address) ? 'admin' : remote.user.role,
             secret,
           };
+          if (remote.user.settings) {
+            void import('../lib/studioSync').then((m) =>
+              m.applyAccountSettings(remote.user.settings),
+            );
+          }
+          // Upload any device-only photo from before image sync existed.
+          if (local.profile?.avatarData || local.profile?.bannerData) {
+            void import('../lib/designers').then(({ syncProfile }) =>
+              syncProfile({ name: local.name, profile: local.profile }),
+            );
+          }
           clearFailures(address);
           mutate((current) =>
             withActivity(
@@ -372,10 +400,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           'updated their profile',
         ),
       );
-      void import('../lib/designers').then(({ syncProfile }) => {
-        const { avatarData: _avatarData, bannerData: _bannerData, ...profile } = cleanProfile;
-        return syncProfile({ name: cleanName, profile });
-      });
+      void import('../lib/designers').then(({ syncProfile }) =>
+        syncProfile({ name: cleanName, profile: cleanProfile }),
+      );
       return { ok: true, user: { ...user, name: cleanName, profile: cleanProfile } };
     },
     [user],

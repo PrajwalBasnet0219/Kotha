@@ -1,4 +1,6 @@
-import { getDb, isOwnerEmail, mutate, type Activity, type ProjectRecord, type UserRecord } from './store';
+import { getDb, getUiSettings, isOwnerEmail, mutate, setUiSetting, type Activity, type ProjectRecord, type UserRecord } from './store';
+import { getTheme, setTheme } from './theme';
+import { MUSIC_MUTE_EVENT, MUSIC_VOLUME_KEY, readMusicMuted, writeMusicMuted } from './music';
 import { polygonArea } from '../blueprint/geometry';
 import { readAccessToken, writeAccessToken } from './tokenStore';
 
@@ -148,6 +150,7 @@ function mergeRemote(
   options: MergeRemoteOptions = {},
 ): void {
   if (!projects.length && !users.length && !activity.length) return;
+  let selfSettings: unknown;
   applyingRemote = true;
   try {
     mutate((current) => {
@@ -249,8 +252,12 @@ function mergeRemote(
           secret: existing?.secret ?? '',
           createdAt: remote.createdAt || existing?.createdAt || new Date(0).toISOString(),
           profile: { ...(existing?.profile ?? {}), ...(remote.profile ?? {}) },
+          settings: remote.settings ?? existing?.settings,
           deletedAt: existing?.deletedAt,
         });
+        if (id === sessionUserId() && remote.settings && typeof remote.settings === 'object') {
+          selfSettings = remote.settings;
+        }
         if (existing && existing.id !== id) userMap.delete(existing.id);
       }
 
@@ -286,6 +293,7 @@ function mergeRemote(
   } finally {
     applyingRemote = false;
   }
+  if (selfSettings) applyAccountSettings(selfSettings);
 }
 
 function currentUser(): UserRecord | null {
@@ -525,6 +533,101 @@ export async function fetchSharedPlan(projectId: string, share?: string | null):
   }
 }
 
+/* ---- account settings sync (theme, notifications, music, layout) ---- */
+
+type AccountSettings = {
+  theme?: string;
+  notifications?: Record<string, unknown>;
+  musicMuted?: boolean;
+  musicVolume?: number;
+  railCollapsed?: boolean;
+  sideCollapsed?: boolean;
+  adminChartType?: string;
+  adminChartMetric?: string;
+};
+
+let applyingSettings = false;
+let settingsHydrated = false;
+let settingsTimer: number | null = null;
+
+function readFlag(key: string): boolean | undefined {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw === null ? undefined : raw === '1';
+  } catch {
+    return undefined;
+  }
+}
+
+function snapshotSettings(): AccountSettings {
+  const out: AccountSettings = {
+    theme: getTheme(),
+    notifications: { ...getUiSettings() },
+    musicMuted: readMusicMuted(),
+  };
+  try {
+    const volume = Number(window.localStorage.getItem(MUSIC_VOLUME_KEY));
+    if (Number.isFinite(volume)) out.musicVolume = Math.min(1, Math.max(0, volume));
+    const rail = readFlag('kotha:rail-collapsed');
+    if (rail !== undefined) out.railCollapsed = rail;
+    const side = readFlag('kotha:side-collapsed');
+    if (side !== undefined) out.sideCollapsed = side;
+    const chartType = window.localStorage.getItem('kotha:admin-chart-type');
+    if (chartType) out.adminChartType = chartType;
+    const chartMetric = window.localStorage.getItem('kotha:admin-chart-metric');
+    if (chartMetric) out.adminChartMetric = chartMetric;
+  } catch {
+    /* private mode: theme/notifications/music still sync */
+  }
+  return out;
+}
+
+/** Apply server preferences locally without echoing them back as edits. */
+export function applyAccountSettings(raw: unknown): void {
+  if (!raw || typeof raw !== 'object') return;
+  const s = raw as AccountSettings;
+  settingsHydrated = true;
+  applyingSettings = true;
+  try {
+    if (s.theme === 'light' || s.theme === 'dark') setTheme(s.theme);
+    if (s.notifications && typeof s.notifications === 'object') {
+      for (const key of ['notifications', 'notifActivity', 'notifListings', 'notifHandover'] as const) {
+        const value = s.notifications[key];
+        if (typeof value === 'boolean') setUiSetting(key, value);
+      }
+    }
+    if (typeof s.musicMuted === 'boolean') writeMusicMuted(s.musicMuted);
+    try {
+      if (typeof s.musicVolume === 'number' && Number.isFinite(s.musicVolume)) {
+        window.localStorage.setItem(MUSIC_VOLUME_KEY, String(Math.min(1, Math.max(0, s.musicVolume))));
+      }
+      if (typeof s.railCollapsed === 'boolean') window.localStorage.setItem('kotha:rail-collapsed', s.railCollapsed ? '1' : '0');
+      if (typeof s.sideCollapsed === 'boolean') window.localStorage.setItem('kotha:side-collapsed', s.sideCollapsed ? '1' : '0');
+      if (typeof s.adminChartType === 'string' && s.adminChartType) window.localStorage.setItem('kotha:admin-chart-type', s.adminChartType);
+      if (typeof s.adminChartMetric === 'string' && s.adminChartMetric) window.localStorage.setItem('kotha:admin-chart-metric', s.adminChartMetric);
+    } catch {
+      /* private mode */
+    }
+  } finally {
+    applyingSettings = false;
+  }
+}
+
+function scheduleSettingsPush(): void {
+  // Only push after server settings have been seen once, so a fresh device
+  // cannot clobber newer server preferences before its first pull lands.
+  if (applyingSettings || !settingsHydrated || typeof window === 'undefined') return;
+  if (!sessionUserId()) return;
+  if (settingsTimer !== null) window.clearTimeout(settingsTimer);
+  settingsTimer = window.setTimeout(() => {
+    settingsTimer = null;
+    void authedRequest('/auth/me/settings', {
+      method: 'PUT',
+      body: JSON.stringify(snapshotSettings()),
+    });
+  }, 800);
+}
+
 export function startStudioSync(): () => void {
   if (started || typeof window === 'undefined') return () => undefined;
   started = true;
@@ -541,9 +644,14 @@ export function startStudioSync(): () => void {
     syncEtagUser = sessionUserId();
     void refreshStudio();
   };
+  const onPreference = () => scheduleSettingsPush();
   window.addEventListener('kotha:db-changed', onChange);
   window.addEventListener('kotha:blueprint-changed', onBlueprint);
   window.addEventListener('kotha:session-changed', onSession);
+  window.addEventListener('kotha:theme', onPreference);
+  window.addEventListener(MUSIC_MUTE_EVENT, onPreference);
+  window.addEventListener('kotha:settings', onPreference);
+  window.addEventListener('kotha:ui-preference', onPreference);
   void refreshStudio();
 
   // Changes push immediately; ETag makes periodic checks cheap; guards stop loops.
@@ -567,6 +675,12 @@ export function startStudioSync(): () => void {
     window.removeEventListener('kotha:db-changed', onChange);
     window.removeEventListener('kotha:blueprint-changed', onBlueprint);
     window.removeEventListener('kotha:session-changed', onSession);
+    window.removeEventListener('kotha:theme', onPreference);
+    window.removeEventListener(MUSIC_MUTE_EVENT, onPreference);
+    window.removeEventListener('kotha:settings', onPreference);
+    window.removeEventListener('kotha:ui-preference', onPreference);
+    if (settingsTimer !== null) window.clearTimeout(settingsTimer);
+    settingsTimer = null;
     stopped = true;
     window.removeEventListener('visibilitychange', tick);
     window.removeEventListener('focus', tick);

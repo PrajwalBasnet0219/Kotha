@@ -7,6 +7,7 @@ import {
   logout,
   me,
   updateMyProfile,
+  updateMySettings,
   otpRequest,
   otpVerify,
   passwordResetRequest,
@@ -46,4 +47,5 @@ authRouter.post('/logout', logout);
 authRouter.get('/me', authenticate, me);
 authRouter.post('/me/password', authenticate, validate({ body: changePasswordSchema }), changeMyPassword);
 authRouter.put('/me/profile', authenticate, updateMyProfile);
+authRouter.put('/me/settings', authenticate, updateMySettings);
 authRouter.delete('/me', authenticate, deleteMe);

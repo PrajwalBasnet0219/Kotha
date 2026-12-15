@@ -41,8 +41,20 @@ const startSession = (res: Response, session: authService.SessionPayload): void 
   res.cookie(REFRESH_COOKIE, session.refreshToken, refreshCookieOptions(session.refreshExpiresAt));
 };
 
-const sessionResponse = (session: authService.SessionPayload) => ({
-  user: session.user,
+/** Public user plus the account's own profile/settings, for sign-in responses. */
+const withAccountExtras = async (user: authService.PublicUser) => {
+  const doc = (await User.findById(user.id).lean().catch(() => null)) as
+    | { profile?: unknown; settings?: unknown }
+    | null;
+  return {
+    ...user,
+    profile: doc?.profile ?? {},
+    settings: doc?.settings ?? {},
+  };
+};
+
+const sessionResponse = async (session: authService.SessionPayload) => ({
+  user: await withAccountExtras(session.user),
   accessToken: session.accessToken,
   expiresIn: session.expiresIn,
 });
@@ -56,7 +68,7 @@ export const login = asyncHandler(async (req, res) => {
   const body = validated<LoginBody>(req, 'body');
   const session = await authService.login(body);
   startSession(res, session);
-  return ok(res, sessionResponse(session));
+  return ok(res, await sessionResponse(session));
 });
 
 export const otpRequest = asyncHandler(async (req, res) => {
@@ -69,7 +81,7 @@ export const otpVerify = asyncHandler(async (req, res) => {
   const body = validated<OtpVerifyBody>(req, 'body');
   const session = await authService.verifyOtp(body);
   startSession(res, session);
-  return ok(res, sessionResponse(session));
+  return ok(res, await sessionResponse(session));
 });
 
 /** Sign-up step 1: validate the details and email a 6-digit code. */
@@ -90,7 +102,7 @@ export const signupVerify = asyncHandler(async (req, res) => {
   const body = validated<SignupVerifyBody>(req, 'body');
   const session = await authService.verifySignup(body);
   startSession(res, session);
-  return created(res, sessionResponse(session));
+  return created(res, await sessionResponse(session));
 });
 
 export const passwordResetRequest = asyncHandler(async (req, res) => {
@@ -119,7 +131,7 @@ export const refresh = asyncHandler(async (req, res) => {
   }
   const session = await authService.refresh(token);
   startSession(res, session);
-  return ok(res, sessionResponse(session));
+  return ok(res, await sessionResponse(session));
 });
 
 /** Account removal is disabled while soft-lock is on. */
@@ -145,7 +157,7 @@ export const logout = asyncHandler(async (req, res) => {
 export const me = asyncHandler(async (req, res) => {
   if (!req.user) throw unauthorized();
   const user = await authService.getMe(String(req.user._id));
-  return ok(res, { user });
+  return ok(res, { user: await withAccountExtras(user) });
 });
 
 export const changeMyPassword = asyncHandler(async (req, res) => {
@@ -155,18 +167,63 @@ export const changeMyPassword = asyncHandler(async (req, res) => {
   return ok(res, { changed: true });
 });
 
+const RASTER_DATA_URL = /^data:image\/(png|jpe?g|webp);base64,[a-z0-9+/=\s]+$/i;
+const isRasterData = (value: unknown, maxChars: number): value is string =>
+  typeof value === 'string' && value.length <= maxChars && RASTER_DATA_URL.test(value);
+const isHttpsUrl = (value: unknown): value is string =>
+  typeof value === 'string' && /^https:\/\/[^\s]+$/i.test(value);
+
 export const updateMyProfile = asyncHandler(async (req, res) => {  if (!req.user) throw unauthorized();
   const name = typeof req.body?.name === 'string' ? req.body.name.trim().slice(0, 60) : undefined;
   const profile = req.body?.profile && typeof req.body.profile === 'object' ? req.body.profile : undefined;
   const update: Record<string, unknown> = {};
   if (name && name.length >= 2) update.name = name;
   if (profile) {
-    // Local-only image data never leaves the device.
-    const { avatarData: _avatarData, bannerData: _bannerData, ...rest } = profile as Record<string, unknown>;
+    // Cropped photos sync as capped raster data URLs; anything else is dropped.
+    const rest: Record<string, unknown> = { ...(profile as Record<string, unknown>) };
+    if ('avatarData' in rest && !isRasterData(rest.avatarData, 350_000)) delete rest.avatarData;
+    if ('bannerData' in rest && !isRasterData(rest.bannerData, 900_000)) delete rest.bannerData;
+    if ('avatarUrl' in rest && !isHttpsUrl(rest.avatarUrl) && !isRasterData(rest.avatarUrl, 350_000)) delete rest.avatarUrl;
+    if ('bannerUrl' in rest && !isHttpsUrl(rest.bannerUrl) && !isRasterData(rest.bannerUrl, 900_000)) delete rest.bannerUrl;
     update.profile = rest;
+    // Keep the top-level avatar in step for admin/sign-in surfaces.
+    if ('avatarUrl' in rest) update.avatarUrl = isHttpsUrl(rest.avatarUrl) ? rest.avatarUrl : '';
   }
   const user = await User.findByIdAndUpdate(String(req.user._id), update, { new: true });
   if (!user) throw unauthorized();
   emitSyncChanged('profile', { actorId: String(req.user._id) });
   return ok(res, { user: { ...authService.toPublicUser(user), profile: (user as unknown as { profile?: unknown }).profile ?? {} } });
+});
+
+/** Account preferences synced across devices. Allow-listed keys only. */
+export const updateMySettings = asyncHandler(async (req, res) => {
+  if (!req.user) throw unauthorized();
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const patch: Record<string, unknown> = {};
+  if (body.theme === 'light' || body.theme === 'dark') patch.theme = body.theme;
+  if (typeof body.musicMuted === 'boolean') patch.musicMuted = body.musicMuted;
+  if (typeof body.musicVolume === 'number' && Number.isFinite(body.musicVolume)) {
+    patch.musicVolume = Math.min(1, Math.max(0, body.musicVolume));
+  }
+  if (typeof body.railCollapsed === 'boolean') patch.railCollapsed = body.railCollapsed;
+  if (typeof body.sideCollapsed === 'boolean') patch.sideCollapsed = body.sideCollapsed;
+  if (typeof body.adminChartType === 'string' && body.adminChartType.length <= 20) patch.adminChartType = body.adminChartType;
+  if (typeof body.adminChartMetric === 'string' && body.adminChartMetric.length <= 40) patch.adminChartMetric = body.adminChartMetric;
+  if (body.notifications && typeof body.notifications === 'object') {
+    const notes: Record<string, boolean> = {};
+    for (const key of ['notifications', 'notifActivity', 'notifListings', 'notifHandover']) {
+      const value = (body.notifications as Record<string, unknown>)[key];
+      if (typeof value === 'boolean') notes[key] = value;
+    }
+    if (Object.keys(notes).length) patch.notifications = notes;
+  }
+  const current = (await User.findById(String(req.user._id)).select('settings').lean()) as { settings?: Record<string, unknown> } | null;
+  const merged: Record<string, unknown> = {
+    ...(current?.settings ?? {}),
+    ...patch,
+    notifications: { ...((current?.settings?.notifications as Record<string, unknown>) ?? {}), ...((patch.notifications as Record<string, unknown>) ?? {}) },
+  };
+  const user = await User.findByIdAndUpdate(String(req.user._id), { settings: merged }, { new: true });
+  if (!user) throw unauthorized();
+  return ok(res, { settings: merged });
 });

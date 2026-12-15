@@ -1,5 +1,6 @@
 import type { UserProfile, UserRecord } from './store';
 import { readAccessToken } from './tokenStore';
+import { refreshAccessToken } from './studioSync';
 
 const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined)?.trim() || '/api/v1').replace(/\/$/, '');
 
@@ -39,10 +40,10 @@ export async function fetchServerDesigners(): Promise<UserRecord[] | null> {
   }
 }
 
-/** Best-effort sync of public profile fields to the server. */
+/** Sync public profile fields (incl. cropped photo data) to the server. */
 export async function syncProfile(payload: { name?: string; profile?: UserProfile }): Promise<void> {
-  try {
-    await fetch(`${API_BASE}/auth/me/profile`, {
+  const send = () =>
+    fetch(`${API_BASE}/auth/me/profile`, {
       method: 'PUT',
       credentials: 'include',
       headers: {
@@ -51,6 +52,14 @@ export async function syncProfile(payload: { name?: string; profile?: UserProfil
       },
       body: JSON.stringify(payload),
     });
+  try {
+    let response = await send();
+    if (response.status === 401 && (await refreshAccessToken())) {
+      response = await send();
+    }
+    if (!response.ok) {
+      console.warn(`[kotha] profile sync failed (${response.status}); local profile kept, will retry on next save.`);
+    }
   } catch {
     /* offline: local profile still applies */
   }

@@ -365,6 +365,8 @@ async function syncPayload(
   }));
 
   const owners = [...new Set(projectDocs.map((doc) => String(doc.ownerId ?? '')).filter(Boolean))];
+  // Always include self so profile/settings sync even with no plans yet.
+  if (userId && !owners.includes(userId)) owners.push(userId);
   const userDocs = owners.length ? await User.find({ _id: { $in: owners } }).lean().catch(() => []) : [];
   const users = userDocs.map((user) => ({
     id: String(user._id),
@@ -375,6 +377,8 @@ async function syncPayload(
     source: user.source,
     createdAt: (user as unknown as { createdAt?: Date }).createdAt?.toISOString?.() ?? new Date(0).toISOString(),
     profile: (user as unknown as { profile?: unknown }).profile ?? {},
+    // Preferences are private: only the account itself receives them.
+    settings: String(user._id) === userId ? ((user as unknown as { settings?: unknown }).settings ?? {}) : undefined,
   }));
 
   return { projects, activity, users, role: reqUser?.role ?? 'client', userId };

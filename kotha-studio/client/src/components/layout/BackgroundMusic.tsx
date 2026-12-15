@@ -202,6 +202,7 @@ export function BackgroundMusic() {
     } catch {
       /* private mode: the session still works */
     }
+    window.dispatchEvent(new CustomEvent('kotha:ui-preference'));
   }, [level]);
 
   // Mute is a hard stop. A 2.2 s fade is right when the route changes, but a

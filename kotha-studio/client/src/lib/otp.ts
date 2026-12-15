@@ -18,6 +18,8 @@ type ServerUser = {
   isVerified?: boolean;
   createdAt?: string;
   avatarUrl?: string;
+  profile?: import('./store').UserProfile;
+  settings?: Record<string, unknown>;
 };
 
 type SessionBody = {
@@ -86,7 +88,12 @@ function toUserRecord(raw: ServerUser): UserRecord | null {
     // The local hash supports offline sign-in; the server remains the source of truth.
     secret: '',
     createdAt: raw.createdAt ?? new Date().toISOString(),
-    profile: raw.avatarUrl ? { avatarUrl: raw.avatarUrl } : undefined,
+    profile: raw.profile
+      ? { ...raw.profile, avatarUrl: raw.profile.avatarUrl ?? raw.avatarUrl ?? undefined }
+      : raw.avatarUrl
+        ? { avatarUrl: raw.avatarUrl }
+        : undefined,
+    settings: raw.settings && typeof raw.settings === 'object' ? raw.settings : undefined,
   };
 }
 

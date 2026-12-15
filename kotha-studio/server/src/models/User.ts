@@ -44,8 +44,10 @@ const userSchema = new Schema(
     adminOtpAttempts: { type: Number, default: 0, select: false },
     adminOtpSentAt: { type: Date, default: null, select: false },
     isActive: { type: Boolean, default: true },
-    // Public designer profile fields, synced from the client; local-only image data is excluded.
+    // Public designer profile fields, synced from the client (incl. capped raster image data URLs).
     profile: { type: Schema.Types.Mixed, default: {} },
+    // Private account preferences (theme, notifications, music, layout), synced across devices.
+    settings: { type: Schema.Types.Mixed, default: {} },
     roleAudit: {
       type: [{ role: String, note: String, by: { type: Schema.Types.ObjectId, ref: 'User' }, at: Date }],
       default: [],
