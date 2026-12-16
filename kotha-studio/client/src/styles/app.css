@@ -845,7 +845,6 @@
   color: var(--ink-38);
   font-size: 10px;
   letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .plan-card__status {
@@ -910,7 +909,6 @@
   border-top: 1px solid var(--hair);
   font-size: 11px;
   letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--ink-38);
 }
 
@@ -1191,7 +1189,6 @@
   font-family: var(--font-mono);
   font-size: 10.5px;
   letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--ink-55);
   cursor: pointer;
   transition: border-color 0.18s, color 0.18s, background-color 0.18s;
@@ -1613,7 +1610,6 @@
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 
 .pill--published {
@@ -1821,7 +1817,6 @@
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .account__menu {
@@ -2794,7 +2789,6 @@
   border-top: 1px dashed var(--hair);
   font-size: 10.5px;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--ink);
 }
 
@@ -2856,7 +2850,6 @@
   cursor: pointer;
   font-size: 10.5px;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--ink-55);
 }
 
@@ -3186,7 +3179,6 @@
 .stat__label {
   font-size: 10px;
   letter-spacing: 0.2em;
-  text-transform: uppercase;
   color: var(--ink-38);
 }
 
@@ -3258,7 +3250,6 @@
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.14em;
-  text-transform: uppercase;
   margin-right: 8px;
   white-space: nowrap;
 }
