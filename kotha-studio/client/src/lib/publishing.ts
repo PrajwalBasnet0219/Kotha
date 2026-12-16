@@ -335,7 +335,9 @@ export function reviewProject(
             return stamp(setState(entry, 'changes-requested'), actor, 'Changes requested', note);
           }
           if (decision === 'reject') {
-            return stamp(setState(entry, 'rejected'), actor, 'Rejected', note);
+            const rejected = stamp(setState(entry, 'rejected'), actor, 'Rejected', note);
+            // off the shelf stuff
+            return entry.listing ? { ...rejected, listing: { ...entry.listing, status: 'rejected' as const } } : rejected;
           }
           if (decision === 'publish') {
             const published = stamp(setState(entry, 'published'), actor, 'Published to the library', note);

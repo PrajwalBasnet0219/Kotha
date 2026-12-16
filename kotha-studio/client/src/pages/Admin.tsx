@@ -349,7 +349,7 @@ export function Admin() {
       pushNotice(result.error ?? 'That plan cannot be rejected yet.', 'error');
       return;
     }
-    pushNotice(`Rejected “${project.name}” in the review log.`, 'ok');
+    pushNotice(`Rejected “${project.name}” - moved to exile.`, 'ok');
   };
 
   const removeProject = (id: string) => {    const project = db.projects.find((entry) => entry.id === id);
@@ -973,7 +973,7 @@ export function Admin() {
                     [
                       ['pending', 'Pending', listingCounts.pending],
                       ['published', 'Published', listingCounts.published],
-                      ['rejected', 'Rejected', listingCounts.rejected],
+                      ['rejected', 'Exile', listingCounts.rejected],
                       ['all', 'All', stats.listings],
                     ] as const
                   ).map(([id, label, count]) => (
@@ -998,6 +998,9 @@ export function Admin() {
                   />
                 </label>
               </div>
+              {marketFilter === 'rejected' ? (
+                <p className="mono empty-inline">Exiled plans are off the market shelf and cannot be bought.</p>
+              ) : null}
               <div className="admin-table-wrap">
                 <table className="admin-table">
                   <thead>
@@ -1026,7 +1029,7 @@ export function Admin() {
                           <td className="mono">NPR {project.listing?.price.toLocaleString()}</td>
                           <td>
                             <span className="admin-status-chip" data-status={project.listing?.status}>
-                              {project.listing?.status}
+                              {project.listing?.status === 'rejected' ? 'exiled' : project.listing?.status}
                             </span>
                           </td>
                           <td className="mono">{project.likes?.length ?? 0}</td>
@@ -1055,7 +1058,12 @@ export function Admin() {
                             >
                               {project.listing?.status === 'published' ? 'Published' : 'Publish'}
                             </button>
-                            <button type="button" className="btn btn--sm admin-act--danger" onClick={() => rejectListing(project)}>
+                            <button
+                              type="button"
+                              className="btn btn--sm admin-act--danger"
+                              onClick={() => rejectListing(project)}
+                              disabled={project.listing?.status === 'rejected'}
+                            >
                               Reject
                             </button>
                           </td>
