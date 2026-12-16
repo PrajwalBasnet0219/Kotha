@@ -5,12 +5,13 @@ import { ThemeToggle } from '../ui/ThemeToggle';
 import { AccountMenu } from './AccountMenu';
 import { startScroll, stopScroll } from '../../lib/smooth';
 
-const LINKS = [
+const LINKS: Array<{ href: string; label: string; id: string; route?: boolean }> = [
   { href: '#blueprint', label: 'Blueprint', id: 'blueprint' },
   { href: '#room', label: 'Room', id: 'room' },
   { href: '#workspace', label: 'Workspace', id: 'workspace' },
   { href: '#showcase', label: 'Showcase', id: 'showcase' },
   { href: '#studio', label: 'Studio', id: 'studio' },
+  { href: '/market', label: 'Market', id: 'market', route: true },
 ];
 
 export function Nav() {
@@ -92,20 +93,27 @@ export function Nav() {
         </a>
 
         <nav className="nav__menu" aria-label="Sections">
-          {LINKS.map((link, index) => (
-            <a
-              key={link.id}
-              href={link.href}
-              className={active === link.id ? 'is-active' : ''}
-              onClick={(event) => {
-                event.preventDefault();
-                go(link.href);
-              }}
-            >
-              <span className="nav__index">{String(index + 1).padStart(2, '0')}</span>
-              {link.label}
-            </a>
-          ))}
+          {LINKS.map((link, index) =>
+            link.route ? (
+              <Link key={link.id} to={link.href} className={active === link.id ? 'is-active' : ''}>
+                <span className="nav__index">{String(index + 1).padStart(2, '0')}</span>
+                {link.label}
+              </Link>
+            ) : (
+              <a
+                key={link.id}
+                href={link.href}
+                className={active === link.id ? 'is-active' : ''}
+                onClick={(event) => {
+                  event.preventDefault();
+                  go(link.href);
+                }}
+              >
+                <span className="nav__index">{String(index + 1).padStart(2, '0')}</span>
+                {link.label}
+              </a>
+            ),
+          )}
         </nav>
 
         <div className="nav__actions">
@@ -140,19 +148,26 @@ export function Nav() {
 
       <div id="nav-sheet" className={`nav-sheet ${open ? 'is-open' : ''}`} aria-hidden={!open} inert={!open}>
         <div className="nav-sheet__inner">
-          {LINKS.map((link, index) => (
-            <a
-              key={link.id}
-              href={link.href}
-              onClick={(event) => {
-                event.preventDefault();
-                go(link.href);
-              }}
-            >
-              <span>{String(index + 1).padStart(2, '0')}</span>
-              {link.label}
-            </a>
-          ))}
+          {LINKS.map((link, index) =>
+            link.route ? (
+              <Link key={link.id} to={link.href} onClick={() => setOpen(false)}>
+                <span>{String(index + 1).padStart(2, '0')}</span>
+                {link.label}
+              </Link>
+            ) : (
+              <a
+                key={link.id}
+                href={link.href}
+                onClick={(event) => {
+                  event.preventDefault();
+                  go(link.href);
+                }}
+              >
+                <span>{String(index + 1).padStart(2, '0')}</span>
+                {link.label}
+              </a>
+            ),
+          )}
           <div className="nav-sheet__foot">
             <ThemeToggle />
             {user ? (
