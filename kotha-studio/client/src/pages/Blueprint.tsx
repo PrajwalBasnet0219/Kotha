@@ -1326,7 +1326,9 @@ export function Blueprint() {
                 ? 'Click an object, drag to move it, or drag empty space to select an area'
                 : tool === 'wall'
                   ? 'Click points · click the first point to close the room'
-                  : tool === 'room' || tool === 'stair'
+                  : tool === 'room'
+                    ? 'Drag a rectangle, or click points · click the first point to close (3+ walls)'
+                    : tool === 'stair'
                     ? 'Drag a rectangle on the sheet'
                     : tool === 'door' || tool === 'window'
                       ? `Click a wall to place the ${tool}`

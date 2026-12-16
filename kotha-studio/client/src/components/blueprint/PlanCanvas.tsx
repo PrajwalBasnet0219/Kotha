@@ -434,6 +434,15 @@ export function PlanCanvas({
   /** object pointer outlined stuff */
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [rectStart, setRectStart] = useState<Pt | null>(null);
+  // click vs drag stuff
+  const rectAnchor = useRef<{ x: number; y: number } | null>(null);
+
+  // fresh tool stuff
+  useEffect(() => {
+    setDraft([]);
+    setRectStart(null);
+    rectAnchor.current = null;
+  }, [tool]);
   const [measureStart, setMeasureStart] = useState<Pt | null>(null);
   const [measureEnd, setMeasureEnd] = useState<Pt | null>(null);
   const [sketchDraft, setSketchDraft] = useState<Pt[]>([]);
@@ -795,7 +804,26 @@ export function PlanCanvas({
       setDraft([...draft, next]);
       return;
     }
-    if (tool === 'room' || tool === 'stair' || tool === 'balcony') {
+    if (tool === 'room') {
+      // polygon points stuff
+      if (draft.length > 0) {
+        if (dist(p, draft[0]) < 350 && draft.length >= 3) {
+          finishWallRun([...draft, draft[0]]);
+          return;
+        }
+        if (dist(p, draft[draft.length - 1]) < MIN_WALL) {
+          onStatus(`Walls need at least ${MIN_WALL} mm between points.`, 'error');
+          return;
+        }
+        setDraft([...draft, p]);
+        return;
+      }
+      setRectStart(p);
+      rectAnchor.current = { x: event.clientX, y: event.clientY };
+      setHover(p);
+      return;
+    }
+    if (tool === 'stair' || tool === 'balcony') {
       setRectStart(p);
       setHover(p);
       return;
@@ -1139,7 +1167,16 @@ export function PlanCanvas({
       return;
     }
     if (rectStart) {
-      finishRect(rectStart, snapPt(toWorld(event)));
+      const anchor = rectAnchor.current;
+      const dragged = anchor ? Math.hypot(event.clientX - anchor.x, event.clientY - anchor.y) > 6 : true;
+      if (dragged) {
+        finishRect(rectStart, snapPt(toWorld(event)));
+        setDraft([]);
+      } else if (tool === 'room') {
+        // plain click starts a polygon
+        setDraft([rectStart]);
+      }
+      rectAnchor.current = null;
       setRectStart(null);
     }
   };
@@ -1267,7 +1304,9 @@ export function PlanCanvas({
     draft.length > 0 && hover
       ? tool === 'wall'
         ? snapWithAngle(draft[draft.length - 1], hover)
-        : null
+        : tool === 'room'
+          ? hover
+          : null
       : null;
 
   const rectPreview =
