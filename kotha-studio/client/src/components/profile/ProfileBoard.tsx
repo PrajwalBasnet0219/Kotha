@@ -45,9 +45,16 @@ export function ProfileBoard({ user, own = false, onEdit, onSecurity }: Props) {
       ];
 
   return (
-    <div className="board">
+    <div className="board"
+      onMouseMove={(e) => {
+        const card = (e.target as HTMLElement).closest<HTMLElement>('[data-glow]');
+        if (!card) return;
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${((e.clientX - r.left) / r.width) * 100}%`);
+        card.style.setProperty('--my', `${((e.clientY - r.top) / r.height) * 100}%`);
+      }}>
       <aside className="board__side">
-        <section className="board-card board-card--identity">
+        <section data-glow className="board-card board-card--identity">
           <div className="board-monogram">
             <Monogram user={user} avatar={avatar} size="lg" />
           </div>
@@ -103,7 +110,7 @@ export function ProfileBoard({ user, own = false, onEdit, onSecurity }: Props) {
         </section>
 
         {isDesigner ? (
-          <section className="board-card">
+          <section data-glow className="board-card">
             <p className="mono board-card__title">About</p>
             <p className="board-about">
               {profile.bio ||
@@ -120,7 +127,7 @@ export function ProfileBoard({ user, own = false, onEdit, onSecurity }: Props) {
             ) : null}
           </section>
         ) : (
-          <section className="board-card">
+          <section data-glow className="board-card">
             <p className="mono board-card__title">Details</p>
             <dl className="board-details">
               <div><dt>City</dt><dd>{profile.location || '—'}</dd></div>
@@ -132,7 +139,7 @@ export function ProfileBoard({ user, own = false, onEdit, onSecurity }: Props) {
         )}
 
         {own ? (
-          <section className="board-card">
+          <section data-glow className="board-card">
             <p className="mono board-card__title">Shortcuts</p>
             <ul className="board-shortcuts">
               <li>
@@ -169,7 +176,7 @@ export function ProfileBoard({ user, own = false, onEdit, onSecurity }: Props) {
       <div className="board__main">
         <div className="board-stats">
           {stats.map((stat) => (
-            <section key={stat.label} className="board-card board-stat">
+            <section key={stat.label} data-glow className="board-card board-stat">
               <p className="mono board-stat__label">{stat.label}</p>
               <p className="board-stat__value">{stat.value}</p>
               <p className="mono board-stat__note">{stat.note}</p>
@@ -177,8 +184,8 @@ export function ProfileBoard({ user, own = false, onEdit, onSecurity }: Props) {
           ))}
         </div>
 
-        <section className="board-card">
-          <div className="board-card__head">
+        <section data-glow className="board-card">
+          <div data-glow className="board-card__head">
             <p className="mono board-card__title">
               {isDesigner ? 'Ready plans' : 'My plans'}
             </p>
@@ -226,8 +233,8 @@ export function ProfileBoard({ user, own = false, onEdit, onSecurity }: Props) {
         </section>
 
         {isDesigner && listed.length ? (
-          <section className="board-card">
-            <div className="board-card__head">
+          <section data-glow className="board-card">
+            <div data-glow className="board-card__head">
               <p className="mono board-card__title">Market listings</p>
               <Link className="mono board-plan__open" to="/market">
                 Open market →
@@ -260,8 +267,8 @@ export function ProfileBoard({ user, own = false, onEdit, onSecurity }: Props) {
           </section>
         ) : null}
 
-        <section className="board-card">
-          <div className="board-card__head">
+        <section data-glow className="board-card">
+          <div data-glow className="board-card__head">
             <p className="mono board-card__title">
               {isDesigner ? 'In progress' : 'Recent activity'}
             </p>

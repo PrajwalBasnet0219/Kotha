@@ -530,7 +530,6 @@
   font-family: var(--font-mono);
   font-size: 9.5px;
   letter-spacing: 0.22em;
-  text-transform: uppercase;
   color: var(--ink-38);
 }
 
@@ -592,7 +591,6 @@
   font-family: var(--font-mono);
   font-size: 9.5px;
   letter-spacing: 0.22em;
-  text-transform: uppercase;
   color: var(--ink-38);
 }
 
@@ -2688,7 +2686,6 @@
 .publish-flow__kicker {
   font-size: 10px;
   letter-spacing: 0.14em;
-  text-transform: uppercase;
   color: var(--ink-38);
 }
 
@@ -3156,7 +3153,6 @@
 
 /* ---- admin control sheet: reference layout, current fonts ---- */
 .shell__kicker {
-  text-transform: uppercase;
   letter-spacing: 0.22em;
 }
 
@@ -3581,7 +3577,6 @@
   font-family: var(--font-mono);
   font-size: 15px;
   letter-spacing: 0.1em;
-  text-transform: uppercase;
   fill: var(--ink-55);
 }
 
