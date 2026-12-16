@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import dotenv from 'dotenv';
 
-// Read server/.env then repo/.env; secrets stay out of git.
+// env loading stuff
 dotenv.config({ path: ['.env', '../.env'] });
 
 /** Fail fast: the API refuses to boot with a missing or malformed environment. */
@@ -10,20 +10,20 @@ const schema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   CLIENT_URL: z.string().url().default('http://localhost:5173'),
 
-  // MONGO_URI preferred; MONGODB_URI (e.g. from Atlas) is an alias.
+  // mongo uri alias
   MONGO_URI: z.string().min(1).optional(),
   MONGODB_URI: z.string().optional().default(''),
-  // Env stuff. Secrets never logged.
+  // env secrets stuff
   MONGODB_USERNAME: z.string().optional().default(''),
   MONGODB_PASSWORD: z.string().optional().default(''),
 
-  // Prod secrets must be real.
+  // prod secrets required
   JWT_ACCESS_SECRET: z.string().optional(),
   JWT_REFRESH_SECRET: z.string().optional(),
   ACCESS_TOKEN_TTL: z.string().default('15m'),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(30).default(7),
 
-  // Proxy hops vary (Cloudflare/Vercel); a hardcoded `1` is wrong.
+  // proxy hops stuff
   TRUST_PROXY: z.string().default('1'),
 
   SMTP_HOST: z.string().optional().default(''),
@@ -127,7 +127,7 @@ function resolveMongoUri(data: {
   const user = (data.MONGODB_USERNAME ?? '').trim();
   const pass = (data.MONGODB_PASSWORD ?? '').trim();
 
-  // Only rewrite a well-formed URL.
+  // rewrite valid urls only
   let url: URL;
   try {
     url = new URL(base);
@@ -135,13 +135,13 @@ function resolveMongoUri(data: {
     return base;
   }
 
-  // Node percent-encodes userinfo; explicit credentials win over the URI.
+  // credentials win stuff
   if (user) url.username = user;
   if (pass) url.password = pass;
-  // Mongo defaults to `test` when no database is named.
+  // default db kotha
   if (url.pathname === '' || url.pathname === '/') url.pathname = '/kotha';
 
-  // Re-assemble; strip a trailing '?' when there are no query params.
+  // uri tidy stuff
   let out = url.toString();
   out = out.replace(/\?$/, '');
   return out;

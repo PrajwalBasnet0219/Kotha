@@ -289,7 +289,7 @@ function previewBlueprint(raw: unknown): Record<string, unknown> | null {
       walls: floor.walls ?? [],
       openings: floor.openings ?? [],
       rooms: floor.rooms ?? [],
-      // Paid content (stripped from public preview).
+      // paid content stripped
       furniture: [],
       notes: [],
       sketches: [],
@@ -349,7 +349,7 @@ async function syncPayload(
     }
     shaped.invited = invited;
     shaped.invitedExpiresAt = invited ? collaboratorExpiresAt(doc as unknown as { collaboratorExpiresAt?: Record<string, string> }, userId) : undefined;
-    // Invited collaborators edit via the live room, not this snapshot.
+    // collaborators edit live
     if (!mine && !isAdmin) shaped.remoteOnly = true;
     return shaped;
   });
@@ -365,19 +365,19 @@ async function syncPayload(
   }));
 
   const owners = [...new Set(projectDocs.map((doc) => String(doc.ownerId ?? '')).filter(Boolean))];
-  // Always include self so profile/settings sync even with no plans yet.
+  // always include self
   if (userId && !owners.includes(userId)) owners.push(userId);
   const userDocs = owners.length ? await User.find({ _id: { $in: owners } }).lean().catch(() => []) : [];
   const users = userDocs.map((user) => ({
     id: String(user._id),
     name: user.name,
-    // Email visible only to self/admin.
+    // email self/admin only
     email: isAdmin || String(user._id) === userId ? user.email : '',
     role: user.role,
     source: user.source,
     createdAt: (user as unknown as { createdAt?: Date }).createdAt?.toISOString?.() ?? new Date(0).toISOString(),
     profile: (user as unknown as { profile?: unknown }).profile ?? {},
-    // Preferences are private: only the account itself receives them.
+    // settings self only
     settings: String(user._id) === userId ? ((user as unknown as { settings?: unknown }).settings ?? {}) : undefined,
   }));
 
@@ -462,7 +462,7 @@ studioRouter.get(
   authenticate,
   asyncHandler(async (req, res) => {
     const payload = await syncPayload(req.user, isAdminUser(req.user));
-    // Conditional re-sync: unchanged polls return 304 (private ETag).
+    // etag 304 stuff
     const etag = `"${createHash('sha256').update(JSON.stringify(payload)).digest('hex').slice(0, 32)}"`;
     res.setHeader('ETag', etag);
     res.setHeader('Cache-Control', 'private, no-cache');
@@ -491,7 +491,7 @@ studioRouter.post(
       (removedTombstones as Array<{ projectId?: string }>).map((entry) => entry.projectId ?? '').filter(Boolean),
     );
 
-    // Per-project isolation: one bad record must not abort the rest.
+    // per-plan isolation stuff
     let syncFailures = 0;
     for (const incoming of body.projects as StudioProjectInput[]) {
       try {
@@ -505,13 +505,13 @@ studioRouter.post(
       const actualOwner = isAdmin && owner ? owner : userName;
 
       const existing = await StudioProject.findOne({ projectId }).lean();
-      // Never let one account overwrite another account's sheet.
+      // no cross-account overwrite
       if (existing && String(existing.ownerId) !== actualOwnerId && !isAdmin) continue;
 
       const requestedListing = incoming.listing;
       let safeListing = requestedListing;
       if (requestedListing && requestedListing !== null && !isAdmin) {
-        // Non-admins can't publish/reject via crafted sync; only submit/resend.
+        // non-admin publish blocked
         const currentListing = (existing?.listing as { status?: string } | null)?.status ?? 'pending';
         const requestedStatus = requestedListing.status;
         safeListing = {
@@ -523,14 +523,14 @@ studioRouter.post(
                 : currentListing
               : requestedStatus,
         };
-        // Live published price is admin-owned.
+        // live price locked
         const live = existing?.listing as { status?: string; price?: number } | null | undefined;
         if (live?.status === 'published') {
           safeListing = { ...safeListing, price: Number(live.price ?? 0) };
         }
       }
 
-      // Last-write-wins: stale cached sync must not revert newer metadata.
+      // newer metadata wins
       const incomingMs = incoming.updatedAt ? Date.parse(incoming.updatedAt) : NaN;
       const existingMs = existing?.updatedAt ? Date.parse(existing.updatedAt) : NaN;
       const stale =
@@ -544,7 +544,7 @@ studioRouter.post(
         if (requestedLifecycle === 'published' || requestedLifecycle === 'approved') {
           safeLifecycle = existingLifecycle;
         }
-        // Review states require a real guide price.
+        // review needs price
         const reviewStates = ['submitted', 'in-review', 'approved', 'published'];
         const knownPrice = Number(
           (requestedListing as { price?: number } | null | undefined)?.price ??
@@ -556,7 +556,7 @@ studioRouter.post(
         }
       }
 
-      // Merge review log by id; never drop existing entries.
+      // merge reviews by id
       const reviewMap = new Map<string, Record<string, unknown>>();
       for (const rawEntry of (existing?.reviews ?? []) as Array<Record<string, unknown>>) {
         const key = String(rawEntry.id ?? '');
@@ -567,7 +567,7 @@ studioRouter.post(
       }
       for (const entry of (incoming.reviews ?? []).slice(0, 100)) {
         const id = entry.id || `rev_${randomBytes(6).toString('hex')}`;
-        // Reviews are append-only; keep stored actor/action/time.
+        // reviews append-only
         if (reviewMap.has(id)) continue;
         reviewMap.set(id, {
           id,
@@ -583,14 +583,14 @@ studioRouter.post(
 
       const update: Record<string, unknown> = {
         projectId,
-        // Likes change only via the like endpoint.
+        // likes via endpoint only
         likes: existing?.likes ?? incoming.likes ?? [],
         reviews,
-        // Share tokens are issued only by the share endpoint.
+        // share tokens endpoint only
         share: existing?.share ?? null,
       };
 
-      // Stale records may merge drawing, but not metadata/ownership/state.
+      // stale = drawing only
       if (!stale) {
         update.ownerId = actualOwnerId;
         update.owner = actualOwner;
@@ -608,7 +608,7 @@ studioRouter.post(
         update.publishedAt = incoming.publishedAt ?? existing?.publishedAt ?? '';
         update.copiedFrom = incoming.copiedFrom ?? existing?.copiedFrom ?? null;
       }
-      // Keep an existing drawing when this sync only changes metadata.
+      // keep drawing, metadata only
       if (incoming.blueprint !== undefined && incoming.blueprint !== null) {
         // Newest blueprint wins.
         const incomingDoc = incoming.blueprint as { updatedAt?: string };
@@ -634,7 +634,7 @@ studioRouter.post(
         {
           $setOnInsert: {
             activityId: entry.id,
-            // Actor identity comes from the session, never from the payload.
+            // actor from session
             actor: userName,
             actorId: userId,
             action: entry.action,
@@ -818,7 +818,7 @@ studioRouter.get(
     );
     const onMarket = doc.listing?.status === 'published';
     const invited = Boolean(userId && activeCollaboratorIds(doc as unknown as { collaborators?: string[]; collaboratorExpiresAt?: Record<string, string> }).includes(userId));
-    // A paid licence outlives the listing: unpublishing must not revoke it.
+    // licence outlives listing
     const purchased = Boolean(userId && (await hasPaidPlan(userId, projectId)));
     if (!mine && !isAdmin && !invited && !shareValid && !onMarket && !purchased) {
       throw forbidden('This sheet is not shared.');
@@ -852,14 +852,14 @@ studioRouter.post(
   asyncHandler(async (req, res) => {
     if (!req.user) throw unauthorized();
     const projectId = req.params.projectId;
-    // Like identity comes from the signed-in account.
+    // like = signed-in user
     const likeId = String(req.user._id);
     const doc = await StudioProject.findOne({ projectId });
     if (!doc) return ok(res, { project: null });
     if (doc.listing?.status !== 'published' && doc.ownerId !== likeId && !isAdminUser(req.user)) {
       throw forbidden('Only market plans can be liked.');
     }
-    // Atomic toggle avoids clobbering concurrent admin edits.
+    // atomic like toggle
     let updated = await StudioProject.findOneAndUpdate(
       { projectId, likes: likeId },
       { $pull: { likes: likeId } },

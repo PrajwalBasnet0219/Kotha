@@ -45,7 +45,7 @@ export async function makeBadgeImage(
     ctx.drawImage(image, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
   };
 
-  // Badge front = full-bleed photo.
+  // badge front photo
   if (!back && fullPhoto && avatarSrc) {
     const image = await load(avatarSrc);
     if (image) {

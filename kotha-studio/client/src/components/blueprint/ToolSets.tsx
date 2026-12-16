@@ -179,7 +179,7 @@ export function ToolSets({
   clientMode = false,
 }: ToolSetsProps) {
   const [tab, setTab] = useState<'drafting' | 'modeling'>('drafting');
-  // One group open at a time; remembered for the session.
+  // one group open
   const OPEN_KEY = 'kotha:toolset-open';
   const [openGroup, setOpenGroup] = useState<string>(() => {
     try {

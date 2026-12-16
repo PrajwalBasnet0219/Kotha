@@ -65,7 +65,7 @@ export function Nav() {
     };
   }, [open]);
 
-  // Close if the viewport grows past the mobile breakpoint while open.
+  // auto-close on resize
   useEffect(() => {
     if (!open) return;
     const mq = window.matchMedia('(max-width: 980px)');

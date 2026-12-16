@@ -36,7 +36,7 @@ export function Hero() {
   const [armed, setArmed] = useState(!introWillPlay());
   const [path, setPath] = useState('');
 
-  // Wait for intro lift first.
+  // intro lift wait
   useEffect(() => {
     if (ready.current) return;
     const arm = () => {
@@ -56,7 +56,7 @@ export function Hero() {
 
 
 
-  // Rebuild the loop path on resize.
+  // resize loop rebuild
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
@@ -113,7 +113,7 @@ export function Hero() {
     };
   }, []);
 
-  // Hero exits into next section.
+  // hero exit stuff
   useEffect(() => {
     const hero = heroRef.current;
     if (!hero) return;

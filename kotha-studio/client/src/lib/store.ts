@@ -493,7 +493,7 @@ function read(): Db {
       deletedAccounts: parsed.deletedAccounts ?? [],
     };
 
-    // Merge catalogue additions without overwriting existing entries.
+    // merge catalogue additions
     const missingProducts = CATALOG_ADDITIONS.filter(
       (entry) => !db.products.some((product) => product.id === entry.id),
     );
@@ -506,7 +506,7 @@ function read(): Db {
       window.localStorage.setItem(KEY, JSON.stringify(db));
     }
 
-    // One-time typo fix for the owner email.
+    // owner email typo fix
     const TYPO_KEY = 'kotha:owner-email-fix:v1';
     if (!window.localStorage.getItem(TYPO_KEY)) {
       const typo = 'reikuozak96@gmail.com';
@@ -565,7 +565,7 @@ export function mutate(fn: (db: Db) => Db): void {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(cache));
   } catch {
-    // Storage full: keep in-memory state, warn once.
+    // storage full warn
     if (!storageFullWarned) {
       storageFullWarned = true;
       console.warn('[kotha] browser storage is full; changes will not survive a reload.');

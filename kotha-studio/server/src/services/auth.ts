@@ -128,7 +128,7 @@ export async function login(input: LoginInput): Promise<SessionPayload> {
   const user = await User.findOne({ email }).select('+passwordHash');
 
   if (!user) {
-    // Keep timing comparable to avoid account-existence leaks.
+    // timing-safe dummy compare
     await verifyDummyPassword(input.password);
     throw unauthorized('INVALID_CREDENTIALS', 'Invalid email or password');
   }
@@ -214,7 +214,7 @@ export async function requestSignup(
   try {
     await sendOtpEmail({ to: email, code, expiresInMinutes: 5, purpose: 'signup' });
   } catch (err) {
-    // Delivery failed: drop pending request so it can be retried.
+    // failed send cleanup
     await SignupRequest.deleteOne({ email });
     logger.error({ email, err }, 'could not send signup code');
     throw serviceUnavailable(
@@ -248,7 +248,7 @@ export async function verifySignup(input: SignupVerifyInput): Promise<SessionPay
     throw unauthorized('CODE_INVALID', 'That code did not match. Check the email and try again.');
   }
 
-  // Verified re-sign-up resets the account for the same email.
+  // re-signup resets account
   const user = (await User.findOneAndUpdate(
     { email },
     {
@@ -286,7 +286,7 @@ export async function requestPasswordReset(input: { email: string }): Promise<{ 
   const email = normalizeEmail(input.email);
   const user = await User.findOne({ email });
 
-  // Same reply for unknown addresses (no account oracle).
+  // no account oracle
   if (!user) return sentLikeReply();
   // Per-account resend cooldown.
   if (user.otpSentAt && Date.now() - user.otpSentAt.getTime() < OTP_RESEND_MS) return sentLikeReply();
@@ -301,7 +301,7 @@ export async function requestPasswordReset(input: { email: string }): Promise<{ 
   try {
     await sendOtpEmail({ to: email, code, expiresInMinutes: 5, purpose: 'reset' });
   } catch (err) {
-    // Failed delivery must not consume the resend cooldown.
+    // failed send keeps cooldown
     user.otp = '';
     user.otpExpiresAt = null;
     user.otpAttempts = 0;
@@ -328,7 +328,7 @@ export async function verifyPasswordReset(input: PasswordResetVerifyInput): Prom
     user.otpExpiresAt !== null &&
     (user.otpExpiresAt?.getTime() ?? 0) > Date.now();
   if (!matches) {
-    // Per-account attempt cap; too many misses invalidate the code.
+    // attempt cap stuff
     user.otpAttempts = (user.otpAttempts ?? 0) + 1;
     if (user.otpAttempts >= OTP_MAX_ATTEMPTS) {
       user.otp = '';
@@ -346,7 +346,7 @@ export async function verifyPasswordReset(input: PasswordResetVerifyInput): Prom
   user.otpExpiresAt = null;
   user.otpAttempts = 0;
   user.otpSentAt = null;
-  // Password reset signs every other device out.
+  // reset signs others out
   user.refreshTokens.splice(0, user.refreshTokens.length);
   await user.save();
 
@@ -359,7 +359,7 @@ export async function verifyPasswordReset(input: PasswordResetVerifyInput): Prom
 export async function requestOtp(input: { email: string }): Promise<{ expiresInSeconds: number }> {
   const email = normalizeEmail(input.email);
   const user = await User.findOne({ email });
-  // Same reply for unknown/inactive accounts.
+  // unknown = same reply
   if (!user || !user.isActive) return sentLikeReply();
   if (user.otpSentAt && Date.now() - user.otpSentAt.getTime() < OTP_RESEND_MS) return sentLikeReply();
 
@@ -432,7 +432,7 @@ export async function adminPasswordChange(
   const adminEmail = normalizeEmail(actorEmail);
   if (!adminEmail) throw badRequest('The administrator email is missing.');
 
-  // Per-account cooldown (in addition to IP/admin rate limits).
+  // per-account cooldown stuff
   const sentAgo = user.adminOtpSentAt ? Date.now() - user.adminOtpSentAt.getTime() : OTP_RESEND_MS;
   if (sentAgo < OTP_RESEND_MS) {
     throw tooMany('A verification code was just sent. Wait before asking for another one.', Math.ceil((OTP_RESEND_MS - sentAgo) / 1000));
@@ -449,7 +449,7 @@ export async function adminPasswordChange(
   try {
     await sendOtpEmail({ to: adminEmail, code, expiresInMinutes: 5, purpose: 'admin' });
   } catch (err) {
-    // Failed delivery must not leave a pending change/cooldown behind.
+    // no pending leftovers
     user.pendingPasswordHash = '';
     user.adminOtp = '';
     user.adminOtpExpiresAt = null;
@@ -503,7 +503,7 @@ export async function adminPasswordVerify(input: AdminPasswordVerifyInput): Prom
   user.adminOtpExpiresAt = null;
   user.adminOtpAttempts = 0;
   user.adminOtpSentAt = null;
-  // Password change signs every other device out.
+  // change signs others out
   user.refreshTokens.splice(0, user.refreshTokens.length);
   await user.save();
 
@@ -522,13 +522,13 @@ export async function refresh(presentedToken: string): Promise<SessionPayload> {
 
   const index = user.refreshTokens.findIndex((entry) => entry.hash === presentedHash);
   if (index === -1) {
-    // Reused/revoked/forged refresh token: drop every session.
+    // token reuse = theft
     user.refreshTokens.splice(0, user.refreshTokens.length);
     await user.save();
     throw unauthorized('REFRESH_INVALID', 'Session is no longer valid. Sign in again.');
   }
 
-  // Rotate: invalidate presented token before issuing replacement.
+  // token rotation stuff
   user.refreshTokens.splice(index, 1);
   return issueSession(user);
 }
@@ -540,7 +540,7 @@ export async function logout(presentedToken?: string): Promise<void> {
   try {
     subject = verifyRefreshToken(presentedToken).sub;
   } catch {
-    // Expired/malformed cookie is already useless.
+    // bad cookie ignored
     return;
   }
 

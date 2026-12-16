@@ -105,7 +105,7 @@ export function Admin() {
     void loadUsers();
   }, [loadUsers]);
 
-  // Real-time people list: pick up account changes made on any account.
+  // live people refresh
   useEffect(() => {
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') void loadUsers();
@@ -120,7 +120,7 @@ export function Admin() {
     for (const entry of db.users) {
       if (entry.deletedAt) continue;
       const key = entry.email.toLowerCase();
-      // Server list wins once loaded.
+      // server list wins
       if (usersLoaded && !merged.has(key)) continue;
       merged.set(key, { ...merged.get(key), ...entry });
     }
@@ -166,7 +166,7 @@ export function Admin() {
   const activity = useMemo(() => {
     const q = activityQuery.trim().toLowerCase();
     return db.activity.filter((entry) => {
-      // Date range (either bound may be open): show only matching days.
+      // date range filter
       const day = entry.at.slice(0, 10);
       if (actFrom && day < actFrom) return false;
       if (actTo && day > actTo) return false;
@@ -244,7 +244,7 @@ export function Admin() {
     const project = db.projects.find((entry) => entry.id === id);
     if (!project) return;
 
-    // Ready = full review publish.
+    // ready = publish
     if (status === 'ready') {
       const result = adminPublishProject(project, actor);
       if (!result.ok) pushNotice(result.error ?? 'That plan cannot be published yet.', 'error');
@@ -263,7 +263,7 @@ export function Admin() {
       return;
     }
 
-    // Remaining choice: return this non-published plan to draft.
+    // back-to-draft choice
     mutate((current) =>
       withActivity(
         {

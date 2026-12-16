@@ -58,7 +58,7 @@ export function LoadingScreen({
     const width = rail.clientWidth - carriage.offsetWidth;
     const timeline = gsap.timeline({
       defaults: { ease: 'power1.inOut' },
-      // One sweep to 100, then unmount.
+      // single sweep loading
       repeat: 0,
       onComplete: () => {
         if (mode === 'once' || mode === 'loop') doneRef.current?.();

@@ -161,10 +161,10 @@ describe('market publish flow for clients + designers', () => {
     resetDb();
     memoryStorage.clear();
     const initial = project({ id: `${role}-${id}`, ownerId: `${role}-owner`, owner: `${role} owner`, lifecycle: 'draft', status: 'draft' });
-    // Matching blueprint for this id.
+    // matching blueprint id
     const originalId = id;
     void originalId;
-    // Reuse the module-id blueprint, then repoint it at this project id.
+    // reuse blueprint, repoint id
     insertBlueprint();
     const raw = JSON.parse(memoryStorage.get(`kotha:blueprint:${id}`) ?? '{}') as BlueprintDoc;
     memoryStorage.delete(`kotha:blueprint:${id}`);

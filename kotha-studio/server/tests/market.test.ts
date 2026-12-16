@@ -249,7 +249,7 @@ describe('secure Khalti plan purchases', () => {
     expect(after.body.data.blueprint.floors[0].furniture).toHaveLength(1);
     expect(after.body.data.blueprint.floors[0].notes).toHaveLength(1);
 
-    // A paid licence survives the plan leaving the shelf.
+    // licence survives unpublish
     await StudioProject.updateOne({ projectId: 'plan-for-sale' }, { $set: { 'listing.status': 'pending' } });
     const afterUnpublish = await request(app).get(`${BASE}/studio/plans/plan-for-sale`).set(auth(buyerToken));
     expect(afterUnpublish.status).toBe(200);

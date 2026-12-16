@@ -39,7 +39,7 @@ export type RequestResult =
   | { ok: false; error: string; code?: string };
 
 async function post(path: string, body: unknown): Promise<{ ok: boolean; status: number; body: unknown }> {
-  // SMTP can hang; hard 25s ceiling so the button never spins forever.
+  // smtp timeout stuff
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), 25_000);
   try {

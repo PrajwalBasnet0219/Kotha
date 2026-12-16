@@ -113,7 +113,7 @@ export function Intro({ compact = false }: { compact?: boolean }) {
   const meterRef = useRef<HTMLElement>(null);
   const playable = introWillPlay();
 
-  // Arm strokes before first paint.
+  // arm strokes first
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root || !playable) return;
@@ -181,9 +181,9 @@ export function Intro({ compact = false }: { compact?: boolean }) {
       }
     };
 
-    // All strokes hidden before first paint.
+    // strokes hidden first
     const arm = () => {
-      // Long dash: glyph length unknown.
+      // long dash trick
       outlines.forEach((glyph) => {
         const box = glyph.getBBox();
         const length = Math.ceil((box.width + box.height) * 3.4);
@@ -216,7 +216,7 @@ export function Intro({ compact = false }: { compact?: boolean }) {
     const play = () => {
       if (cancelled || finished) return;
 
-      // Remeasure with the final font.
+      // remeasure final font
       arm();
 
       timeline = gsap.timeline({

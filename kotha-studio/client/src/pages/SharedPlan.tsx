@@ -92,7 +92,7 @@ export function SharedPlan() {
         setAccess(result.access ?? null);
         setRevision((value) => value + 1);
       } else {
-        // Revoke cached client-side affordances when the server refuses.
+        // revoke cached affordances
         setAccess(null);
         setServerAccess(false);
         setRemoteError(result.error);

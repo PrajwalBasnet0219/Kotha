@@ -21,7 +21,7 @@ describe('curved trim / extend', () => {
 
   it('extends a curved end to an actual crossing without resetting to a straight wall', () => {
     const extensionPoint = (() => {
-      // Q(1.5) on the original quadratic Bézier.
+      // quadratic bezier point
       return { x: 4500, y: -1350 };
     })();
     const other = crossing('wall_cross', { x: extensionPoint.x, y: -2000 }, { x: extensionPoint.x, y: -1000 });

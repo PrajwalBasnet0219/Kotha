@@ -155,7 +155,7 @@ function CameraRig({ progress }: { progress: Progress }) {
   useFrame(() => {
     const p = ease(progress.current);
     const aspect = size.width / Math.max(1, size.height);
-    // Step back on narrow stages.
+    // narrow stage stepback
     const fit = aspect < 0.9 ? 1.56 : aspect < 1.15 ? 1.2 : 1;
     const azimuth = 0.98 - 0.26 * p;
     const radius = (8.8 - 2.3 * p) * fit;

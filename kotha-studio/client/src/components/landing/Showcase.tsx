@@ -18,7 +18,7 @@ export function Showcase() {
   const backRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef(0);
 
-  // Brief fade/scale out, then restore the carousel.
+  // carousel restore fade
   const closeExpanded = () => {
     if (expanded === null || closing) return;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -31,7 +31,7 @@ export function Showcase() {
     closeTimer.current = window.setTimeout(() => {
       setExpanded(null);
       setClosing(false);
-      // Return keyboard focus to the carousel.
+      // focus back carousel
       requestAnimationFrame(() => {
         document.querySelector<HTMLElement>('.flex-carousel')?.focus({ preventScroll: true });
       });
@@ -41,7 +41,7 @@ export function Showcase() {
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
   const [previews, setPreviews] = useState<Record<string, string>>({});
 
-  // Re-sync market on mount/focus so order reflects likes.
+  // resync likes order
   useEffect(() => {
     void refreshPublicMarket();
     const onFocus = () => void refreshPublicMarket();
@@ -56,7 +56,7 @@ export function Showcase() {
       .slice(0, 7);
   }, [db.projects]);
 
-  // Stable key prevents refetch loop when merge updates store.
+  // stable preview key
   const previewKey = useMemo(
     () => `${theme}|${projects.map((project) => `${project.id}:${project.name}`).join('|')}`,
     [projects, theme],
@@ -98,7 +98,7 @@ export function Showcase() {
     });
   }, [projects, previews]);
 
-  // Only sheets with previews enter the carousel.
+  // preview sheets only
   const sheets = useMemo(
     () => plans.filter((plan): plan is { project: (typeof plans)[number]['project']; sheet: FlexCarouselItem } => Boolean(plan.sheet)),
     [plans],
@@ -107,7 +107,7 @@ export function Showcase() {
   const featured = sheets[featuredIndex] ?? null;
   const carouselItems = useMemo(() => sheets.map((plan) => plan.sheet), [sheets]);
 
-  // Escape exits back to the carousel.
+  // escape to carousel
   useEffect(() => {
     if (expanded === null) return;
     backRef.current?.focus({ preventScroll: true });
@@ -227,7 +227,7 @@ export function Showcase() {
                     captureWheel={false}
                     focusOnClick={false}
                     autoplay={false}
-                    // Auto-drift left; pauses on hover/focus.
+                    // drift pause stuff
                     drift={26}
                     onChange={(index) => setFocused(index)}
                     onSelect={(index) => {

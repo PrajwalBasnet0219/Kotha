@@ -19,7 +19,7 @@ export function Designers() {
 
   useEffect(() => {
     let alive = true;
-    // Market pull once on mount.
+    // mount market pull
     void refreshPublicMarket();
     const load = () => {
       void fetchServerDesigners().then((list) => {
@@ -28,7 +28,7 @@ export function Designers() {
       });
     };
     load();
-    // Event-driven updates; periodic polling is only a recovery fallback.
+    // polling fallback stuff
     const timer = window.setInterval(load, 30_000);
     const onChange = () => load();
     window.addEventListener('kotha:db-changed', onChange);

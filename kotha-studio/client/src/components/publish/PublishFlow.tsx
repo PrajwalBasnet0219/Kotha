@@ -91,7 +91,7 @@ export function PublishFlow({ project, onCopy, onSubmitted, inlineTimeline = fal
     setTimelineOpen(false);
   }, [project.id]);
 
-  // Open the rope timeline whenever a real operation starts reporting.
+  // rope auto-open stuff
   useEffect(() => {
     if (trace && !inlineTimeline) setTimelineOpen(true);
   }, [trace, inlineTimeline]);

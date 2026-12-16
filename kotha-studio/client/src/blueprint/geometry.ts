@@ -361,7 +361,7 @@ export function openingsForWall(floor: Floor, wall: Wall): OpeningCut[] {
     if (hostLength === 0) continue;
     const hostDir = { x: (host.b.x - host.a.x) / hostLength, y: (host.b.y - host.a.y) / hostLength };
 
-    // Parallel (either direction) and lying on the same line.
+    // parallel same-line check
     const cross = Math.abs(dir.x * hostDir.y - dir.y * hostDir.x);
     if (cross > 0.03) continue;
     const lateral = Math.abs((host.a.x - wall.a.x) * -dir.y + (host.a.y - wall.a.y) * dir.x);
@@ -392,7 +392,7 @@ export function wallSegmentsFor(floor: Floor, wall: Wall): Array<[number, number
   if (!segments.length) segments.push([0, length]);
   if (!isCurvedWall(wall)) return segments;
 
-  // Facet a curved arc smoothly; openings still cut arc-length intervals.
+  // curve faceting stuff
   const subdivided: Array<[number, number]> = [];
   for (const [from, to] of segments) {
     const pieces = Math.max(1, Math.ceil((to - from) / 300));
@@ -434,7 +434,7 @@ export function visibleWalls(floor: Floor): Wall[] {
       if (!coversWall(other, wall)) continue;
       const otherLength = wallLength(other);
       const length = wallLength(wall);
-      // Equal-length duplicates: keep the first in document order.
+      // dedupe keep first
       if (otherLength > length + 1) return false;
       if (otherLength <= length + 1 && i < index) return false;
     }
@@ -507,7 +507,7 @@ function doorZones(floor: Floor, ignoreId?: string): Array<{ id: string; polygon
     const dir = { x: (wall.b.x - wall.a.x) / length, y: (wall.b.y - wall.a.y) / length };
     const normal = { x: -dir.y, y: dir.x };
     for (const side of [1, -1] as const) {
-      // Only the side that actually opens into a room needs clearance.
+      // clearance side stuff
       const centre = {
         x: (start.x + end.x) / 2 + normal.x * (DOOR_CLEARANCE / 2) * side,
         y: (start.y + end.y) / 2 + normal.y * (DOOR_CLEARANCE / 2) * side,

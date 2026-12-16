@@ -78,13 +78,13 @@ export async function refreshAccessToken(): Promise<string> {
 
 async function tokenOrRefresh(): Promise<string> {
   if (accessToken()) return accessToken();
-  // Skip refresh probe for public visitors.
+  // skip guest refresh
   if (!sessionUserId()) return '';
   return refreshAccessToken();
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T | null> {
-  // 20s ceiling; later ticks retry with backoff.
+  // 20s timeout retry
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), 20_000);
   if (options.signal) {
@@ -94,7 +94,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T | 
   try {
     const response = await fetch(`${API_BASE}${path}`, { credentials: 'include', ...options, signal: controller.signal });
     if (!response.ok) {
-      // Log the server reason (silent null hid sync failures).
+      // log sync failures
       const detail = await response.text().catch(() => '');
       console.warn(`[kotha] ${options.method ?? 'GET'} ${path} failed (${response.status}): ${detail.slice(0, 600)}`);
       return null;
@@ -190,14 +190,14 @@ function mergeRemote(
         const mine = Boolean(remote.ownerId && remote.ownerId === sessionUserId());
         const existingUpdatedMs = existing?.updatedAt ? Date.parse(existing.updatedAt) : -Infinity;
         const remoteUpdatedMs = remote.updatedAt ? Date.parse(remote.updatedAt) : NaN;
-        // Older pull must not revert edits.
+        // old pull no revert
         const remoteOlder =
           Boolean(existing) &&
           Number.isFinite(remoteUpdatedMs) &&
           remoteUpdatedMs < (Number.isFinite(existingUpdatedMs) ? existingUpdatedMs : -Infinity);
 
         if (remoteOlder && existing) {
-          // Keep local metadata, but refresh preview (permission) state.
+          // refresh preview state only
           projectMap.set(id, { ...existing, preview: remote.preview ?? existing?.preview });
         } else projectMap.set(id, {
           ...(existing ?? {}),
@@ -215,14 +215,14 @@ function mergeRemote(
           preview: remote.preview ?? existing?.preview,
           likes: remote.likes ?? existing?.likes ?? [],
           reviews: remote.reviews?.length ? remote.reviews : existing?.reviews ?? remote.reviews ?? [],
-          // Owner copy is writable; shared copy stays read-only.
+          // owner writable, shared read-only
           remoteOnly: mine ? false : existing?.remoteOnly ?? Boolean(remote.remoteOnly),
         });
       }
 
       const removedBlueprints: string[] = [];
 
-      // Authoritative pull prunes only server-acknowledged ids.
+      // prune acked ids only
       if (options.authoritative) {
         const serverIds = new Set(
           projects.map((remote) => String(remote.id ?? remote.projectId ?? '').trim()).filter(Boolean),
@@ -240,7 +240,7 @@ function mergeRemote(
       }
 
       const userMap = new Map(current.users.map((user) => [user.id, user]));
-      // Reconcile by email too; server IDs win.
+      // email reconcile stuff
       const emailMap = new Map(current.users.map((user) => [user.email.trim().toLowerCase(), user]));
       for (const remote of users) {
         const id = String(remote.id ?? '').trim();
@@ -350,7 +350,7 @@ function projectsToSend(): Record<string, unknown>[] {
   const user = currentUser();
   const userId = sessionUserId();
   const admin = user?.role === 'admin' || Boolean(user?.email && isOwnerEmail(user.email));
-  // Admins push all, others own.
+  // push scope stuff
   if (admin) return db.projects.slice(0, 200).map(incomingProject);
   return db.projects
     .filter((project) => !project.remoteOnly && (!userId || project.ownerId === userId))
@@ -465,7 +465,7 @@ export async function pushStudioToServer(): Promise<void> {
     const payload = { projects: projectsToSend(), activity: activityToSend() };
     const data = await authedRequest<SyncPayload>('/studio/sync', { method: 'POST', body: JSON.stringify(payload) });
     if (!data) {
-      // Push failed: keep plans, retry later.
+      // push fail retry
       syncPushFailed = true;
       syncFailures += 1;
       const delayMs = Math.min(120_000, 6_000 * 2 ** Math.min(syncFailures - 1, 5));
@@ -688,7 +688,7 @@ export function applyAccountSettings(raw: unknown): void {
 }
 
 function scheduleSettingsPush(): void {
-  // Push settings only after first pull.
+  // settings after pull
   if (applyingSettings || !settingsHydrated || typeof window === 'undefined') return;
   if (!sessionUserId()) return;
   if (settingsTimer !== null) window.clearTimeout(settingsTimer);
@@ -730,7 +730,7 @@ export function startStudioSync(): () => void {
 
   // Sync loop guards stuff.
   const tick = onServerChanged;
-  // Poll fast visible, slow hidden.
+  // poll timing stuff
   let stopped = false;
   const loop = () => {
     if (stopped) return;
@@ -795,7 +795,7 @@ export type InviteResult =
 
 /** Invite an existing account by email; the server requires an exact active match. */
 export async function inviteToPlan(projectId: string, email: string): Promise<InviteResult> {
-  // The plan must exist on the server before anyone can be invited to it.
+  // invite needs saved plan
   await pushStudioToServer();
   const result = await authedRequest<{
     invited: boolean;

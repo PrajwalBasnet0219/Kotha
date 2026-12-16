@@ -121,7 +121,7 @@ export function Studio() {
 
   const projects = useMemo(() => {
     if (!user) return [];
-    // Studio = own plans only.
+    // own plans only
     return db.projects.filter((project) => project.ownerId === user.id);
   }, [db.projects, user]);
 

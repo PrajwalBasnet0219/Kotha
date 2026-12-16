@@ -135,7 +135,7 @@ marketRouter.post(
       }
     }
 
-    // Reuse a still-open checkout instead of creating a second pidx.
+    // reuse open checkout
     const pending = await PlanPurchase.findOne({
       buyerId,
       projectId,

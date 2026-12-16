@@ -292,7 +292,7 @@ function OpeningMesh({
         </>
       );
     }
-    // Single swing, pocket and unknown styles keep one clear leaf.
+    // door leaf styles
     return (
       <group position={[-width / 2, 0, 0]} rotation={[0, opening.swing * 1.32, 0]}>
         <mesh position={[width / 2, head / 2, 0]} castShadow receiveShadow>

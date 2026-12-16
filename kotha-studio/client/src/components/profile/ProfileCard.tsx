@@ -85,7 +85,7 @@ export function ProfileCard({
           press.current = null;
           if (!start) return;
           const moved = Math.hypot(event.clientX - start.x, event.clientY - start.y);
-          // A drag swings the badge; a tap opens the profile.
+          // drag badge, tap opens
           if (moved < 7 && performance.now() - start.t < 450) openProfile();
         }}
         onPointerCancel={() => {

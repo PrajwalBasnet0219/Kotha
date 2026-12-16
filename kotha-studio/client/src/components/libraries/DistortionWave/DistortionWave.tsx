@@ -73,7 +73,7 @@ export const DistortionWave = forwardRef<DistortionWaveHandle, DistortionWavePro
   const first = useRef<HTMLDivElement>(null);
   const second = useRef<HTMLDivElement>(null);
   const controller = useRef<WaveController | null>(null);
-  // Which view the markup starts on. After that the controller decides.
+  // initial view stuff
   const [startRevealed] = useState(() => !!revealed);
   const two = revealedContent !== undefined && revealedContent !== null && revealedContent !== false;
 

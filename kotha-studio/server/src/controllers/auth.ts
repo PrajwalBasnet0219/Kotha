@@ -93,7 +93,7 @@ export const signupRequest = asyncHandler(async (req, res) => {
     password: body.password,
     role: body.role === 'designer' ? 'designer' : 'client',
   });
-  // The session is only issued by `signupVerify`, never here.
+  // session only at verify
   return ok(res, { expiresInSeconds: result.expiresInSeconds, verificationRequired: true });
 });
 
@@ -179,14 +179,14 @@ export const updateMyProfile = asyncHandler(async (req, res) => {  if (!req.user
   const update: Record<string, unknown> = {};
   if (name && name.length >= 2) update.name = name;
   if (profile) {
-    // Photo data: capped or dropped.
+    // photo caps stuff
     const rest: Record<string, unknown> = { ...(profile as Record<string, unknown>) };
     if ('avatarData' in rest && !isRasterData(rest.avatarData, 350_000)) delete rest.avatarData;
     if ('bannerData' in rest && !isRasterData(rest.bannerData, 900_000)) delete rest.bannerData;
     if ('avatarUrl' in rest && !isHttpsUrl(rest.avatarUrl) && !isRasterData(rest.avatarUrl, 350_000)) delete rest.avatarUrl;
     if ('bannerUrl' in rest && !isHttpsUrl(rest.bannerUrl) && !isRasterData(rest.bannerUrl, 900_000)) delete rest.bannerUrl;
     update.profile = rest;
-    // Keep the top-level avatar in step for admin/sign-in surfaces.
+    // sync top avatar
     if ('avatarUrl' in rest) update.avatarUrl = isHttpsUrl(rest.avatarUrl) ? rest.avatarUrl : '';
   }
   const user = await User.findByIdAndUpdate(String(req.user._id), update, { new: true });

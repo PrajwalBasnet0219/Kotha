@@ -233,7 +233,7 @@ void main() {
   float energy = uF[6], gravity = uF[10];
   float held = heldAt(p);
 
-  // The two screens, through the swell (waveLens).
+  // lens screens stuff
   vec2 s = p;
   vec2 split = vec2(0.0);
   if (uLens == 1) {
@@ -245,7 +245,7 @@ void main() {
     s = p - swollen + inward * gravity * exp(-r / 900.0) * held;
     split = (swollen - inward * gravity * exp(-r / 240.0) * held) * uAberration;
   }
-  // The progressive blur, read where the pixel is (waveBlurMask).
+  // blur mask stuff
   float bu = w.d / (w.d > 0.0 ? uBlurAhead : uBlurBehind);
   float radius = energy * uBlur * exp(-bu * bu) * held;
   float tn = clamp(radius / max(uNear, 1e-3), 0.0, 1.0);
@@ -257,7 +257,7 @@ void main() {
   if (uContent == 1 && uF[17] > 0.5) cover = smoothstep(-coverZone, coverZone, w.d);
   if (uContent == 0) cover = 0.0;
 
-  // Pixel ownership: full, or wave-only.
+  // pixel ownership stuff
   float own = uFloor;
   if (own < 1.0) {
     float moved = max(smoothstep(0.03, 0.4, length(s - p)), smoothstep(0.03, 0.4, length(split)));
@@ -344,7 +344,7 @@ void main() {
     rgb = (rgb * a * (1.0 - hairA) + hair * hairA) / total;
   }
   float noise = dither(gl_FragCoord.xy) * 2.0 / 255.0;
-  // Band colour over the screens.
+  // band colour stuff
   float over = clamp(total + noise, 0.0, 1.0);
   outColor = vec4(col * own * (1.0 - over) + clamp(rgb + noise, 0.0, 1.0) * over, 1.0 - (1.0 - own) * (1.0 - over));
 }`;
@@ -802,10 +802,10 @@ export class WaveRenderer {
       gl.uniform2f(d.loc("uSize"), this.sizePt.w, this.sizePt.h);
       const scale = pw / this.sizePt.w;
       gl.uniform1f(d.loc("uScale"), scale);
-      // Big enough for the largest dot, with a pixel to spare for its edge.
+      // dot canvas size
       gl.uniform1f(d.loc("uPoint"), Math.ceil((style.particleSize + 1) * scale) + 2);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.dots);
-      // Sized once for every dot, then refilled in place.
+      // dot canvas reuse
       if (this.dotsSize < dots.data.length) {
         gl.bufferData(gl.ARRAY_BUFFER, dots.data.byteLength, gl.DYNAMIC_DRAW);
         this.dotsSize = dots.data.length;

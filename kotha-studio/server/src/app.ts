@@ -15,7 +15,7 @@ import { apiRouter } from './routes';
 
 const corsOptions: CorsOptions = {
   origin(origin, callback) {
-    // Same-origin and server-to-server requests have no Origin header.
+    // no-origin requests stuff
     if (!origin || corsOrigins.includes(origin)) return callback(null, true);
     return callback(null, false);
   },
@@ -60,7 +60,7 @@ export function createApp(): express.Express {
   app.use(cors(corsOptions));
   app.use(express.json({ limit: '12mb' }));
   app.use(cookieParser());
-  // Strips `$`/`.` operators from user input before it can reach Mongo.
+  // mongo sanitize stuff
   app.use(mongoSanitize());
   app.use(
     pinoHttp({
@@ -72,7 +72,7 @@ export function createApp(): express.Express {
   app.use(globalLimiter);
 
   app.use('/api', apiRouter);
-  // Older clients and env examples use /api/v1; keep both prefixes.
+  // dual api prefixes
   app.use('/api/v1', apiRouter);
 
   // Self-hosted client serving.

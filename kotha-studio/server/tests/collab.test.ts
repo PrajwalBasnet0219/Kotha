@@ -168,12 +168,12 @@ describe('Vercel-compatible shared collaboration', () => {
     const expiredRead = await request(app).get(`${BASE}/collab/rooms/${room}`).set(auth(targetToken));
     expect(expiredRead.status).toBe(403);
 
-    // An expired invitation can simply be sent again; it refreshes 29 days.
+    // re-invite refreshes expiry
     await request(app).post(`${BASE}/studio/plans/expire-plan/invites`).set(auth(ownerToken)).send({ email: target.email });
     const restored = await request(app).post(`${BASE}/collab/rooms/${room}/join`).set(auth(targetToken)).send({ project: 'expire-plan' });
     expect(restored.body.data.ok).toBe(true);
 
-    // Owner can remove anyone; an invited person can remove themselves.
+    // removal rights stuff
     await request(app).delete(`${BASE}/studio/plans/expire-plan/invites/${targetId}`).set(auth(ownerToken));
     let saved = await StudioProject.findOne({ projectId: 'expire-plan' }).lean();
     expect(saved?.collaborators ?? []).not.toContain(targetId);

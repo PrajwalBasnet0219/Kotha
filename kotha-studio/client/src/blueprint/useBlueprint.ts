@@ -99,7 +99,7 @@ function load(projectId: string, name: string): BlueprintDoc {
       ...parsed,
       name: parsed.name || name,
       ghostOpacity: typeof parsed.ghostOpacity === 'number' ? parsed.ghostOpacity : 0.16,
-      // Older saves predate finish colours; give every floor the defaults.
+      // old saves get defaults
       floors: parsed.floors.map((floor) => ({
         ...floor,
         wallColor: floor.wallColor ?? DEFAULT_WALL_COLOR,
@@ -154,19 +154,19 @@ export function useBlueprint(projectId: string, projectName: string) {
     force((n) => n + 1);
   }, [projectId, projectName]);
 
-  // Switching sheets must swap content: reload for the new project id.
+  // sheet switch reload
   useEffect(() => {
     reload();
   }, [reload, projectId]);
 
-  // Keep the editor pointed at a floor that still exists.
+  // keep floor existing
   useEffect(() => {
     if (!doc.floors.some((floor) => floor.id === activeFloorId)) {
       setActiveFloorId(doc.floors[0].id);
     }
   }, [doc.floors, activeFloorId]);
 
-  // Pick up saves from another tab, such as the Studio design panel.
+  // cross-tab save pickup
   useEffect(() => {
     const key = keyFor(projectId);
     const onStorage = (event: StorageEvent) => {
@@ -191,7 +191,7 @@ export function useBlueprint(projectId: string, projectName: string) {
     force((n) => n + 1);
   }, [projectId, projectName]);
 
-  // Reload when shared sync brings in a newer server copy (same tab).
+  // reload newer copy
   useEffect(() => {
     const onRemote = (event: Event) => {
       const id = (event as CustomEvent<{ projectId?: string }>).detail?.projectId;

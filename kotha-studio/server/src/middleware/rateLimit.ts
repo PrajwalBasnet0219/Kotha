@@ -13,7 +13,7 @@ const emailOf = (req: Request): string => {
 };
 
 const base = {
-  // Tests stay independent; production uses the shared Mongo counter.
+  // mongo counter stuff
   skip: (_req: Request) => isTest,
 };
 
@@ -33,7 +33,7 @@ async function increment(key: string, expiresAt: Date) {
       { upsert: true, new: true },
     ).lean();
   } catch (err) {
-    // Concurrent upserts can race on the unique key; increment the winner.
+    // upsert race fix
     if ((err as { code?: number }).code !== 11000) throw err;
     return RateLimitCounter.findOneAndUpdate({ key }, { $inc: { count: 1 } }, { new: true }).lean();
   }

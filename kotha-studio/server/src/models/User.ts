@@ -33,7 +33,7 @@ const userSchema = new Schema(
     resetToken: { type: tokenSchema, default: null },
     otp: { type: String, default: '' },
     otpExpiresAt: { type: Date, default: null },
-    // Per-account throttling: wrong-code attempts and the last send time.
+    // throttle fields stuff
     otpAttempts: { type: Number, default: 0 },
     otpSentAt: { type: Date, default: null },
     // Pending admin password change.

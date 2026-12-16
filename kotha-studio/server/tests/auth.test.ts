@@ -99,7 +99,7 @@ describe('signup verification', () => {
 
     const stored = await User.findOne({ email: 'ada@example.com' }).select('+passwordHash');
     expect(stored?.passwordHash).toMatch(/^\$2/);
-    // The plain password and the raw code never hit the database.
+    // no plaintext secrets stored
     expect(JSON.stringify(stored)).not.toContain(PASSWORD);
     expect(JSON.stringify(stored)).not.toContain(code);
   });
@@ -187,7 +187,7 @@ describe('refresh rotation', () => {
     const secondCookie = cookies.find((cookie) => cookie.startsWith('kotha_refresh=')) ?? '';
     expect(secondCookie).not.toBe(first.refreshCookie);
 
-    // Replaying the old token is treated as theft: all sessions die.
+    // token replay = theft
     const reuse = await request(app).post(`${BASE}/auth/refresh`).set('Cookie', first.refreshCookie);
     expect(reuse.status).toBe(401);
 
@@ -475,7 +475,7 @@ describe('admin password change', () => {
     const stored = await User.findById(target._id).select('+adminOtp +adminOtpAttempts +pendingPasswordHash');
     expect(stored?.adminOtp).toBe('');
     expect(stored?.pendingPasswordHash).toBe('');
-    // Old code dead after pending cleared.
+    // old code invalid now
     const original = await request(app)
       .post(`${BASE}/admin/users/password/verify`)
       .set(auth(adminSession.accessToken))

@@ -115,7 +115,7 @@ export function attachCollab(server: HttpServer): void {
     maxHttpBufferSize: 2 * 1024 * 1024,
   });
 
-  // Authentication happens before any room event is accepted.
+  // auth before room events
   io.use(async (socket, next) => {
     const token = typeof socket.handshake.auth?.token === 'string' ? socket.handshake.auth.token : '';
     if (!token) {
@@ -154,7 +154,7 @@ export function attachCollab(server: HttpServer): void {
     const userRole = String(socket.data.userRole ?? 'client');
     const userEmail = String(socket.data.userEmail ?? '');
 
-    // Kept for older clients; identity always comes from the verified token.
+    // token identity stuff
     socket.on('collab:identify', () => undefined);
 
     socket.on('collab:join', (payload: JoinPayload = {}, ack?: (data: unknown) => void) => {
@@ -263,7 +263,7 @@ export function attachCollab(server: HttpServer): void {
           ack?.({ ok: false, error: 'A client and a room are required.' });
           return;
         }
-        // Invite rights: members invite, owner grants.
+        // invite rights stuff
         const ownerOrAdmin = room.ownerId === userId || userRole === 'admin' || isOwner(userEmail);
         if (!room.members.has(userId) || !ownerOrAdmin) {
           ack?.({ ok: false, error: 'Only the plan owner can invite people to this room.' });

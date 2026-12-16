@@ -268,7 +268,7 @@ function renderSvg(projectId: string, projectName = '') {
   const plan = buildPlan(projectId, projectName);
   if (!plan) return null;
 
-  // Data URL needs a namespace.
+  // data url namespace
   const intrinsicWidth = 1200;
   const intrinsicHeight = Math.max(1, Math.round(intrinsicWidth / (plan.vbW / plan.vbH)));
 

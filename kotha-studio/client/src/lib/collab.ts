@@ -211,7 +211,7 @@ export function useCollab({ room, projectId, user, doc, enabled, onRemote }: Opt
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, room, projectId, user?.id, user?.name, authNonce]);
 
-  // Push local edits after a short pause. Remote scenes do not echo back.
+  // debounced push, no echo
   useEffect(() => {
     if (!enabled || status !== 'live' || applying.current || !room) return;
     const timer = window.setTimeout(() => {

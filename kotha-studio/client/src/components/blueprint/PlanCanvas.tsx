@@ -524,7 +524,7 @@ export function PlanCanvas({
     };
   }, [fit, size.w, zoom]);
 
-  // Native wheel listener so zooming can cancel the page scroll.
+  // wheel zoom listener
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
@@ -612,7 +612,7 @@ export function PlanCanvas({
       walls.push({ id: uid('wall'), a: loop[loop.length - 1], b: loop[0], thickness: DEFAULT_WALL_THICKNESS });
     }
     commitFloor((current) => {
-      // A shared wall is drawn once; later rooms reuse it instead of stacking.
+      // shared wall drawn once
       const added = walls.filter((wall) => !current.walls.some((existing) => sameWall(existing, wall)));
       const knownRooms = closed
         ? current.rooms.some(

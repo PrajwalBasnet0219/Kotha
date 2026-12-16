@@ -7,7 +7,7 @@ export function readAccessToken(): string {
 
 export function writeAccessToken(token: string | null): void {
   accessToken = token ?? '';
-  // Remove the value left behind by older builds.
+  // legacy token cleanup
   try {
     window.localStorage.removeItem('kotha:access-token');
   } catch {

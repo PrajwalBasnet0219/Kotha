@@ -15,7 +15,7 @@ export function initSmoothScroll(): Lenis | null {
     syncTouch: false,
     touchMultiplier: 1.3,
     easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-    // Dialog cards scroll natively; Lenis must not hijack their wheel.
+    // dialog wheel native
     prevent: (node) => node.closest('.dialog__card') !== null,
   });
 
@@ -26,7 +26,7 @@ export function initSmoothScroll(): Lenis | null {
       const actual = document.documentElement.scrollHeight - window.innerHeight;
       if (instance && Math.abs((instance.limit ?? 0) - actual) > 60) instance.resize();
       ScrollTrigger.update();
-      // 0 → 1, used by the grain and the edge lens.
+      // scroll velocity stuff
       const velocity = Math.min(1, Math.abs(event.velocity) / 45);
       document.documentElement.style.setProperty('--scroll-vel', velocity.toFixed(3));
     });

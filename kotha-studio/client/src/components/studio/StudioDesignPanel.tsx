@@ -21,7 +21,7 @@ export function StudioDesignPanel({ projectId, projectName }: Props) {
     setFloorId(next.floors[0]?.id ?? '');
   }, [projectId, projectName]);
 
-  // Keep the panel in step with the editor when it saves in another tab.
+  // panel sync stuff
   useEffect(() => {
     const key = `kotha:blueprint:${projectId}`;
     const onStorage = (event: StorageEvent) => {

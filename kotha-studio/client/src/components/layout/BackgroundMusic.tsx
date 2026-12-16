@@ -9,7 +9,7 @@ import {
 } from '../../lib/music';
 
 const MUSIC_ROUTES = /^\/(market|designers(\/[^/]+)?)?$/;
-// v2: the old key defaulted to 72%; the studio now starts at 10%.
+// volume default stuff
 const VOLUME_KEY = MUSIC_VOLUME_KEY;
 const TARGET_VOLUME = 1;
 const FADE_MS = 2200;
@@ -18,7 +18,7 @@ const DEFAULT_LEVEL = 0.1;
 function readNumber(key: string, fallback: number): number {
   try {
     const raw = window.localStorage.getItem(key);
-    // Missing key keeps the fallback volume.
+    // fallback volume stuff
     if (raw === null || raw === '') return fallback;
     const value = Number(raw);
     return Number.isFinite(value) && value >= 0 && value <= 1 ? value : fallback;
@@ -40,7 +40,7 @@ export function BackgroundMusic() {
   const [open, setOpen] = useState(false);
   const mutedRef = useRef(muted);
 
-  // The nav speaker and this panel share the same preference.
+  // shared mute preference
   useEffect(() => {
     mutedRef.current = muted;
   }, [muted]);
@@ -68,7 +68,7 @@ export function BackgroundMusic() {
     const start = performance.now();
     targetRef.current = target;
     const step = (now: number) => {
-      // A newer fade replaced this one.
+      // fade replaced stuff
       if (targetRef.current !== target) return;
       const t = Math.min(1, (now - start) / FADE_MS);
       audio.volume = Math.max(0, Math.min(1, from + (target - from) * t));
@@ -85,7 +85,7 @@ export function BackgroundMusic() {
   const start = useCallback(() => {
     const audio = audioRef.current;
     if (!audio || !enabled || mutedRef.current) return;
-    // Already running (route return, second gesture): keep the current fade.
+    // keep current fade
     if (!audio.paused && !audio.ended && audio.volume > 0) {
       setPlaying(true);
       return;
@@ -100,7 +100,7 @@ export function BackgroundMusic() {
     }
     attempt
       .then(() => {
-        // A mute pressed while play() was pending still has to win.
+        // mute wins race
         if (mutedRef.current) {
           audio.pause();
           audio.volume = 0;
@@ -126,7 +126,7 @@ export function BackgroundMusic() {
     });
   }, [fadeTo]);
 
-  // One audio element all session.
+  // one audio element
   useEffect(() => {
     const audio = new Audio();
     audio.src = '/kotha-theme.m4a';
@@ -142,7 +142,7 @@ export function BackgroundMusic() {
     };
   }, []);
 
-  // Route/mute reactions. First play waits for load.
+  // route mute reactions
   useEffect(() => {
     if (!enabled || muted) {
       stop();
@@ -167,7 +167,7 @@ export function BackgroundMusic() {
     };
   }, [enabled, muted, start, stop]);
 
-  // Autoplay needs a touch first. Stay armed.
+  // autoplay touch armed
   useEffect(() => {
     if (!enabled || muted || playing) return;
     const audio = audioRef.current;

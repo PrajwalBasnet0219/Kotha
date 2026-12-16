@@ -309,7 +309,7 @@ export class WaveController {
       return;
     }
     if (this.scrubbing) {
-      // Let go: carry on from here to whichever view is wanted.
+      // release and continue
       this.scrubbing = false;
       this.go(prop ?? this.p >= 0.5 ? 1 : 0);
       return;
@@ -428,7 +428,7 @@ export class WaveController {
     const w = Math.max(bw - bl - br, 1);
     const h = Math.max(bh - bt - bb, 1);
 
-    // The padding box's corners: the border's, less the border.
+    // padding box corners
     const most = Math.min(bw, bh) / 2;
     const corner = (value: string, border: number) => {
       const first = value.split(" ")[0];
@@ -471,7 +471,7 @@ export class WaveController {
     }
     if (moved || restyled || this.styleDirty) {
       this.restyle();
-      // Mid-flight, the wave keeps to the element it left from.
+      // wave stays on origin
       if (this.run || this.scrubbing) {
         if (this.srcEl?.isConnected) {
           const r = this.srcEl.getBoundingClientRect();
@@ -506,7 +506,7 @@ export class WaveController {
     }
     s.palette = paletteOf(o.palette ?? input?.palette, s.palette);
     s.cornerRadius = g.radius / g.k;
-    // Line grows with sqrt of scale.
+    // line sqrt scale
     const thin = Math.sqrt(g.k);
     s.hairlineWidth /= thin;
     s.particleSize /= thin;
@@ -524,7 +524,7 @@ export class WaveController {
   private aim(to: 0 | 1) {
     const o = this.opts;
     const given = this.playOpts?.source ?? o.source;
-    // Coming back, the wave returns to where it left from.
+    // return wave origin
     if (to === 0 && this.held && given == null) return;
     const g = this.geom!;
     const now = performance.now();
@@ -655,7 +655,7 @@ export class WaveController {
       ease: to === 1 ? LINEAR : COLLAPSE,
     };
     if (resting) {
-      // Retake pictures after a change.
+      // retake after change
       const capturing = this.opts.capture !== false;
       this.runAt = performance.now();
       let all = capturing;
@@ -677,7 +677,7 @@ export class WaveController {
     this.raf = 0;
     const run = this.run;
     if (!run) {
-      // A held frame: scrubbing, or a picture landing on one.
+      // held frame stuff
       if (this.scrubbing) this.paint(ts);
       return;
     }
@@ -786,7 +786,7 @@ export class WaveController {
     let lens = open;
     const span = HANDOVER / this.total;
     if (two) {
-      // Late pictures do not switch modes mid-run.
+      // no mid-run switch
       if (!this.scrubbing && this.mode === null && p > this.launchAt && p < this.clearAt + span) this.mode = open ? "lens" : "plain";
       if (!this.scrubbing && this.mode !== null) lens = this.mode === "lens";
       if (lens) {
@@ -852,7 +852,7 @@ export class WaveController {
       if (!pic || !r.has(which)) continue;
       const box = this.local(el.getBoundingClientRect());
       const bs = g.bs;
-      // The canvas's box in the picture's pixels, kept inside the picture.
+      // canvas box pixels
       const L = box.x * bs;
       const T = box.y * bs;
       const x0 = Math.max(0, Math.floor(L));
@@ -862,7 +862,7 @@ export class WaveController {
       if (x1 <= x0 || y1 <= y0) continue;
       const w = x1 - x0;
       const h = y1 - y0;
-      // A canvas of exactly this size, so the upload is the patch alone.
+      // patch-only canvas
       let patch = this.patch;
       if (!patch) patch = this.patch = document.createElement("canvas");
       if (patch.width !== w || patch.height !== h) {
@@ -952,7 +952,7 @@ export class WaveController {
       (e) => {
         e.preventDefault();
         this.slots.content.ready = this.slots.revealed.ready = false;
-        // Nothing can be drawn now: end where the wave was going.
+        // end wave here
         if (this.run) this.finish();
       },
       o,
@@ -991,7 +991,7 @@ export class WaveController {
     }
     if (renderer?.ok) {
       renderer.dispose();
-      // Release context now, not at GC.
+      // release context early
       canvas?.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
     }
     canvas?.remove();
@@ -1016,7 +1016,7 @@ export class WaveController {
     slot.began = began;
     let landed = false;
     try {
-      // Live canvases are left out too: each frame copies them in (patchLive).
+      // live canvases patched in
       const skip = (el: Element) => el === canvas || el === other || el.hasAttribute("data-dw-skip") || el.hasAttribute("data-dw-live");
       const background = backgroundOf(root);
       let source: TexImageSource;
@@ -1024,7 +1024,7 @@ export class WaveController {
       if (typeof custom === "function") {
         source = await custom({ element: root, slot: which, width: g.w, height: g.h, scale: g.bs, background, ignore: skip });
       } else {
-        // Element at rest, padding box at corner.
+        // resting element box
         const rootForce: Record<string, string> = {
           "border-radius": "0",
           position: "absolute",
@@ -1065,7 +1065,7 @@ export class WaveController {
         source = shot.canvas;
       }
       if (this.destroyed || this.renderer !== renderer || renderer.lost) return;
-      // The element changed size meanwhile: this is a picture of the old one.
+      // stale picture, size changed
       if (epoch !== this.epoch) return;
       renderer.setScreen(source, g.vw, g.vh, this.style.blur, which);
       slot.ready = true;
@@ -1082,7 +1082,7 @@ export class WaveController {
       slot.cost = slot.last - began;
     }
     if (this.destroyed) return;
-    // A picture that began before this run may predate what set it off.
+    // old picture discarded
     if (landed && (began >= this.runAt || !slot.stale)) this.waiting[which] = false;
     if (slot.broken) this.waiting[which] = false;
     if (this.scrubbing) this.invalidate();
@@ -1101,7 +1101,7 @@ export class WaveController {
     for (let i = 0; i < views.length; i++) if (!this.slots[views[i]].ready) return;
     this.primed = true;
     const s = this.style;
-    // Warm wave: mid-run, fully dressed.
+    // warm wave stuff
     const side = Math.min(g.vw, g.vh) / 4;
     const source = { x: (g.vw - side) / 2, y: (g.vh - side) / 2, w: side, h: side };
     const front = waveFront((s.anticipation + s.travel * 0.1) / duration(s), source, g.vw, g.vh, s, null, this.probe);
@@ -1190,7 +1190,7 @@ export class WaveController {
       const t = rec.target;
       if (t === this.canvas) continue;
       if (rec.type === "attributes") {
-        // The wave's own switching of the two views.
+        // view switching stuff
         if ((t === this.a || t === this.b) && (rec.attributeName === "style" || rec.attributeName === "inert" || rec.attributeName === "aria-hidden")) continue;
       } else if (rec.type === "childList" && t === this.root) {
         let ours = true;

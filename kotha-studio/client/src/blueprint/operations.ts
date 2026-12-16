@@ -242,7 +242,7 @@ export function trimOrExtendWall(
     if (other.id === wall.id) continue;
     const hit = lineIntersection(wall.a, wall.b, other.a, other.b);
     if (!hit) continue;
-    // The other wall must actually contain the crossing point.
+    // crossing point check
     if (hit.u < -0.001 || hit.u > 1.001) continue;
     if (mode === 'trim') {
       if (hit.t <= 0.02 || hit.t >= 0.98) continue;
@@ -521,7 +521,7 @@ export function splitWall(floor: Floor, wallId: string, at = 0.5): { floor: Floo
     if (start >= firstLength) {
       return [{ ...opening, wallId: secondId, offset: opening.offset - firstLength }];
     }
-    // An opening straddling the cut cannot be assigned to one wall.
+    // straddling opening dropped
     return [];
   });
 

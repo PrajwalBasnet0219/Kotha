@@ -102,7 +102,7 @@ export function Blueprint() {
   const room = useMemo(() => sharedRoom || roomFor(projectKey), [sharedRoom, projectKey]);
   const [collabEnabled, setCollabEnabled] = useState(Boolean(sharedRoom));
   const isClient = user?.role === 'client';
-  // A shared 7-day link opens the plan for viewing only.
+  // share link view-only
   const viewOnly = searchParams.get('view') === '1';
   const canCoop =
     !viewOnly && (user?.role === 'client' || user?.role === 'designer' || user?.role === 'admin');
@@ -124,7 +124,7 @@ export function Blueprint() {
     if (canCoop && project && user && !isPlanOwner) setCollabEnabled(true);
   }, [canCoop, project, user, isPlanOwner]);
 
-  // The owner re-opens the room by default once anyone has been invited.
+  // owner reopens room
   useEffect(() => {
     if (!canCoop || !isPlanOwner || !projectId) return;
     let alive = true;
@@ -189,7 +189,7 @@ export function Blueprint() {
   const setGhostOpacity = guard(setGhostOpacityRaw);
   const renameProject = guard((value: string) => {
     renameProjectRaw(value);
-    // Keep the list + server project name in sync with the sheet name.
+    // sync sheet name
     const name = value.trim() || 'Untitled plan';
     mutate((current) => ({
       ...current,
@@ -337,7 +337,7 @@ export function Blueprint() {
         setTool('select');
         return;
       }
-      // 3D keys drive camera, not tools.
+      // 3d camera keys
       if (viewMode === '3d' && ['w', 'a', 's', 'd', 'q', 'e'].includes(key)) return;
       if (viewMode === '3d' && key === 'f') {
         event.preventDefault();
@@ -368,7 +368,7 @@ export function Blueprint() {
   const rows = summaryRows(doc, floor);
 
   const deleteSelected = () => {
-    // A marquee can hold several objects; delete all of them in one step.
+    // marquee delete all
     if (highlight.length > 1) {
       const ids = new Set(highlight);
       updateFloor((current) => ({

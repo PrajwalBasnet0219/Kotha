@@ -131,7 +131,7 @@ async function deliver(options: Rendered, purpose: string): Promise<boolean> {
   } catch (err) {
     const detail = describeError(err);
     logger.error({ to, purpose, provider: 'smtp', error: detail }, 'could not send verification email');
-    // The caller turns this into a 503 with a clear message.
+    // caller maps to 503
     throw new Error(`smtp: ${detail}`);
   }
 }

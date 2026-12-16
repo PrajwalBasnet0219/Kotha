@@ -894,7 +894,7 @@ const FlexCarousel = ({
         animating = true;
       }
 
-      // Auto-drift left; pauses on interaction.
+      // drift pause stuff
       if (
         s.drift > 0 &&
         !reducedMotion &&

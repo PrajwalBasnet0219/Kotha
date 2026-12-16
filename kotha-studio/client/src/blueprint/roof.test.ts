@@ -53,7 +53,7 @@ describe('roof balcony inclusion', () => {
 
   it('leaves balcony-only walls out of the footprint when disabled', () => {
     const floor = makeFloor();
-    // Outer balcony walls: every point sits on the balcony edge only.
+    // balcony-only walls excluded
     floor.walls = [
       ...floor.walls,
       { id: 'balcony-east', a: { x: 4500, y: 1000 }, b: { x: 4500, y: 2000 }, thickness: 120 },

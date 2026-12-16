@@ -37,7 +37,7 @@ async function khaltiRequest(path: string, body: Record<string, unknown>): Promi
 
   const url = `${env.KHALTI_BASE_URL.replace(/\/$/, '')}${path}`;
   let lastError: unknown;
-  // One retry: transient DNS/connect hiccups should not fail a purchase.
+  // khalti retry stuff
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       const response = await fetch(url, {
@@ -72,7 +72,7 @@ async function khaltiPost<T>(path: string, body: Record<string, unknown>, schema
   const result = await khaltiRequest(path, body);
   if (!result.ok) {
     const detail = gatewayDetail(result.payload);
-    // Never echo the gateway body: it can contain request metadata.
+    // never echo gateway
     throw badGateway(detail ? `Khalti rejected the request: ${detail}` : 'Khalti rejected the request.');
   }
   const parsed = schema.safeParse(result.payload);
@@ -108,7 +108,7 @@ export function initiateKhaltiPayment(input: {
 
 export async function lookupKhaltiPayment(pidx: string): Promise<KhaltiLookup> {
   const result = await khaltiRequest('/epayment/lookup/', { pidx });
-  // Cancelled/expired still return a status body.
+  // cancelled status body
   const parsed = lookupResponse.safeParse(result.payload);
   if (parsed.success) return parsed.data;
   if (!result.ok) {

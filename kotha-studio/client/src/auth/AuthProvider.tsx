@@ -70,7 +70,7 @@ function writeSession(userId: string | null, remember = true): void {
   } catch {
     /* session still lives in memory */
   }
-  // Notify live sync on sign-in/out.
+  // sync notify stuff
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('kotha:session-changed'));
 }
 
@@ -150,7 +150,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return found;
   }, [db.users, userId]);
 
-  // Drop stale sessions for removed/closed/role-changed accounts.
+  // drop stale sessions
   useEffect(() => {
     if (userId) {
       const found = db.users.find((entry) => entry.id === userId);
@@ -180,7 +180,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (found && (await verifyPassword(password, found.secret))) {
         clearFailures(address);
-        // Upgrade legacy FNV digests on successful sign-in.
+        // upgrade old digests
         if (found.secret && !found.secret.startsWith('pbkdf2$')) {
           const upgradedSecret = await hashPassword(password);
           found.secret = upgradedSecret;
@@ -191,7 +191,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             ),
           }));
         }
-        // Owner address is always admin.
+        // owner = admin
         const signedIn: UserRecord =
           isOwnerEmail(address) && found.role !== 'admin'
             ? { ...found, role: 'admin' as const }
@@ -203,10 +203,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }));
         }
         mutate((current) => withActivity(current, found.name, 'signed in'));
-        // Best-effort server session for cross-account admin/server features.
+        // server session stuff
         const { serverSignIn } = await import('../lib/otp');
         const remote = await serverSignIn(address, password);
-        // Upload device-only photos (set before image sync existed) once.
+        // upload old photos once
         if (remote.ok && (found.profile?.avatarData || found.profile?.bannerData)) {
           const rp = remote.user.profile ?? {};
           const lp = found.profile ?? {};
@@ -228,13 +228,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return enter(signedIn, remember);
       }
 
-      // Not on device / changed elsewhere: verify via API.
+      // verify via api
       {
         const { serverSignIn } = await import('../lib/otp');
         const remote = await serverSignIn(address, password);
         if (remote.ok) {
           const secret = await hashPassword(password);
-          // Keep richer local profile bits.
+          // keep local profile bits
           const lp = found?.profile ?? {};
           const rp = remote.user.profile ?? {};
           const local: UserRecord = {
@@ -260,7 +260,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               m.applyAccountSettings(remote.user.settings),
             );
           }
-          // Upload any device-only photo from before image sync existed.
+          // upload device photos
           if (local.profile?.avatarData || local.profile?.bannerData) {
             void import('../lib/designers').then(({ syncProfile }) =>
               syncProfile({ name: local.name, profile: local.profile }),
@@ -277,7 +277,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 : {
                     ...current,
                     users: [...current.users, local],
-                    // Starter comes from sync pull.
+                    // starter from pull
                     projects: current.projects,
                   },
               local.name,
@@ -308,17 +308,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (entry: UserRecord, _password: string, remember = true): Promise<Result> => {
       const address = entry.email.trim().toLowerCase();
       if (!address) return { ok: false, error: 'The verified email address is missing.' };
-      // No reserved addresses; owner address just becomes admin.
+      // no reserved addresses
 
       const existing = db.users.find((item) => item.email === address);
       if (existing) {
-        // Revive a previously closed address (no tombstone).
+        // revive closed address
         const merged = {
           ...existing,
           ...entry,
           role: isOwnerEmail(address) || entry.role === 'admin' ? 'admin' : existing.role,
           source: 'password',
-          // Server owns password hashes; nothing secret stored locally.
+          // server owns hashes
           secret: '',
           deletedAt: undefined,
         } as UserRecord;
@@ -432,7 +432,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (nextPassword === currentPassword) {
         return { ok: false, error: 'Choose a password you have not used here before.' };
       }
-      // Server verifies current password and stores the new hash.
+      // verify current password
       const { changeServerPassword } = await import('../lib/otp');
       const changed = await changeServerPassword(currentPassword, nextPassword);
       if (!changed.ok) return { ok: false, error: changed.error };
@@ -455,7 +455,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const deleteAccount = useCallback(async (): Promise<Result> => {
     if (!user) return { ok: false, error: 'Sign in to manage your account.' };
-    // Hard delete: no tombstone; email becomes reusable.
+    // hard delete account
     const { deleteServerAccount } = await import('../lib/otp');
     const removed = await deleteServerAccount();
     if (!removed) return { ok: false, error: 'Could not permanently delete your account. Please try again.' };

@@ -298,7 +298,7 @@ async function resample(img: HTMLImageElement, src: string, w: number, h: number
     const blob = await new Promise<Blob | null>((resolve) => c.toBlob(resolve, "image/webp", 0.96));
     if (blob) return await blobToData(blob);
   } catch {
-    // A cross-origin image taints the canvas; the bytes may still be had.
+    // cross-origin taints canvas
   }
   return fetchData(src);
 }
@@ -409,7 +409,7 @@ async function collectFaces(): Promise<Face[]> {
     try {
       rules = sheet.cssRules;
     } catch {
-      // Another origin's sheet: its rules are closed, its text may not be.
+      // foreign sheet rules closed
       if (sheet.href) {
         const href = sheet.href;
         let text = sheetText.get(href);
@@ -427,7 +427,7 @@ async function collectFaces(): Promise<Face[]> {
           try {
             each(rule.cssRules);
           } catch {
-            // A rule that will not open holds no fonts we can use.
+            // unopenable rule, no fonts
           }
         }
       }
@@ -555,7 +555,7 @@ function imageSource(img: HTMLImageElement, w: Walk): string | null {
   const nh = img.naturalHeight;
   const bw = Math.max(img.clientWidth, 1) * w.o.scale;
   const bh = Math.max(img.clientHeight, 1) * w.o.scale;
-  // Enough pixels to fill the box however it is fitted.
+  // enough pixels fitted
   const f = Math.min(1, Math.max(bw / nw, bh / nh));
   if (f > 0.62 || nw * nh < 400_000 || /\.svg(?:[?#]|$)/i.test(src)) return want(w, "u:" + src, () => fetchData(src));
   const tw = Math.max(1, Math.ceil((nw * f) / 16) * 16);
@@ -623,7 +623,7 @@ function element(el: Element, parent: string[] | null, parentNS: string | null, 
   if (cs.getPropertyValue("display") === "none") return;
   w.nodes++;
 
-  // What stands in for things an image cannot hold.
+  // image fallback stand-ins
   let attributes = "";
   let text: string | null = null;
   let childless = false;
@@ -652,7 +652,7 @@ function element(el: Element, parent: string[] | null, parentNS: string | null, 
   const tb = base(tag, ns, type);
   const db = svg ? tb : DIV;
 
-  // Inherited styles: only where different.
+  // inherited diffs only
   const mine = new Array<string>(INH.length);
   let css = "";
   const tI = tb.inh;
@@ -665,7 +665,7 @@ function element(el: Element, parent: string[] | null, parentNS: string | null, 
   const color = mine[COLOR];
   if (parent === null || mine[FAMILY] !== parent[FAMILY]) noteFamilies(mine[FAMILY], w);
 
-  // Other styles: only where different.
+  // other diffs only
   const tN = tb.non;
   const dN = db.non;
   const flat =
@@ -675,7 +675,7 @@ function element(el: Element, parent: string[] | null, parentNS: string | null, 
     (cs.getPropertyValue("rotate") || "none") === "none" &&
     (cs.getPropertyValue("scale") || "none") === "none" &&
     (cs.getPropertyValue("offset-path") || "none") === "none";
-  // Styled native controls lose native drawing.
+  // styled controls lose drawing
   let boxed = false;
   if (!svg && APPEARANCE >= 0 && tN[APPEARANCE] !== "none") {
     for (let k = 0; k < STYLES_BOX.length; k++) {
@@ -691,7 +691,7 @@ function element(el: Element, parent: string[] | null, parentNS: string | null, 
     const d = dN[i];
     const plain = tN[i] === d && !(boxed && IN_BOX[i]);
     if (i === TRANSFORM && shift) {
-      // A scrolled parent: its children are moved by hand.
+      // scrolled parent fix
       v = v === "none" ? shift : `${shift} ${v}`;
     } else if (plain) {
       if (v === d) continue;
@@ -779,7 +779,7 @@ function loadImage(svg: string): Promise<HTMLImageElement> {
     const img = new Image();
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error("distortion-waves: the snapshot would not load"));
-    // A data URL, not a blob: a canvas stays readable after drawing it.
+    // data URL over blob
     img.src = "data:image/svg+xml;charset=utf-8," + svg.replace(/[%#\n\r\t]/g, (c) => PERCENT[c]);
   });
 }
@@ -828,7 +828,7 @@ export async function snapshot(root: HTMLElement, o: SnapshotOptions): Promise<S
   const H = Math.max(1, Math.round(o.height * o.scale));
   const embedded = fonts.length > 0 || w.out.some((s) => s.indexOf("data:") >= 0);
   const body = `<style>${escapeText(fonts + w.rules.join(""))}</style>` + w.out.join("");
-  // Picture laid out at backing scale.
+  // backing-scale picture layout
   const svg = ZOOMS && o.scale !== 1
     ? `<svg xmlns="${SVG_NS}" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
       `<foreignObject x="0" y="0" width="${W}" height="${H}">` +
@@ -845,7 +845,7 @@ export async function snapshot(root: HTMLElement, o: SnapshotOptions): Promise<S
   try {
     await img.decode();
   } catch {
-    // Loaded is enough where decode() will not take an SVG.
+    // loaded beats decode
   }
   if (SETTLES && embedded) await new Promise((resolve) => setTimeout(resolve, 60));
   const canvas = o.into ?? document.createElement("canvas");

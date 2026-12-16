@@ -43,7 +43,7 @@ export function SignUp() {
     return () => window.clearInterval(timer);
   }, [cooldown]);
 
-  // Escape closes the code sheet without losing the details already typed.
+  // escape keeps typed details
   useEffect(() => {
     if (step !== 'code') return;
     const onKey = (event: KeyboardEvent) => {
@@ -97,7 +97,7 @@ export function SignUp() {
       return;
     }
 
-    // Code boxes when verification on.
+    // code boxes stuff
     setStep('code');
     setCooldown(RESEND_SECONDS);
     setNotice(`A 6-digit code is on its way to ${address}.`);

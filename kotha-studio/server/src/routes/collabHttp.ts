@@ -123,7 +123,7 @@ async function requireMember(room: InstanceType<typeof CollabRoom>, user: Collab
   const members = (room.members ?? []).map(String);
   if (!members.includes(user.userId)) throw forbidden('You were not invited to this room.');
 
-  // Re-check access on every room read/write.
+  // recheck room access
   const project = await findJoinableProject(user, room.projectId, shareToken);
   if (project) return;
 
@@ -218,7 +218,7 @@ collabHttpRouter.post(
     room.version = Math.max((room.version ?? 0) + 1, Number(req.body?.version) || 0);
     room.updatedAt = Date.now();
 
-    // Write through to the project row.
+    // write-through stuff
     const stamp = new Date().toISOString();
     const scene = req.body.scene as { updatedAt?: unknown };
     if (scene && typeof scene === 'object') scene.updatedAt = stamp;

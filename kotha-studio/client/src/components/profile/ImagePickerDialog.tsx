@@ -142,7 +142,7 @@ export function ImagePickerDialog({ open, kind, value, onClose, onApply }: Props
     };
   }, [open, source]);
 
-  // Wheel zoom: non-passive, stops page scroll.
+  // wheel zoom stuff
   useEffect(() => {
     const node = viewportRef.current;
     if (!open || !node || !image) return undefined;
@@ -236,7 +236,7 @@ export function ImagePickerDialog({ open, kind, value, onClose, onApply }: Props
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     const box = viewportRef.current?.getBoundingClientRect();
     if (!box || !box.width || !box.height) return;
-    // Stage and export share aspect ratio.
+    // shared aspect stuff
     const toOutput = out.w / box.width;
 
     if (pointers.current.size >= 2 && pinchRef.current) {
@@ -307,7 +307,7 @@ export function ImagePickerDialog({ open, kind, value, onClose, onApply }: Props
     }
   };
 
-  // Stage and result share aspect ratio.
+  // result aspect stuff
   const previewStyle = (() => {
     if (!image) return undefined;
     const scale = coverScale(image, kind) * frame.zoom;

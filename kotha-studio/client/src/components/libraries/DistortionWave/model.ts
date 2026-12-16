@@ -360,7 +360,7 @@ export function waveFront(progress: number, source: Rect, width: number, height:
   const cs = Math.cos(fullTilt);
   const sn = Math.sin(fullTilt);
   let reach = 0;
-  // The four corners of the area.
+  // area corners
   for (let i = 0; i < 4; i++) {
     const dx = (i & 1 ? width : 0) - midX - fullShift * ax;
     const dy = (i & 2 ? height : 0) - midY - fullShift * ay;
@@ -374,7 +374,7 @@ export function waveFront(progress: number, source: Rect, width: number, height:
   const clearStart = startRadius - style.rimSoftness;
   const clearEnd = reach + (style.rimSoftness + style.swell) * fullSquash;
   const f = out ?? newFront();
-  // Press lean turns in at the start.
+  // press lean-in start
   const facing = smooth(0, 0.1, moved);
   f.ox = midX + fullShift * facing * ax;
   f.oy = midY + fullShift * facing * ay;
@@ -518,7 +518,7 @@ export function particleAt(p: Particle, front: Front, source: Rect, style: WaveS
     const nearest = style.particleGap + style.particleFlight;
     const away = nearest + Math.max(style.particleReach - nearest, 0) * pHash(p.index, count, 2);
     const corner = Math.min(source.w, source.h) / 2;
-    // Along the long side, off rounded ends.
+    // long side, off ends
     const far = face + away;
     const landing = Math.min(Math.max(x, -half + corner), half - corner);
     const startX = front.sideways ? midX + far : midX + x;
