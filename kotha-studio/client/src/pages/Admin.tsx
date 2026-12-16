@@ -16,15 +16,15 @@ import {
 import { sheetSummary } from '../blueprint/library';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { AccountMenu } from '../components/layout/AccountMenu';
-import { deleteAdminUser, fetchAdminUsers, adminPasswordRequest, adminPasswordVerify } from '../lib/adminUsers';
+import { deleteAdminUser, deleteAdminActivity, fetchAdminUsers, adminPasswordRequest, adminPasswordVerify } from '../lib/adminUsers';
 import { removeRemoteProject } from '../lib/studioSync';
 import { CodeInput } from '../components/auth/CodeInput';
 import { PublishFlow } from '../components/publish/PublishFlow';
 import { adminPublishProject, reviewProject, submitForReview } from '../lib/publishing';
 
-type Tab = 'overview' | 'library' | 'projects' | 'people' | 'market';
+type Tab = 'overview' | 'library' | 'projects' | 'people' | 'market' | 'activity';
 
-const TABS: Tab[] = ['overview', 'library', 'projects', 'people', 'market'];
+const TABS: Tab[] = ['overview', 'library', 'projects', 'people', 'market', 'activity'];
 
 const TAB_LABEL: Record<Tab, string> = {
   overview: 'Overview',
@@ -32,6 +32,7 @@ const TAB_LABEL: Record<Tab, string> = {
   projects: 'Projects',
   people: 'People',
   market: 'Market',
+  activity: 'Activity',
 };
 
 function relDayLabel(iso: string): string {
@@ -51,6 +52,7 @@ const TAB_TITLE: Record<Tab, string> = {
   projects: 'Review queue.',
   people: 'Accounts.',
   market: 'Listings.',
+  activity: 'The ledger.',
 };
 
 export function Admin() {
@@ -73,6 +75,11 @@ export function Admin() {
   const [marketFilter, setMarketFilter] = useState<'pending' | 'published' | 'rejected' | 'all'>('pending');
   const [marketQuery, setMarketQuery] = useState('');
   const [libraryQuery, setLibraryQuery] = useState('');
+  const [activityQuery, setActivityQuery] = useState('');
+  const [selectedActivity, setSelectedActivity] = useState<string[]>([]);
+  const [actFrom, setActFrom] = useState('');
+  const [actTo, setActTo] = useState('');
+  const [actBusy, setActBusy] = useState(false);
   const [selectedUser, setSelectedUser] = useState<(typeof db.users)[number] | null>(null);
   const [reviewing, setReviewing] = useState<(typeof db.projects)[number] | null>(null);
   const [passwordTarget, setPasswordTarget] = useState<(typeof db.users)[number] | null>(null);
@@ -155,6 +162,83 @@ export function Admin() {
         project.name.toLowerCase().includes(q) || project.owner.toLowerCase().includes(q),
     );
   }, [library, libraryQuery]);
+
+  const activity = useMemo(() => {
+    const q = activityQuery.trim().toLowerCase();
+    return db.activity.filter((entry) => {
+      // Date range (either bound may be open): show only matching days.
+      const day = entry.at.slice(0, 10);
+      if (actFrom && day < actFrom) return false;
+      if (actTo && day > actTo) return false;
+      if (!q) return true;
+      return entry.action.toLowerCase().includes(q) || entry.actor.toLowerCase().includes(q);
+    });
+  }, [db.activity, activityQuery, actFrom, actTo]);
+
+  const toggleActivity = (id: string) => {
+    setSelectedActivity((current) =>
+      current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id],
+    );
+  };
+
+  const allShownSelected = activity.length > 0 && activity.every((entry) => selectedActivity.includes(entry.id));
+  const toggleSelectShown = () => {
+    setSelectedActivity((current) => {
+      const shownIds = activity.map((entry) => entry.id);
+      if (shownIds.every((id) => current.includes(id))) {
+        return current.filter((id) => !shownIds.includes(id));
+      }
+      return [...new Set([...current, ...shownIds])];
+    });
+  };
+
+  const deleteSelectedActivity = async () => {
+    if (selectedActivity.length === 0 || actBusy) return;
+    if (!window.confirm(`Delete ${selectedActivity.length} selected activit${selectedActivity.length === 1 ? 'y' : 'ies'}? This cannot be undone.`)) return;
+    setActBusy(true);
+    const result = await deleteAdminActivity({ ids: selectedActivity });
+    setActBusy(false);
+    if (!result.ok) {
+      pushNotice(result.error ?? 'Selected activity could not be deleted.', 'error');
+      return;
+    }
+    const removed = new Set(selectedActivity);
+    mutate((current) =>
+      withActivity(
+        { ...current, activity: current.activity.filter((entry) => !removed.has(entry.id)) },
+        actor,
+        `removed ${result.deleted ?? removed.size} activity entr${(result.deleted ?? removed.size) === 1 ? 'y' : 'ies'}`,
+      ),
+    );
+    setSelectedActivity([]);
+    pushNotice(`Removed ${result.deleted ?? removed.size} activity entr${(result.deleted ?? removed.size) === 1 ? 'y' : 'ies'}.`, 'ok');
+  };
+
+  const deleteActivityInRange = async () => {
+    if (actBusy || !actFrom || !actTo || actFrom > actTo) return;
+    const localMatches = db.activity.filter((entry) => {
+      const day = entry.at.slice(0, 10);
+      return day >= actFrom && day <= actTo;
+    });
+    if (!window.confirm(`Delete all activity from ${actFrom} to ${actTo}? (${localMatches.length} shown here; the server removes every matching entry.)`)) return;
+    setActBusy(true);
+    const result = await deleteAdminActivity({ from: actFrom, to: actTo });
+    setActBusy(false);
+    if (!result.ok) {
+      pushNotice(result.error ?? 'Activity in that range could not be deleted.', 'error');
+      return;
+    }
+    const removedIds = new Set(localMatches.map((entry) => entry.id));
+    mutate((current) =>
+      withActivity(
+        { ...current, activity: current.activity.filter((entry) => !removedIds.has(entry.id)) },
+        actor,
+        `removed activity from ${actFrom} to ${actTo}`,
+      ),
+    );
+    setSelectedActivity((current) => current.filter((id) => !removedIds.has(id)));
+    pushNotice(`Removed ${result.deleted ?? localMatches.length} activity entr${(result.deleted ?? localMatches.length) === 1 ? 'y' : 'ies'} in that range.`, 'ok');
+  };
 
   const setProjectStatus = (id: string, status: 'draft' | 'in-review' | 'ready') => {
     const project = db.projects.find((entry) => entry.id === id);
@@ -529,6 +613,93 @@ export function Admin() {
           </div>
         ) : null}
 
+
+        {tab === 'activity' ? (
+          <div className="admin-activity">
+            <div className="admin-toolbar">
+              <label className="field field--inline">
+                <span className="mono">Search activity</span>
+                <input
+                  value={activityQuery}
+                  onChange={(event) => setActivityQuery(event.target.value)}
+                  placeholder="Actor or action…"
+                />
+              </label>
+              <span className="mono admin-toolbar__count">
+                {activity.length} entr{activity.length === 1 ? 'y' : 'ies'}
+              </span>
+            </div>
+
+            <div className="admin-toolbar admin-activity-tools">
+              <label className="field field--inline">
+                <span className="mono">From</span>
+                <input type="date" value={actFrom} onChange={(event) => setActFrom(event.target.value)} />
+              </label>
+              <label className="field field--inline">
+                <span className="mono">To</span>
+                <input type="date" value={actTo} onChange={(event) => setActTo(event.target.value)} />
+              </label>
+              <button
+                type="button"
+                className="link-btn"
+                disabled={actBusy || !actFrom || !actTo || actFrom > actTo}
+                onClick={() => void deleteActivityInRange()}
+              >
+                Remove in range
+              </button>
+              {actFrom || actTo ? (
+                <button
+                  type="button"
+                  className="link-btn"
+                  disabled={actBusy}
+                  onClick={() => {
+                    setActFrom('');
+                    setActTo('');
+                  }}
+                >
+                  Clear dates
+                </button>
+              ) : null}
+              <button type="button" className="link-btn" disabled={actBusy || activity.length === 0} onClick={toggleSelectShown}>
+                {allShownSelected ? 'Clear shown' : 'Select shown'}
+              </button>
+              <button
+                type="button"
+                className="link-btn admin-activity-delete"
+                disabled={actBusy || selectedActivity.length === 0}
+                onClick={() => void deleteSelectedActivity()}
+              >
+                Delete selected{selectedActivity.length ? ` (${selectedActivity.length})` : ''}
+              </button>
+            </div>
+
+            <section className="admin-panel">
+              {activity.length === 0 ? (
+                <p className="mono empty-inline">Nothing recorded yet.</p>
+              ) : (
+                <ul className="activity-list activity-list--full">
+                  {activity.map((entry) => (
+                    <li key={entry.id} className="activity-list__row">
+                      <input
+                        type="checkbox"
+                        className="activity-list__check"
+                        checked={selectedActivity.includes(entry.id)}
+                        onChange={() => toggleActivity(entry.id)}
+                        aria-label={`Select activity: ${entry.action}`}
+                      />
+                      <span className="mono activity-list__when">
+                        {relDayLabel(entry.at)}{' '}
+                        {new Date(entry.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                      <p className="activity-list__action">{entry.action}</p>
+                      <span className="mono activity-list__actor">by {entry.actor}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        ) : null}
 
         {tab === 'projects' ? (
           <div>
