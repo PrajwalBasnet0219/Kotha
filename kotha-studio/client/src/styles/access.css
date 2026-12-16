@@ -502,21 +502,6 @@
   text-underline-offset: 3px;
 }
 
-.ax-foot__alt {
-  display: block;
-  margin-top: 8px;
-  font-size: 9.5px;
-}
-
-.ax-foot__alt a {
-  color: var(--ink-55);
-  text-decoration: none;
-}
-
-.ax-foot__alt a:hover {
-  color: var(--ink);
-}
-
 /* ax roles stuff */
 
 .ax-roles {

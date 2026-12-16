@@ -11,8 +11,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "jest --runInBand",
     "test:watch": "jest --watch",
-    "test:coverage": "jest --runInBand --coverage",
-    "seed": "tsx src/scripts/seed.ts"
+    "test:coverage": "jest --runInBand --coverage"
   },
   "dependencies": {
     "@kotha/shared": "*",

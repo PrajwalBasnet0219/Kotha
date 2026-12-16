@@ -803,15 +803,6 @@ button {
   }
 }
 
-.dialog__top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--hair);
-  color: var(--ink-38);
-}
-
 .dialog__close {
   border: 0;
   background: none;
@@ -836,13 +827,6 @@ button {
   color: var(--ink-55);
   line-height: 1.6;
   max-width: 44ch;
-}
-
-.dialog__form {
-  margin-top: 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
 }
 
 .field {
@@ -870,26 +854,8 @@ button {
   color: var(--ink-38);
 }
 
-.dialog__error {
-  font-size: 12px;
-  color: var(--ink);
-  border-left: 2px solid var(--ink);
-  padding-left: 8px;
-}
-
-.dialog__fine {
-  margin-top: 18px;
-  font-size: 11px;
-  color: var(--ink-38);
-}
-
 .dialog__done {
   padding: 14px 0 4px;
-}
-
-.dialog__done-mark {
-  font-size: 22px;
-  margin-bottom: 8px;
 }
 
 .dialog__done p {

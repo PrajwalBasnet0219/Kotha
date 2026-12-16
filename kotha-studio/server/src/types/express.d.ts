@@ -1,6 +1,5 @@
 import type { Types } from 'mongoose';
 import type { Role } from '@kotha/shared';
-import type { ProjectDoc } from '../models/Project';
 
 export interface AuthUser {
   _id: Types.ObjectId;
@@ -17,7 +16,6 @@ declare global {
     interface Request {
       id: string;
       user?: AuthUser;
-      project?: ProjectDoc;
       validated?: {
         body?: unknown;
         query?: unknown;

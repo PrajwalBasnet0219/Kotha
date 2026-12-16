@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { Furniture, Project, SignupRequest, StudioActivity, User } from '../models';
+import { SignupRequest, StudioActivity, User } from '../models';
 import * as authService from '../services/auth';
 import { authenticate } from '../middleware/auth';
 import { adminLimiter } from '../middleware/rateLimit';
@@ -76,18 +76,6 @@ adminRouter.delete(
       at: { $gte: `${body.from}T00:00:00.000Z`, $lte: `${body.to}T23:59:59.999Z` },
     });
     return ok(res, { deleted: result.deletedCount ?? 0 });
-  }),
-);
-
-adminRouter.get(
-  '/overview',
-  asyncHandler(async (_req, res) => {
-    const [users, projects, furniture] = await Promise.all([
-      User.countDocuments(),
-      Project.countDocuments(),
-      Furniture.countDocuments(),
-    ]);
-    return ok(res, { users, projects, furniture });
   }),
 );
 

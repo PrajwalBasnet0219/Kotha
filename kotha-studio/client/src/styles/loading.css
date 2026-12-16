@@ -46,10 +46,6 @@
   }
 }
 
-.plotter__crop {
-  display: none;
-}
-
 .plotter__body {
   position: relative;
   z-index: 1;
@@ -266,11 +262,10 @@ html.plotter-lock {
 
 @media (prefers-reduced-motion: reduce) {
   .plotter,
-  .plotter__frame,
-  .plotter__crop,
-  .plotter__machine,
-  .plotter__count,
-  .plotter__title {
+.plotter__frame,
+.plotter__machine,
+.plotter__count,
+.plotter__title {
     animation: none;
   }
 }
