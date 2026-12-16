@@ -37,7 +37,7 @@ adminRouter.get(
 );
 
 
-/** paid plans of one user */
+/** paid plans stuff */
 adminRouter.get(
   '/users/:id/purchases',
   asyncHandler(async (req, res) => {

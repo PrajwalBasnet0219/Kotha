@@ -62,31 +62,27 @@ function UserLanyardBadge({ user }: { user: UserRecord }) {
       alive = false;
     };
   }, [avatar, profile.headline, profile.location, profile.years, user.name, user.role]);
-  return (
-    <div className="file-badge">
-      {badge.front && badge.back ? (
-        <Lanyard
-          frontImage={badge.front}
-          backImage={badge.back}
-          cardColor="#efece4"
-          orientation="portrait"
-          finish="matte"
-          strapColor="#1a1917"
-          strapLength={0.42}
-          metal="graphite"
-          gravity={0.72}
-          damping={0.88}
-          elasticity={0.18}
-          breeze={0}
-          intro={false}
-          size={0.82}
-          anchor="center"
-          className="file-lanyard"
-        />
-      ) : (
-        <div className="file-badge__placeholder" aria-hidden="true" />
-      )}
-    </div>
+  return badge.front && badge.back ? (
+    <Lanyard
+      frontImage={badge.front}
+      backImage={badge.back}
+      cardColor="#efece4"
+      orientation="portrait"
+      finish="matte"
+      strapColor="#1a1917"
+      strapLength={0.5}
+      metal="graphite"
+      gravity={0.72}
+      damping={0.88}
+      elasticity={0.18}
+      breeze={0}
+      intro={false}
+      size={0.62}
+      anchor="center"
+      className="file-lanyard"
+    />
+  ) : (
+    <div className="file-badge__placeholder" aria-hidden="true" />
   );
 }
 

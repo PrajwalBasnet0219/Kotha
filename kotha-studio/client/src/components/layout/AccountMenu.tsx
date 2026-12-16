@@ -77,7 +77,7 @@ export function AccountMenu({ up = false, compact = false }: AccountMenuProps) {
             <span className="mono account__role">{roleLabel(user.role)}</span>
           </div>
           <div className="account__list">
-            {items.map((item, index) => (
+            {items.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
@@ -85,11 +85,7 @@ export function AccountMenu({ up = false, compact = false }: AccountMenuProps) {
                 className="account__item"
                 onClick={() => setOpen(false)}
               >
-                <span className="mono account__index">{String(index + 1).padStart(2, '0')}</span>
                 <span className="account__label">{item.label}</span>
-                <span className="account__arrow" aria-hidden="true">
-                  →
-                </span>
               </Link>
             ))}
           </div>
@@ -102,7 +98,6 @@ export function AccountMenu({ up = false, compact = false }: AccountMenuProps) {
               signOut();
             }}
           >
-            <span className="mono account__index">×</span>
             <span className="account__label">Sign out</span>
           </button>
         </div>

@@ -255,7 +255,11 @@
   font-size: 13.5px;
   color: var(--ink-55);
   cursor: pointer;
-  transition: color 0.18s, border-color 0.18s, background-color 0.18s;
+  transition: color 0.18s, border-color 0.18s, background-color 0.18s, border-radius 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.shell__nav-btn:hover {
+  border-radius: 8px;
 }
 
 .shell__nav-btn .mono {
@@ -1309,7 +1313,7 @@
   top: calc(100% + 10px);
   z-index: 80;
   width: min(280px, calc(100vw - 32px));
-  max-height: min(420px, calc(100dvh - 120px));
+  max-height: min(480px, calc(100dvh - 96px));
   overflow-y: auto;
   overflow-x: hidden;
   border: 1px solid var(--ink);
@@ -1341,7 +1345,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px 10px;
-  padding: 14px 16px 12px;
+  padding: 11px 14px 10px;
   border-bottom: 1px solid var(--hair);
   background: var(--paper);
 }
@@ -1385,10 +1389,8 @@
 
 .account__item {
   position: relative;
-  display: grid;
-  grid-template-columns: 26px 1fr auto;
+  display: flex;
   align-items: center;
-  gap: 10px;
   width: 100%;
   padding: 12px 16px;
   border: 0;
@@ -1403,45 +1405,22 @@
   transition:
     background-color 0.16s var(--ease),
     color 0.16s var(--ease),
+    border-radius 0.3s cubic-bezier(0.22, 1, 0.36, 1),
     padding-left 0.2s var(--ease);
 }
 
 .account__item:hover,
 .account__item:focus-visible {
   padding-left: 20px;
+  border-radius: 8px;
   background: var(--ink);
   color: var(--paper);
   outline: none;
 }
 
-.account__index {
-  font-size: 9.5px;
-  letter-spacing: 0.1em;
-  color: var(--ink-38);
-  transition: color 0.16s;
-}
-
-.account__item:hover .account__index,
-.account__item:focus-visible .account__index {
-  color: inherit;
-  opacity: 0.7;
-}
-
 .account__label {
   font-family: var(--font-mono);
   letter-spacing: 0.12em;
-}
-
-.account__arrow {
-  opacity: 0;
-  transform: translateX(-4px);
-  transition: opacity 0.16s, transform 0.16s;
-}
-
-.account__item:hover .account__arrow,
-.account__item:focus-visible .account__arrow {
-  opacity: 1;
-  transform: none;
 }
 
 .account__item--signout {
@@ -1469,8 +1448,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .account__menu,
-  .account__item,
-  .account__arrow {
+  .account__item {
     animation: none;
     transition: none;
   }
@@ -1838,8 +1816,8 @@
 }
 
 .shell__side-foot .account__menu {
-  left: auto;
-  right: 0;
+  left: 0;
+  right: auto;
   width: 240px;
   min-width: 220px;
   max-width: calc(100vw - 24px);

@@ -114,6 +114,12 @@ a {
 button {
   font: inherit;
   color: inherit;
+  border-radius: 3px;
+  transition: border-radius 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+button:hover {
+  border-radius: 10px;
 }
 
 :focus-visible {
@@ -162,6 +168,7 @@ button {
   gap: 10px;
   padding: 13px 22px;
   border: 1px solid var(--ink);
+  border-radius: 3px;
   background: transparent;
   color: var(--ink);
   font-family: var(--font-mono);
@@ -175,6 +182,7 @@ button {
   transition:
     background 0.16s var(--ease),
     color 0.16s var(--ease),
+    border-radius 0.3s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.12s var(--ease);
 }
 
@@ -197,6 +205,11 @@ button {
 .btn:hover::before,
 .btn:focus-visible::before {
   opacity: 1;
+}
+
+.btn:hover,
+.btn:focus-visible {
+  border-radius: 10px;
 }
 
 .btn:hover {
@@ -777,7 +790,7 @@ button {
 }
 
 /* person detail window stuff */
-.person-window {
+.dialog__card.person-window {
   width: min(1440px, calc(100vw - 56px));
   max-height: calc(100dvh - 56px);
   padding: 0;
@@ -846,21 +859,11 @@ button {
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  margin-top: -4px;
-}
-
-.person-window__lanyard .file-badge {
-  width: 300px;
-  min-height: 340px;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  background: transparent;
 }
 
 .person-window__lanyard .file-lanyard {
   width: 300px;
-  height: 360px;
+  height: 430px;
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -881,9 +884,10 @@ button {
 
 .person-window__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 20px;
+  gap: 12px 20px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--hair);
 }
