@@ -52,7 +52,6 @@
   border-radius: 999px;
   font-size: 11px;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--ink-55);
   white-space: nowrap;
 }
@@ -167,7 +166,6 @@
   padding-bottom: 10px;
   font-size: 11.5px;
   letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--ink-38);
 }
 
@@ -263,7 +261,6 @@
 .designer-card__meta {
   font-size: 11px;
   letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--ink-38);
 }
 
@@ -364,7 +361,6 @@
   margin-top: 6px;
   font-size: 11.5px;
   letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--ink-38);
 }
 
@@ -450,7 +446,6 @@
 .profile-stat .mono {
   font-size: 11px;
   letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--ink-38);
 }
 
@@ -883,7 +878,6 @@
   color: var(--ink-55);
   font-size: 10.5px;
   letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 
 .board-identity__headline {
@@ -1085,7 +1079,6 @@
   margin: 0;
   font-size: 11px;
   letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--ink-38);
 }
 
@@ -1137,7 +1130,6 @@
   background: var(--paper);
   font-size: 10.5px;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--ink-55);
 }
 
@@ -1217,6 +1209,12 @@
   color: var(--ink-70);
 }
 
+/* Data values in tables read in normal case, not link-button caps. */
+.board-table .link-btn,
+.admin-table .link-btn {
+  text-transform: none;
+}
+
 .board-table tr:last-child td {
   border-bottom: 0;
 }
@@ -1248,7 +1246,6 @@
   font-size: 10.5px;
   font-style: normal;
   letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--ink-38);
 }
 

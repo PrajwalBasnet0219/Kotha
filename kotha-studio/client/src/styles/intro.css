@@ -406,7 +406,6 @@
 .intro__status {
   font-size: 11px;
   letter-spacing: 0.2em;
-  text-transform: uppercase;
   color: var(--ink-38);
 }
 
