@@ -3,7 +3,7 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider';
 import { mutate, uid, useDb } from '../lib/store';
 import { roomFor, rememberRoom, useCollab } from '../lib/collab';
-import { inviteToPlan, listPlanInvitees, removePlanInvitee, type PlanInvitee } from '../lib/studioSync';
+import { inviteToPlan, listPlanInvitees, removePlanInvitee, searchInvitePeople, type PlanInvitee } from '../lib/studioSync';
 import { sound } from '../lib/sound';
 import { useBlueprint } from '../blueprint/useBlueprint';
 import { PlanCanvas, type Selection } from '../components/blueprint/PlanCanvas';
@@ -118,6 +118,37 @@ export function Blueprint() {
   const [inviteNote, setInviteNote] = useState<string | null>(null);
   const [inviteBusy, setInviteBusy] = useState(false);
   const [invitees, setInvitees] = useState<PlanInvitee[]>([]);
+  // invite dropdown stuff
+  const [inviteSuggestions, setInviteSuggestions] = useState<PlanInvitee[]>([]);
+  const [inviteMenuOpen, setInviteMenuOpen] = useState(false);
+  const [inviteActive, setInviteActive] = useState(-1);
+  const inviteSearchRun = useRef(0);
+
+  // invite dropdown stuff
+  useEffect(() => {
+    const q = inviteEmail.trim();
+    if (q.length < 2 || /^\S+@\S+\.\S+$/.test(q)) {
+      setInviteSuggestions([]);
+      return;
+    }
+    const run = ++inviteSearchRun.current;
+    const timer = window.setTimeout(() => {
+      void searchInvitePeople(q).then((people) => {
+        if (inviteSearchRun.current !== run) return;
+        setInviteSuggestions(people.filter((person) => !invitees.some((entry) => entry.id === person.id)));
+        setInviteActive(-1);
+      });
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [inviteEmail, invitees]);
+
+  const chooseInviteSuggestion = (person: PlanInvitee) => {
+    setInviteEmail(person.email);
+    setInviteSuggestions([]);
+    setInviteMenuOpen(false);
+    setInviteActive(-1);
+    setInviteNote(null);
+  };
 
   // Non-owners auto-join room.
   useEffect(() => {
@@ -1772,8 +1803,8 @@ export function Blueprint() {
                 <span>
                   <strong>Open a live room</strong>
                   <small className="mono">
-                    Only people you invite by email can join. Presence and cursors are live; edits
-                    save to everyone.
+                    Only people you invite can join. Search them by name or email. Presence and
+                    cursors are live; edits save to everyone.
                   </small>
                 </span>
               </label>
@@ -1792,26 +1823,81 @@ export function Blueprint() {
 
                   {isPlanOwner || user?.role === 'admin' ? (
                     <div className="bp-share__invite">
-                      <label className="bp-field">
-                        <span className="mono">Invite by email</span>
-                        <input
-                          type="email"
-                          value={inviteEmail}
-                          placeholder="name@gmail.com"
-                          onChange={(event) => {
-                            setInviteEmail(event.target.value);
-                            setInviteNote(null);
-                          }}
-                        />
-                      </label>
+                      <div className="bp-invitebox">
+                        <label className="bp-field">
+                          <span className="mono">Invite by name or email</span>
+                          <input
+                            type="text"
+                            role="combobox"
+                            aria-autocomplete="list"
+                            aria-expanded={inviteMenuOpen && inviteSuggestions.length > 0}
+                            aria-controls="bp-invite-options"
+                            aria-activedescendant={inviteActive >= 0 ? `bp-invite-option-${inviteActive}` : undefined}
+                            autoComplete="off"
+                            value={inviteEmail}
+                            placeholder="Name or name@gmail.com"
+                            onChange={(event) => {
+                              setInviteEmail(event.target.value);
+                              setInviteMenuOpen(true);
+                              setInviteNote(null);
+                            }}
+                            onFocus={() => setInviteMenuOpen(true)}
+                            onBlur={() => setInviteMenuOpen(false)}
+                            onKeyDown={(event) => {
+                              if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                                event.preventDefault();
+                                setInviteMenuOpen(true);
+                                setInviteActive((current) => {
+                                  if (!inviteSuggestions.length) return -1;
+                                  if (event.key === 'ArrowDown') return Math.min(current + 1, inviteSuggestions.length - 1);
+                                  return Math.max(current - 1, 0);
+                                });
+                              } else if (event.key === 'Enter') {
+                                const pick = inviteSuggestions[inviteActive];
+                                if (pick) {
+                                  event.preventDefault();
+                                  chooseInviteSuggestion(pick);
+                                }
+                              } else if (event.key === 'Escape') {
+                                setInviteMenuOpen(false);
+                              }
+                            }}
+                          />
+                        </label>
+                        {inviteMenuOpen && inviteSuggestions.length ? (
+                          <ul className="bp-invitebox__menu" id="bp-invite-options" role="listbox">
+                            {inviteSuggestions.map((person, index) => (
+                              <li
+                                key={person.id}
+                                id={`bp-invite-option-${index}`}
+                                role="option"
+                                aria-selected={index === inviteActive}
+                                className={index === inviteActive ? 'is-active' : ''}
+                                onMouseEnter={() => setInviteActive(index)}
+                                onMouseDown={(event) => {
+                                  event.preventDefault();
+                                  chooseInviteSuggestion(person);
+                                }}
+                              >
+                                <span className="bp-invitebox__name">{person.name}</span>
+                                <span className="bp-invitebox__email mono">{person.email}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
+                      </div>
                       <button
                         type="button"
                         className="bp-btn bp-btn--solid"
                         disabled={inviteBusy}
                         onClick={async () => {
-                          const email = inviteEmail.trim().toLowerCase();
+                          const typed = inviteEmail.trim();
+                          const matched =
+                            inviteSuggestions.find((person) => person.name.toLowerCase() === typed.toLowerCase()) ??
+                            inviteSuggestions.find((person) => person.email.toLowerCase() === typed.toLowerCase());
+                          const email = (matched?.email ?? typed).toLowerCase();
                           if (!/^\S+@\S+\.\S+$/.test(email) || !projectId) {
-                            setInviteNote('Type the email address of a Kotha Studio account.');
+                            setInviteNote('Pick a designer from the list, or type their email address.');
                             return;
                           }
                           setInviteBusy(true);
@@ -1825,6 +1911,8 @@ export function Blueprint() {
                             list.some((entry) => entry.id === result.person.id) ? list : [...list, result.person],
                           );
                           setInviteEmail('');
+                          setInviteSuggestions([]);
+                          setInviteMenuOpen(false);
                           setCollabEnabled(true);
                           setInviteNote(
                             result.emailed

@@ -820,6 +820,16 @@ export async function inviteToPlan(projectId: string, email: string): Promise<In
   return { ok: true, person: result.person, emailed: Boolean(result.emailed), already: Boolean(result.already) };
 }
 
+/** invite search stuff */
+export async function searchInvitePeople(query: string): Promise<PlanInvitee[]> {
+  const q = query.trim();
+  if (q.length < 2) return [];
+  const result = await authedRequest<Array<{ id: string; name: string; email: string }>>(
+    `/users/search?q=${encodeURIComponent(q)}`,
+  );
+  return (result ?? []).filter((person) => person?.id && person?.email);
+}
+
 export async function listPlanInvitees(projectId: string): Promise<PlanInvitee[]> {
   const result = await authedRequest<{ people: PlanInvitee[] }>(
     `/studio/plans/${encodeURIComponent(projectId)}/invites`,

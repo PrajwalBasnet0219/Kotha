@@ -2387,6 +2387,60 @@
   min-width: 0;
 }
 
+/* invite dropdown stuff */
+.bp-share__invite .bp-invitebox {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.bp-invitebox__menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  max-height: 240px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  box-shadow: 4px 4px 0 var(--hair);
+  list-style: none;
+}
+
+.bp-invitebox__menu li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--hair-2);
+  cursor: pointer;
+}
+
+.bp-invitebox__menu li:last-child {
+  border-bottom: 0;
+}
+
+.bp-invitebox__menu li.is-active {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.bp-invitebox__name {
+  font-size: 13px;
+}
+
+.bp-invitebox__email {
+  font-size: 11px;
+  color: var(--ink-55);
+}
+
+.bp-invitebox__menu li.is-active .bp-invitebox__email {
+  color: var(--paper-2);
+}
+
 .bp-share__people {
   display: flex;
   flex-direction: column;
