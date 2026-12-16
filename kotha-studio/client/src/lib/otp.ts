@@ -1,7 +1,7 @@
 import type { Role, UserRecord } from './store';
 import { readAccessToken, writeAccessToken } from './tokenStore';
 
-/** Signup/reset codes; `/api/v1` is relative unless VITE_API_URL points elsewhere. */
+/** api base stuff */
 const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined)?.trim() || '/api/v1').replace(
   /\/$/,
   '',
@@ -97,7 +97,7 @@ function toUserRecord(raw: ServerUser): UserRecord | null {
   };
 }
 
-/** Sign in against the API: used when the account is not stored on this device. */
+/** sign against api stuff */
 export async function serverSignIn(
   email: string,
   password: string,
@@ -116,7 +116,7 @@ export async function serverSignIn(
   return { ok: true, user, accessToken };
 }
 
-/** Step 1: ask the API to email a 6-digit code. No account exists yet. */export async function requestSignupCode(input: {
+/** name stuff */export async function requestSignupCode(input: {
   name: string;
   email: string;
   password: string;
@@ -145,7 +145,7 @@ export async function serverSignIn(
   };
 }
 
-/** Step 2: the account is created only when this returns a session. */
+/** step 2 stuff */
 export async function verifySignupCode(
   email: string,
   code: string,
@@ -162,7 +162,7 @@ export async function verifySignupCode(
   return { ok: true, user, accessToken };
 }
 
-/** Change the account password on the server (the source of truth). */
+/** change account password stuff */
 export async function changeServerPassword(
   current: string,
   next: string,
@@ -209,16 +209,16 @@ export async function changeServerPassword(
   }
 }
 
-/** Revoke the httpOnly refresh session on the server, not just the local copy. */
+/** revoke httponly refresh stuff */
 export async function serverSignOut(): Promise<void> {
   try {
     await fetch(`${API_BASE}/auth/logout`, { method: 'POST', credentials: 'include' });
   } catch {
-    /* signing out locally still works when the network is down */
+    /* signing out locally stuff */
   }
 }
 
-/** Permanently delete the server account; return whether the server confirmed. */
+/** permanently delete server stuff */
 export async function deleteServerAccount(): Promise<boolean> {
   try {
     const refreshed = await fetch(`${API_BASE}/auth/refresh`, { method: 'POST', credentials: 'include' });

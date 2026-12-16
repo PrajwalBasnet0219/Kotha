@@ -7,7 +7,7 @@ import { MiniPlan } from './MiniPlan';
 
 type Role = 'designer' | 'client';
 
-/** The same split the blueprint editor uses for invited accounts. */
+/** tools stuff */
 const TOOLS: Record<Role, string[]> = {
   designer: ['Wall', 'Room', 'Stair', 'Balcony', 'Door', 'Window', 'Furniture', 'Dimension', 'Note', 'Measure'],
   client: ['Select', 'Hand', 'Sketch', 'Eraser', 'Human', 'Furniture', 'Note', 'Measure'],

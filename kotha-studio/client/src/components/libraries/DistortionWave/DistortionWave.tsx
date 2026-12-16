@@ -12,26 +12,26 @@ import {
 import { WaveController, type PlayOptions, type WaveOptions } from "./controller";
 
 export interface DistortionWaveProps extends WaveOptions, Omit<HTMLAttributes<HTMLDivElement>, keyof WaveOptions | "children"> {
-  /** What the wave passes over: the view that shows first. */
+  /** children stuff */
   children?: ReactNode;
-  /** The view the wave leaves behind it. */
+  /** revealed content stuff */
   revealedContent?: ReactNode;
   /** Overlay above the wave. */
   overlay?: ReactNode;
 }
 
 export interface DistortionWaveHandle {
-  /** Runs the wave from the start. */
+  /** play stuff */
   play(options?: PlayOptions): void;
-  /** Runs it back to the first view. */
+  /** reverse stuff */
   reverse(): void;
-  /** Straight back to the first view, with no wave. */
+  /** reset stuff */
   reset(): void;
-  /** Pictures the element now, so the next wave starts with its lens. */
+  /** prepare stuff */
   prepare(): Promise<void>;
   /** The wave's element. */
   readonly element: HTMLDivElement | null;
-  /** The engine behind it, for benches. */
+  /** engine behind benches stuff */
   readonly controller: WaveController | null;
 }
 
@@ -40,7 +40,7 @@ const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffec
 /* Shared-cell styles, set once. */
 const LAYER: CSSProperties = { gridArea: "1 / 1", minWidth: 0, minHeight: 0, isolation: "isolate" };
 const LAYER_HIDDEN: CSSProperties = { ...LAYER, opacity: 0, pointerEvents: "none" };
-/* Over the canvas, taking no clicks itself; the rule gives them back to its children. */
+/* overlay stuff */
 const OVERLAY: CSSProperties = { gridArea: "1 / 1", minWidth: 0, minHeight: 0, position: "relative", zIndex: 2, pointerEvents: "none" };
 const OVERLAY_RULE = ':where([data-dw-layer="overlay"])>*{pointer-events:auto}';
 

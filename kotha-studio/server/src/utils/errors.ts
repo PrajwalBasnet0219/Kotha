@@ -3,7 +3,7 @@ export interface FieldIssue {
   message: string;
 }
 
-/** Every failure in the API is one of these. The error handler maps it to a response. */
+/** app error stuff */
 export class AppError extends Error {
   readonly status: number;
   readonly code: string;

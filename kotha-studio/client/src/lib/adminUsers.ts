@@ -34,7 +34,7 @@ function toRecord(entry: ServerAdminUser): UserRecord {
   };
 }
 
-/** Trade the httpOnly refresh cookie for a fresh access token. */
+/** trade httponly refresh stuff */
 async function refreshAccessToken(): Promise<string> {
   try {
     const response = await fetch(`${API_BASE}/auth/refresh`, { method: 'POST', credentials: 'include' });
@@ -88,12 +88,12 @@ async function postWithRetry(
   }
 }
 
-/** Admin resets a user's password; the code goes to the admin inbox. */
+/** admin resets user's stuff */
 export async function adminPasswordRequest(userId: string, newPassword: string): Promise<{ ok: boolean; error?: string; sentTo?: string }> {
   return postWithRetry('/admin/users/password', { userId, newPassword });
 }
 
-/** Confirms the 6-digit email code; then the pending password is applied. */
+/** confirms 6 stuff */
 export async function adminPasswordVerify(userId: string, code: string): Promise<{ ok: boolean; error?: string }> {
   return postWithRetry('/admin/users/password/verify', { userId, code });
 }
@@ -108,7 +108,7 @@ async function requestUsers(token: string): Promise<{ ok: boolean; status: numbe
   return { ok: true, status: 200, list: (body.data ?? []).map(toRecord) };
 }
 
-/** Admin-only list of every server account, with refresh + one retry. */
+/** admin stuff */
 export async function fetchAdminUsers(): Promise<AdminUsersResult> {
   try {
     const token = readAccessToken() || (await refreshAccessToken());
@@ -130,7 +130,7 @@ export async function fetchAdminUsers(): Promise<AdminUsersResult> {
 
 export type DeleteActivityRequest = { ids: string[] } | { from: string; to: string };
 
-/** Admin permanently removes activity entries (selected ids or a date range). */
+/** admin permanently removes stuff */
 export async function deleteAdminActivity(
   request: DeleteActivityRequest,
 ): Promise<{ ok: boolean; deleted?: number; error?: string }> {
@@ -168,7 +168,7 @@ export async function deleteAdminActivity(
   }
 }
 
-/** Admin permanently removes another account; returns server confirmation. */
+/** admin permanently removes stuff */
 export async function deleteAdminUser(userId: string): Promise<{ ok: boolean; error?: string }> {
   try {
     const attempt = async (token: string): Promise<{ ok: boolean; status: number; error?: string }> => {

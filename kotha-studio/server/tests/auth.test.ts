@@ -480,7 +480,7 @@ describe('admin password change', () => {
       .post(`${BASE}/admin/users/password/verify`)
       .set(auth(adminSession.accessToken))
       .send({ userId: String(target._id), code });
-    expect(original.status).toBe(401); // no pending change remains after the cap
+    expect(original.status).toBe(401); // no pending change stuff
   });
 
 

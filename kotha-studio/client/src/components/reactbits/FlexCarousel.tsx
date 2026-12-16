@@ -43,11 +43,11 @@ export interface FlexCarouselProps extends Partial<PresetValues> {
   focusOnClick?: boolean;
   autoplay?: boolean;
   interval?: number;
-  /** Continuous leftward drift in pixels per second. 0 keeps the row still. */
+  /** drift stuff */
   drift?: number;
-  /** When false the row cannot be dragged; clicks still select a sheet. */
+  /** draggable stuff */
   draggable?: boolean;
-  /** Fire onSelect on any card click, even before it reaches the centre. */
+  /** select click stuff */
   selectOnClick?: boolean;
   captions?: boolean;
   captureWheel?: boolean;

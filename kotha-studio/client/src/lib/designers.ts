@@ -28,7 +28,7 @@ function toUserRecord(entry: ServerDesigner): UserRecord {
   };
 }
 
-/** Public designer directory; null on failure so callers keep a local fallback. */
+/** public designer directory stuff */
 export async function fetchServerDesigners(): Promise<UserRecord[] | null> {
   try {
     const response = await fetch(`${API_BASE}/designers`, { credentials: 'include' });
@@ -40,7 +40,7 @@ export async function fetchServerDesigners(): Promise<UserRecord[] | null> {
   }
 }
 
-/** Sync public profile fields (incl. cropped photo data) to the server. */
+/** sync public profile stuff */
 export async function syncProfile(payload: { name?: string; profile?: UserProfile }): Promise<void> {
   const send = () =>
     fetch(`${API_BASE}/auth/me/profile`, {
@@ -61,6 +61,6 @@ export async function syncProfile(payload: { name?: string; profile?: UserProfil
       console.warn(`[kotha] profile sync failed (${response.status}); local profile kept, will retry on next save.`);
     }
   } catch {
-    /* offline: local profile still applies */
+    /* offline stuff */
   }
 }

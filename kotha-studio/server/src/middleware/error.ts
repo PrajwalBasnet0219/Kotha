@@ -21,7 +21,7 @@ const zodFields = (error: ZodError): FieldIssue[] =>
     message: issue.message,
   }));
 
-/** Single failure exit: returns `{ error: { code, message, fields? } }` and never leaks a stack. */
+/** error handler stuff */
 export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   if (res.headersSent) return next(err);
 

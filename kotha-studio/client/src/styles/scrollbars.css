@@ -1,4 +1,4 @@
-/* Site-wide scrollbar removal. Scrolling itself remains enabled. */
+/* site stuff */
 html {
   scrollbar-gutter: auto !important;
 }

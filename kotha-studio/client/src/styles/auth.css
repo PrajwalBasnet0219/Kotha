@@ -34,7 +34,7 @@
   isolation: isolate;
 }
 
-/* Faint drawing grid, faded toward the edges like a drafting board. */
+/* auth art stuff */
 .auth__art::before {
   content: '';
   position: absolute;
@@ -317,7 +317,7 @@
   animation: auth-sheet-in 0.7s var(--ease) both;
 }
 
-/* Inner drawing frame, offset like a second sheet margin. */
+/* auth sheet stuff */
 .auth__sheet::before {
   content: '';
   position: absolute;
@@ -326,7 +326,7 @@
   pointer-events: none;
 }
 
-/* Crop marks at the four corners. */
+/* auth crop stuff */
 .auth__crop {
   position: absolute;
   width: 13px;
@@ -360,7 +360,7 @@
   border-width: 0 1px 1px 0;
 }
 
-/* A measure rule running down the outside edge of the sheet. */
+/* auth measure stuff */
 .auth__measure {
   position: absolute;
   top: 18px;
@@ -587,7 +587,7 @@
   color: var(--ink-38);
 }
 
-/* Role: two specification rows, numbered with the rest of the fields. */
+/* auth stuff */
 .auth .role-choice {
   counter-increment: authfield;
   display: flex;
@@ -661,7 +661,7 @@
   color: var(--ink-55);
 }
 
-/* Checkboxes keep the native tick, inked to match the sheet. */
+/* auth stuff */
 .auth .check {
   display: flex;
   align-items: flex-start;
@@ -690,7 +690,7 @@
   color: var(--ink-55);
 }
 
-/* Submit reads as a rubber stamp across the sheet. */
+/* auth stuff */
 .auth .form__submit.btn.btn--solid {
   display: flex;
   align-items: center;
@@ -780,7 +780,7 @@
   border-color: transparent;
 }
 
-/* Title block along the bottom edge, like a real drawing sheet. */
+/* auth titleblock stuff */
 .auth__titleblock {
   display: grid;
   grid-template-columns: 1.35fr 1fr 0.7fr;
@@ -959,7 +959,7 @@
 /* ---------------------------------------------------------------- fit & responsive */
 
 html:has(.auth),
-body:has(.auth) { height: 100dvh; }  /* no page scroll because content fits; NOT overflow:hidden */
+body:has(.auth) { height: 100dvh; }  /* route view stuff */
 .route-view:has(.auth) { height: 100dvh; min-height: 0; }
 
 @media (max-width: 1180px) {
@@ -989,7 +989,7 @@ body:has(.auth) { height: 100dvh; }  /* no page scroll because content fits; NOT
     padding-top: 64px;
   }
 
-  /* No cover aside on small screens: let the sheet carry the drawing marks. */
+  /* auth sheet stuff */
   .auth__sheet {
     width: min(520px, 100%);
   }
@@ -1136,7 +1136,7 @@ body:has(.auth) { height: 100dvh; }  /* no page scroll because content fits; NOT
 .auth .field input, .auth .field select, .auth .field textarea { padding: 10px 12px; font-size: 14.5px; }
 .auth .field select { padding-right: 28px; }
 
-/* role picker: two compact side-by-side rows instead of a tall stack */
+/* auth stuff */
 .auth .role-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; padding: 1px; background: var(--hair-2); border: 1px solid var(--hair); }
 .auth .role-choice legend { margin-left: 8px; }
 .auth .role-choice__option { border: 0; padding: 9px 11px; background: var(--paper); }
@@ -1196,7 +1196,7 @@ body:has(.auth) { height: 100dvh; }  /* no page scroll because content fits; NOT
 .otp.is-error .otp__cell input { border-color: color-mix(in srgb, #b3261e 55%, transparent); }
 .otp.is-full .otp__cell input { border-color: var(--ink-38); }
 
-/* code sheet popup fits the same sheet theme */
+/* code sheet stuff */
 .code-sheet { border: 1px solid var(--hair); border-radius: 12px; }
 .code-sheet .otp { border: 0; padding: 4px 0; background: transparent; }
 

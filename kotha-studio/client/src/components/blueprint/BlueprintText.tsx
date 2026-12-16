@@ -2,7 +2,7 @@ import { useId } from 'react';
 
 type Props = {
   text?: string;
-  /** Any CSS colour; defaults to the theme ink so it stays monochrome. */
+  /** color stuff */
   color?: string;
   background?: string;
   grid?: boolean;
@@ -10,7 +10,7 @@ type Props = {
   className?: string;
 };
 
-/** Hatched drafting text plate; colours default to the theme ink and paper. */
+/** hatched drafting text stuff */
 export default function BlueprintText({
   text = 'KOTHA',
   color = 'var(--ink)',

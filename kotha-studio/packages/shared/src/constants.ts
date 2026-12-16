@@ -19,7 +19,7 @@ export const ORDER_STATUSES = [
 ] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
-/** Statuses Khalti's lookup endpoint can return. Only Completed fulfils an order. */
+/** khalti statuses stuff */
 export const KHALTI_STATUSES = [
   'Completed',
   'Pending',
@@ -44,7 +44,7 @@ export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 export const FURNITURE_MATERIALS = ['oak', 'linen', 'steel', 'glass', 'stone', 'other'] as const;
 export const COLOUR_TOKENS = ['ivory', 'stone', 'graphite', 'black'] as const;
 
-/** Monochrome finish tokens. The 3D scene maps each to a halftone pattern. */
+/** wall finishes stuff */
 export const WALL_FINISHES = ['paper', 'ivory', 'stone', 'graphite', 'ink'] as const;
 export const FLOOR_FINISHES = ['concrete', 'oak', 'tile'] as const;
 
@@ -75,8 +75,8 @@ export const PAISA_PER_RUPEE = 100;
 export const MIN_PRICE_PAISA = 100; // Rs 1
 export const MAX_PRICE_PAISA = 50_000_000; // Rs 500,000
 export const VAT_RATE = 0.13;
-export const DELIVERY_PAISA = 150_000; // Rs 1,500 inside the valley
-export const KHALTI_MIN_PAISA = 1000; // Rs 10, the gateway's own floor
+export const DELIVERY_PAISA = 150_000; // khalti min paisa stuff
+export const KHALTI_MIN_PAISA = 1000; // default page size stuff
 
 export const DEFAULT_PAGE_SIZE = 24;
 export const MAX_PAGE_SIZE = 60;

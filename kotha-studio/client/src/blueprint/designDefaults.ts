@@ -1,10 +1,10 @@
 import type { Roof } from './types';
 
-/** Device-local design defaults, set on the profile and reused by Studio. */
+/** design defaults stuff */
 export type DesignDefaults = {
-  /** Head-to-floor height for a placed scale figure, in millimetres. */
+  /** human height stuff */
   humanHeight: number;
-  /** Roof applied to a new floor, or null for no roof. */
+  /** roof stuff */
   roof: Roof | null;
 };
 

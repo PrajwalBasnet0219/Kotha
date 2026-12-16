@@ -90,7 +90,7 @@ export function toPublicUser(user: UserDoc): PublicUser {
 
 const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 
-/** Drop expired sessions, then keep only the newest MAX_REFRESH_TOKENS. */
+/** prune refresh tokens stuff */
 function pruneRefreshTokens(user: UserDocument): void {
   const now = Date.now();
   for (let i = user.refreshTokens.length - 1; i >= 0; i -= 1) {
@@ -172,14 +172,14 @@ const OTP_TTL_MS = 5 * 60 * 1000;
 const OTP_RESEND_MS = 45 * 1000;
 const OTP_MAX_ATTEMPTS = 5;
 
-/** Six digits from the OS CSPRNG, never Math.random(). */
+/** six digit code stuff */
 const sixDigitCode = (): string => String(randomInt(100_000, 1_000_000));
 
-/** One reply shape for codes, whether or not the address exists. */
+/** sent like reply stuff */
 const sentLikeReply = () => ({ expiresInSeconds: OTP_TTL_MS / 1000 });
 
 
-/** Sign-up step 1: store request, email code. */
+/** sign stuff */
 export async function requestSignup(
   input: SignupRequestInput,
 ): Promise<{ expiresInSeconds: number; verificationRequired: boolean; session?: SessionPayload }> {
@@ -225,7 +225,7 @@ export async function requestSignup(
   return { expiresInSeconds: OTP_TTL_MS / 1000, verificationRequired: true };
 }
 
-/** Sign-up step 2: verify code, create account. */
+/** sign stuff */
 export async function verifySignup(input: SignupVerifyInput): Promise<SessionPayload> {
   const email = normalizeEmail(input.email);
   const pending = await SignupRequest.findOne({ email });
@@ -272,7 +272,7 @@ export async function verifySignup(input: SignupVerifyInput): Promise<SessionPay
   return issueSession(user);
 }
 
-/** Permanently remove a user. No tombstone; the address can be reused. */
+/** permanently remove user stuff */
 export async function deleteAccount(userId: string): Promise<void> {
   await User.deleteOne({ _id: userId });
 }
@@ -281,7 +281,7 @@ export async function deletePendingSignup(email: string): Promise<void> {
   await SignupRequest.deleteOne({ email: normalizeEmail(email) });
 }
 
-/** Sends a reset code to the address on file. The reply never reveals whether it exists. */
+/** sends reset code stuff */
 export async function requestPasswordReset(input: { email: string }): Promise<{ expiresInSeconds: number }> {
   const email = normalizeEmail(input.email);
   const user = await User.findOne({ email });
@@ -315,7 +315,7 @@ export async function requestPasswordReset(input: { email: string }): Promise<{ 
   return sentLikeReply();
 }
 
-/** Checks the reset code, writes the new password and revokes old sessions. */
+/** checks reset code stuff */
 export async function verifyPasswordReset(input: PasswordResetVerifyInput): Promise<{ email: string }> {
   const email = normalizeEmail(input.email);
   const user = await User.findOne({ email }).select('+otp +otpExpiresAt');
@@ -355,7 +355,7 @@ export async function verifyPasswordReset(input: PasswordResetVerifyInput): Prom
 }
 
 
-/** Issue a one-time sign-in code. */
+/** issue one stuff */
 export async function requestOtp(input: { email: string }): Promise<{ expiresInSeconds: number }> {
   const email = normalizeEmail(input.email);
   const user = await User.findOne({ email });
@@ -385,7 +385,7 @@ export async function requestOtp(input: { email: string }): Promise<{ expiresInS
   return sentLikeReply();
 }
 
-/** Verifies the typed code and finishes the sign-in with that account. */
+/** verifies typed code stuff */
 export async function verifyOtp(input: { email: string; code: string }): Promise<SessionPayload> {
   const email = normalizeEmail(input.email);
   const user = await User.findOne({ email }).select('+otp +otpExpiresAt');
@@ -416,7 +416,7 @@ export async function verifyOtp(input: { email: string; code: string }): Promise
   return issueSession(user);
 }
 
-/** Admin password change step 1: hold pending hash. */
+/** admin password change stuff */
 export async function adminPasswordChange(
   input: AdminPasswordInput,
   actorEmail: string,
@@ -468,7 +468,7 @@ export interface AdminPasswordVerifyInput {
   code: string;
 }
 
-/** Admin password change step 2: apply on code match. */
+/** admin password change stuff */
 export async function adminPasswordVerify(input: AdminPasswordVerifyInput): Promise<{ email: string }> {
   const user = await User.findById(input.userId).select(
     '+pendingPasswordHash +adminOtp +adminOtpExpiresAt +adminOtpAttempts',

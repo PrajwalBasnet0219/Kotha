@@ -12,7 +12,7 @@ export interface ValidationSchemas {
 
 const PARTS: Part[] = ['body', 'query', 'params'];
 
-/** Parse declared parts with Zod and expose them on `req.validated`. */
+/** validate stuff */
 export const validate =
   (schemas: ValidationSchemas): RequestHandler =>
   (req: Request, _res: Response, next: NextFunction) => {
@@ -48,7 +48,7 @@ export const validate =
     next();
   };
 
-/** Typed access to a value that `validate` already parsed. */
+/** validated stuff */
 export const validated = <T>(req: Request, part: Part): T => {
   const value = req.validated?.[part];
   if (value === undefined) throw badRequest('Request was not validated');

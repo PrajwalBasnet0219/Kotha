@@ -11,7 +11,7 @@ type Props = {
 
 const LENGTH = 6;
 
-/** Six-digit code field with paste, arrow/backspace navigation and live labels. */
+/** code input stuff */
 export function CodeInput({ value, onChange, disabled = false, error, label = 'Verification code', autoFocus = true }: Props) {
   const refs = useRef<Array<HTMLInputElement | null>>([]);
 

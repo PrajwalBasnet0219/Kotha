@@ -150,7 +150,7 @@ export const openingPatchSchema = z
   })
   .refine((v) => Object.keys(v).length > 1, 'nothing to update');
 
-/** Size rules that depend on the opening kind. Applied by the service, not the shape. */
+/** opening ranges stuff */
 export const OPENING_RANGES = {
   door: { width: DOOR_WIDTH_RANGE, height: DOOR_HEIGHT_RANGE, sill: [0, 0] as const },
   window: { width: WINDOW_WIDTH_RANGE, height: WINDOW_HEIGHT_RANGE, sill: WINDOW_SILL_RANGE },
@@ -172,7 +172,7 @@ export const otpVerifySchema = z.object({ email, code: z.string().regex(/^\d{6}$
 export type OtpRequestBody = z.infer<typeof otpRequestSchema>;
 export type OtpVerifyBody = z.infer<typeof otpVerifySchema>;
 
-/** Sign-up is two steps: ask for a code, then verify it before the account exists. */
+/** signup request schema stuff */
 export const signupRequestSchema = registerSchema.extend({
   role: z.enum(['client', 'designer']).default('client'),
 });
@@ -183,7 +183,7 @@ export const signupVerifySchema = z.object({
 export type SignupRequestBody = z.infer<typeof signupRequestSchema>;
 export type SignupVerifyBody = z.infer<typeof signupVerifySchema>;
 
-/** Password reset uses the same 6-digit Gmail code, then a new password. */
+/** password reset request stuff */
 export const passwordResetRequestSchema = z.object({ email });
 export const passwordResetVerifySchema = z.object({
   email,

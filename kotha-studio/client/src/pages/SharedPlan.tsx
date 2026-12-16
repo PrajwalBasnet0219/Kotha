@@ -12,7 +12,7 @@ import { Scene3D } from '../components/blueprint/Scene3D';
 import '../styles/blueprint.css';
 import '../styles/shared-plan.css';
 
-/** Read-only sheet from a signed share link or the market; editing is a no-op. */
+/** shared plan stuff */
 export function SharedPlan() {
   const { projectId } = useParams<{ projectId: string }>();
   const [searchParams] = useSearchParams();

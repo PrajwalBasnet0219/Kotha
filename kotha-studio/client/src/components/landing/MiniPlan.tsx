@@ -1,7 +1,7 @@
 // currentColor for dark sheets.
 const INK = 'currentColor';
 
-/** A simplified version of the sheet, used inside the live-editing board. */
+/** mini plan stuff */
 export function MiniPlan() {
   return (
     <svg className="mini-plan" viewBox="0 0 560 400" fill="none" aria-hidden="true">

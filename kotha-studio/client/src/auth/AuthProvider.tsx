@@ -29,7 +29,7 @@ type Result = { ok: true; user: UserRecord } | { ok: false; error: string };
 type AuthValue = {
   user: UserRecord | null;
   signIn: (email: string, password: string, remember?: boolean) => Promise<Result>;
-  /** Called only after the API has verified the sign-up email code. */
+  /** complete signup stuff */
   completeSignup: (user: UserRecord, password: string, remember?: boolean) => Promise<Result>;
   resetPassword: (email: string, nextPassword: string) => Promise<Result>;
   signOut: () => void;
@@ -68,7 +68,7 @@ function writeSession(userId: string | null, remember = true): void {
       else window.sessionStorage.setItem(SESSION_STORAGE_KEY, value);
     }
   } catch {
-    /* session still lives in memory */
+    /* session lives memory stuff */
   }
   // sync notify stuff
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('kotha:session-changed'));
@@ -88,7 +88,7 @@ function readAttempts(): Attempts {
   }
 }
 
-/** Returns a lock message while throttled, otherwise null. */
+/** read lock stuff */
 function readLock(email: string): string | null {
   const entry = readAttempts()[email];
   if (!entry) return null;
@@ -101,7 +101,7 @@ function readLock(email: string): string | null {
   return null;
 }
 
-/** Records a failed attempt; returns remaining tries, or 0 when locked. */
+/** record failure stuff */
 function recordFailure(email: string): number {
   const all = readAttempts();
   const previous = all[email];
@@ -303,7 +303,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [db.users, enter],
   );
 
-  /** Writes the local account + starter plan after the API verified the signup code. */
+  /** complete signup stuff */
   const completeSignup = useCallback(
     async (entry: UserRecord, _password: string, remember = true): Promise<Result> => {
       const address = entry.email.trim().toLowerCase();
@@ -362,7 +362,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [db.users, db.deletedAccounts, enter],
   );
 
-  /** Applies a password that the API has already checked against a reset code. */
+  /** reset password stuff */
   const resetPassword = useCallback(
     async (email: string, nextPassword: string): Promise<Result> => {
       const address = email.trim().toLowerCase();
@@ -467,7 +467,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         {
           ...current,
           users: current.users.filter((entry) => entry.id !== user.id && entry.email.toLowerCase() !== email),
-          deletedAccounts: [], // nothing is reserved; the address can be reused
+          deletedAccounts: [], // nothing reserved stuff
         },
         user.name,
         'closed and deleted their account',

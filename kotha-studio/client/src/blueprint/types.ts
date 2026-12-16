@@ -5,13 +5,13 @@ export type Wall = {
   a: Pt;
   b: Pt;
   thickness: number;
-  /** Optional quadratic Bézier control point for a curved wall. */
+  /** curve stuff */
   curve?: Pt;
 };
 
 export type OpeningKind = 'door' | 'window';
 
-/** Leaf / frame pattern for a custom opening. */
+/** opening style stuff */
 export type OpeningStyle =
   | 'single'
   | 'double'
@@ -28,35 +28,35 @@ export type Opening = {
   id: string;
   wallId: string;
   kind: OpeningKind;
-  /** Centre distance from the wall start, in millimetres. */
+  /** offset stuff */
   offset: number;
   /** Clear width, in millimetres. */
   width: number;
   height: number;
-  /** Window sill height; doors use 0. */
+  /** sill stuff */
   sill: number;
-  /** Door leaf opens to +1 or -1 of the wall normal. */
+  /** swing stuff */
   swing: 1 | -1;
-  /** Custom leaf / frame pattern; older saves fall back to a single leaf. */
+  /** style stuff */
   style?: OpeningStyle;
-  /** Window panels or door leaves. */
+  /** panels stuff */
   panels?: number;
 };
 
 export type RoofType = 'flat' | 'shed' | 'gable' | 'hip' | 'custom';
 
-/** Optional roof. A plan is valid without one. */
+/** roof stuff */
 export type Roof = {
   type: RoofType;
-  /** Degrees from horizontal; flat roofs ignore this. */
+  /** pitch stuff */
   pitch: number;
-  /** Eaves overhang past the outer wall, in millimetres. */
+  /** overhang stuff */
   overhang: number;
-  /** Custom roofs: ridge position across the depth (0-1); 0.5 is centred. */
+  /** ridge stuff */
   ridge?: number;
-  /** Custom roofs: extra eave lift in millimetres (raised kerb). */
+  /** lift stuff */
   lift?: number;
-  /** Whether balcony areas join the roof footprint; defaults to false. */
+  /** include balcony stuff */
   includeBalcony?: boolean;
 };
 
@@ -67,14 +67,14 @@ export type Room = {
   name: string;
   kind: RoomKind;
   points: Pt[];
-  /** Per-room finishes; fall back to the floor's colours when absent. */
+  /** wall color stuff */
   wallColor?: string;
   floorColor?: string;
-  /** Diagonal drafting hatch drawn over the room fill. */
+  /** hatch stuff */
   hatch?: boolean;
 };
 
-/** Free annotation pinned to a point on the sheet. */
+/** note stuff */
 export type Note = {
   id: string;
   x: number;
@@ -82,16 +82,16 @@ export type Note = {
   text: string;
 };
 
-/** A client's freehand sketch. It is a visual note, never a structural wall. */
+/** sketch stuff */
 export type Sketch = {
   id: string;
   points: Pt[];
 };
 
-/** A scale figure placed in the room. Visual reference only; not structural. */
+/** human stuff */
 export type Human = {
   id: string;
-  /** Centre of the figure in plan millimetres. */
+  /** centre figure plan stuff */
   x: number;
   y: number;
   /** Head-to-floor height in millimetres. */
@@ -108,7 +108,7 @@ export type FurnitureItem = {
   /** Centre of the footprint. */
   x: number;
   y: number;
-  /** Optional elevation above the floor, in millimetres. */
+  /** optional elevation above stuff */
   z?: number;
   w: number;
   d: number;
@@ -120,19 +120,19 @@ export type FurnitureItem = {
 export type Floor = {
   id: string;
   name: string;
-  /** Finish colours are chosen per floor and shared by its walls and rooms. */
+  /** wall color stuff */
   wallColor?: string;
   floorColor?: string;
-  /** Optional roof over this floor; never required for a valid plan. */
+  /** roof stuff */
   roof?: Roof;
   walls: Wall[];
   openings: Opening[];
   rooms: Room[];
   furniture: FurnitureItem[];
   notes?: Note[];
-  /** Client sketches are visual only and are ignored by the plan exports. */
+  /** sketches stuff */
   sketches?: Sketch[];
-  /** Scale figures placed for a sense of size; never structural. */
+  /** humans stuff */
   humans?: Human[];
 };
 
@@ -141,7 +141,7 @@ export type BlueprintDoc = {
   projectId: string;
   name: string;
   wallHeight: number;
-  /** Opacity for floors other than the one being viewed in 3D. */
+  /** ghost opacity stuff */
   ghostOpacity?: number;
   updatedAt: string;
   floors: Floor[];

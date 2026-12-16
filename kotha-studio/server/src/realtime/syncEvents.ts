@@ -9,7 +9,7 @@ export type SyncChangedEvent = {
 
 const events = new EventEmitter();
 
-/** Fan out lightweight invalidations; clients pull authorized snapshots. */
+/** emit sync changed stuff */
 export function emitSyncChanged(
   kind: SyncChangedEvent['kind'] = 'projects',
   detail: { projectId?: string; actorId?: string } = {},

@@ -1,4 +1,4 @@
-/* Read-only shared sheet: the drawing owns the window, chrome stays thin. */
+/* sp shell stuff */
 
 .sp-shell {
   display: flex;
@@ -235,7 +235,7 @@
   touch-action: none;
 }
 
-/* Compact, read-only 3D settings: the drawing stays the main surface. */
+/* sp view settings stuff */
 .sp-view-settings {
   position: absolute;
   top: 14px;
@@ -348,7 +348,7 @@
   .sp-view-toggle button { transition: none; }
 }
 
-/* Export menu on opened plans. */
+/* sp export stuff */
 .sp-export {
   position: relative;
 }

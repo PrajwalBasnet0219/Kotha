@@ -2,7 +2,7 @@
 
 const RASTER_DATA_URL = /^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=\s]+$/i;
 
-/** Allow only https or raster data URLs: plain http can be swapped or leak referrers. */
+/** safe image src stuff */
 export function safeImageSrc(value?: string | null): string | null {
   if (!value) return null;
   const src = value.trim();
@@ -12,7 +12,7 @@ export function safeImageSrc(value?: string | null): string | null {
   return null;
 }
 
-/** Keep a link to HTTPS (upgrading plain http); add https:// to a bare domain. */
+/** safe link stuff */
 export function safeLink(value?: string | null): string | null {
   if (!value) return null;
   const raw = value.trim();

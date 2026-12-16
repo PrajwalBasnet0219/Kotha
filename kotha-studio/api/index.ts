@@ -8,7 +8,7 @@ let ready: Promise<unknown> | null = null;
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (!ready) {
     ready = connectDb().catch((err: unknown) => {
-      ready = null; // let the next request retry
+      ready = null; // next request retry stuff
       throw err;
     });
   }

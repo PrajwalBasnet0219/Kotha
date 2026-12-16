@@ -1,4 +1,4 @@
-/** Copy text in secure contexts and with a selectable-text fallback on older/http hosts. */
+/** copy text secure stuff */
 export async function copyText(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) {
@@ -6,7 +6,7 @@ export async function copyText(text: string): Promise<boolean> {
       return true;
     }
   } catch {
-    /* fall through to document copy */
+    /* fall through document stuff */
   }
   try {
     const area = document.createElement('textarea');

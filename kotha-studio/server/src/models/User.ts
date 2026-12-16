@@ -57,7 +57,7 @@ const userSchema = new Schema(
 
 userSchema.index({ role: 1, createdAt: -1 });
 
-/** Never let a hash escape through toJSON. */
+/** never hash escape stuff */
 userSchema.set('toJSON', {
   transform: (_doc, ret) => {
     delete (ret as Record<string, unknown>).passwordHash;

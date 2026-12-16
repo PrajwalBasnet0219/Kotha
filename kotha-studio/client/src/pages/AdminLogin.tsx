@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { AccessShell } from '../components/auth/AccessShell';
 
-/** Admin-only sign in; member accounts are rejected even with a valid password. */
+/** admin login stuff */
 export function AdminLogin() {
   const navigate = useNavigate();
   const location = useLocation();

@@ -18,7 +18,7 @@ import { initiateKhaltiPayment, khaltiConfigured, lookupKhaltiPayment } from '..
 
 export const marketRouter = Router();
 
-/** Prefer the request origin for local/vercel previews, else the configured site. */
+/** payment urls stuff */
 function paymentUrls(req: Request): { returnUrl: string; websiteUrl: string } {
   const origin = req.header('origin');
   const usableOrigin = origin && /^https?:\/\//i.test(origin) ? origin.replace(/\/$/, '') : '';
@@ -48,7 +48,7 @@ function purchaseView(purchase: Record<string, unknown>) {
   };
 }
 
-/** Signed-in buyer: plans this account has paid for. */
+/** signed stuff */
 marketRouter.get(
   '/purchases/me',
   authenticate,
@@ -76,7 +76,7 @@ marketRouter.get(
   }),
 );
 
-/** Start Khalti payment; price from the plan row. */
+/** start khalti payment stuff */
 marketRouter.post(
   '/plans/:projectId/purchase',
   authenticate,
@@ -190,7 +190,7 @@ marketRouter.post(
   }),
 );
 
-/** Verify the Khalti return server-side. */
+/** verify khalti server stuff */
 marketRouter.post(
   '/purchases/verify',
   authenticate,

@@ -102,7 +102,7 @@ async function findJoinableProject(user: CollabUser, projectId: string, shareTok
   return shareValid ? project : null;
 }
 
-/** Owner, admin or invited collaborator: the only people whose edits are saved to the plan. */
+/** owner admin invited stuff */
 async function canEditPlan(user: CollabUser, projectId: string): Promise<boolean> {
   const project = (await StudioProject.findOne({ projectId }).lean()) as ProjectShape | null;
   if (!project) return false;
@@ -132,7 +132,7 @@ async function requireMember(room: InstanceType<typeof CollabRoom>, user: Collab
   throw forbidden('Your invitation has expired or was removed. Ask the owner to invite you again.');
 }
 
-/** Join or create a room. Body `project` is the StudioProject id. */
+/** join create room stuff */
 collabHttpRouter.post(
   '/rooms/:roomId/join',
   asyncHandler(async (req, res) => {
@@ -175,7 +175,7 @@ collabHttpRouter.post(
   }),
 );
 
-/** Poll shared scene + presence. `If-None-Match`-style version checks happen client-side. */
+/** poll shared scene stuff */
 collabHttpRouter.get(
   '/rooms/:roomId',
   asyncHandler(async (req, res) => {
@@ -192,7 +192,7 @@ collabHttpRouter.get(
   }),
 );
 
-/** Replace the latest scene. Single shared document; last completed write wins. */
+/** replace latest scene stuff */
 collabHttpRouter.post(
   '/rooms/:roomId/scene',
   asyncHandler(async (req, res) => {
@@ -230,7 +230,7 @@ collabHttpRouter.post(
   }),
 );
 
-/** Cursor position + tool; ephemeral presence, persisted briefly for cross-instance reads. */
+/** cursor position tool stuff */
 collabHttpRouter.post(
   '/rooms/:roomId/cursor',
   asyncHandler(async (req, res) => {
@@ -258,7 +258,7 @@ collabHttpRouter.post(
   }),
 );
 
-/** Invite a real active account. Only the room owner or an admin can grant access. */
+/** invite real active stuff */
 collabHttpRouter.post(
   '/rooms/:roomId/invite',
   asyncHandler(async (req, res) => {
@@ -282,7 +282,7 @@ collabHttpRouter.post(
   }),
 );
 
-/** Best-effort leave; membership is retained so an invited user can return. */
+/** best stuff */
 collabHttpRouter.post(
   '/rooms/:roomId/leave',
   asyncHandler(async (req, res) => {

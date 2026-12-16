@@ -22,7 +22,7 @@ export interface PlanWarning {
   spaceIds?: string[];
 }
 
-const EPS = 0.5; // mm — touching edges are not overlapping
+const EPS = 0.5; // dist stuff
 
 export const dist = (a: Point, b: Point): number => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
@@ -34,7 +34,7 @@ export const snapRotation = (deg: number): number => {
   return ((snapped % 360) + 360) % 360;
 };
 
-/** Shoelace formula. Returns mm², always positive. */
+/** polygon area mm2 stuff */
 export function polygonAreaMm2(polygon: Point[]): number {
   if (polygon.length < 3) return 0;
   let sum = 0;
@@ -112,7 +112,7 @@ export function segmentsIntersect(a: Point, b: Point, c: Point, d: Point): boole
   return false;
 }
 
-/** A closed loop that never crosses itself. Adjacent edges share a vertex, so skip them. */
+/** simple polygon stuff */
 export function isSimplePolygon(polygon: Point[]): boolean {
   const n = polygon.length;
   if (n < 3) return false;
@@ -173,7 +173,7 @@ const axesOf = (corners: Point[]): Point[] => {
   return axes;
 };
 
-/** Separating-axis test. Touching footprints are allowed; overlapping ones are not. */
+/** obb overlap stuff */
 export function obbOverlap(a: Footprint, b: Footprint): boolean {
   const ca = obbCorners(a);
   const cb = obbCorners(b);
@@ -193,7 +193,7 @@ export const wallLength = (wall: Wall): number => dist(wall.from, wall.to);
 
 export const openingInterval = (o: Opening): [number, number] => [o.offsetMm, o.offsetMm + o.widthMm];
 
-/** Where a doorway leads: a shared wall joins its two spaces, an outer wall joins nothing. */
+/** derive connects stuff */
 export function deriveConnects(wall: Wall): string[] {
   return wall.shared && wall.spaceIds.length === 2 ? [...wall.spaceIds] : [];
 }
@@ -270,7 +270,7 @@ export function buildAdjacency(blueprint: Blueprint): Map<string, Set<string>> {
   return graph;
 }
 
-/** Rooms you cannot walk to from the entrance. A warning, never a hard failure. */
+/** unreachable spaces stuff */
 export function unreachableSpaces(blueprint: Blueprint, entranceSpaceId?: string): string[] {
   const graph = buildAdjacency(blueprint);
   const ids = blueprint.spaces.map((s) => s.id);
@@ -401,7 +401,7 @@ export function validatePlacements(
     const footprint: Footprint = {
       x: p.x,
       z: p.z,
-      w: p.dimensions.w * p.qty ** 0, // qty never changes a footprint
+      w: p.dimensions.w * p.qty ** 0, // qty never changes stuff
       d: p.dimensions.d,
       rotationDeg: p.rotationDeg,
     };
@@ -434,7 +434,7 @@ export interface MoneyTotals {
   totalPaisa: number;
 }
 
-/** VAT is rounded once, at the end. Never per line. */
+/** compute totals stuff */
 export function computeTotals(
   lines: { unitPaisa: number; qty: number }[],
   opts: { deliveryPaisa?: number; vatRate?: number } = {},
@@ -452,7 +452,7 @@ export function computeTotals(
 
 export const round2 = (n: number): number => Math.round(n * 100) / 100;
 
-/** Nepali grouping: 126478 -> "1,26,478". Rupees, not paisa. */
+/** format npr stuff */
 export function formatNpr(paisa: number): string {
   const rupees = Math.round(paisa / 100);
   const s = String(Math.abs(rupees));

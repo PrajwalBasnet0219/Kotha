@@ -22,7 +22,7 @@ const CATEGORY_ORDER = [
   'Decor',
 ];
 
-/** A plan-view footprint sketch so the catalogue reads like a drawing, not a shop. */
+/** footprint stuff */
 function Footprint({ product }: { product: Product }) {
   const { w, d, category } = product;
   const maxW = 100;
@@ -118,7 +118,7 @@ function Footprint({ product }: { product: Product }) {
   );
 }
 
-/** Furniture catalogue; pieces are drawn as plan footprints, not photos. */
+/** furniture picker stuff */
 export function FurniturePicker({ products, activeId, onPick, onClose }: Props) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');

@@ -57,7 +57,7 @@ export function setTheme(theme: Theme): void {
   try {
     window.localStorage.setItem(KEY, theme);
   } catch {
-    /* private mode still gets the theme for this session */
+    /* private mode theme stuff */
   }
   paint(theme);
 }
@@ -76,7 +76,7 @@ export function useTheme(): Theme {
   return useSyncExternalStore(subscribeTheme, getTheme, getTheme);
 }
 
-/** Read the saved choice, or the system preference, before the first paint. */
+/** init theme stuff */
 export function initTheme(): void {
   let saved: string | null = null;
   try {
@@ -89,7 +89,7 @@ export function initTheme(): void {
   paint(window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 }
 
-/** Switch the sheet theme; a short colour transition smooths the change. */
+/** toggle theme stuff */
 export function toggleTheme(): void {
   setTheme(getTheme() === 'dark' ? 'light' : 'dark');
 }

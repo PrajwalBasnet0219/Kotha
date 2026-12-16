@@ -19,7 +19,7 @@
   -webkit-text-fill-color: transparent;
 }
 
-/* Animated layers keep the texture. */
+/* blueprint type stuff */
 .blueprint-type .craft-ink,
 .blueprint-type .craft-ghost,
 .blueprint-type .float-char,
@@ -38,7 +38,7 @@
   -webkit-text-fill-color: transparent;
 }
 
-/* Outline ghost stays a hairline, like a pencil guide under printed ink. */
+/* blueprint type stuff */
 .blueprint-type .craft-ghost {
   background: none;
   -webkit-text-stroke: 0.6px var(--ink-38);
@@ -68,7 +68,7 @@
   );
 }
 
-/* Dimension line above long section titles, as on a drawing sheet. */
+/* feature title stuff */
 .feature__title.blueprint-type {
   position: relative;
   padding-top: 0.16em;

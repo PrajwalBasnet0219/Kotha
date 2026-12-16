@@ -2,7 +2,7 @@ import type { RequestHandler } from 'express';
 import type { Role } from '@kotha/shared';
 import { forbidden, unauthorized } from '../utils/errors';
 
-/** Owner addresses are always admins, even if the server role was not promoted. */
+/** configured admin emails stuff */
 const configuredAdminEmails = [process.env.OWNER_EMAILS, process.env.ADMIN_VARIABLE]
   .filter((value): value is string => Boolean(value?.trim()))
   .join(',');
@@ -13,7 +13,7 @@ const OWNER_EMAILS = (configuredAdminEmails || 'reikuozaki96@gmail.com')
 
 export const isOwner = (email?: string): boolean => Boolean(email && OWNER_EMAILS.includes(email.trim().toLowerCase()));
 
-/** Coarse role gate; record-level checks happen in the route. */
+/** authorize role stuff */
 export const authorizeRole =
   (...roles: Role[]): RequestHandler =>
   (req, _res, next) => {

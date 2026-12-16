@@ -235,7 +235,7 @@ export function Blueprint() {
   const orbit = (delta: number) =>
     setOrbitCommand((current) => ({ id: (current?.id ?? 0) + 1, delta }));
 
-  /** One entry point for every tool trigger: strip, wheel, keyboard and dock. */
+  /** choose tool stuff */
   const chooseTool = (next: Tool) => {
     if (isClient && !clientTools.includes(next)) {
       pushNotice('Client view: sketch, eraser, notes, scale figures, furniture and measure only. Structural tools belong to the designer.', 'info');
@@ -2451,7 +2451,7 @@ function RoomInspector({
   );
 }
 
-/** CAD-style transform actions for whatever the selection (or marquee) holds. */
+/** modify panel stuff */
 function ModifyPanel({
   hasWall,
   hasRoom,

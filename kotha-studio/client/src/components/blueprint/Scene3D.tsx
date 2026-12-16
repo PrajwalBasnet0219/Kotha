@@ -11,25 +11,25 @@ import type { Floor, FurnitureItem, Human, Opening, Pt, Wall } from '../../bluep
 
 type SceneProps = {
   floor: Floor;
-  /** All project floors; used to stack the building preview. */
+  /** floors stuff */
   floors?: Floor[];
   stacked?: boolean;
   wallHeight: number;
-  /** Opacity for every floor except the one being viewed. */
+  /** ghost opacity stuff */
   ghostOpacity?: number;
-  /** Drafting render mode for the 3D viewport. */
+  /** render mode stuff */
   renderMode?: 'wireframe' | 'shaded' | 'technical';
-  /** Scales surface opacity (read-only view control). */
+  /** surface opacity stuff */
   surfaceOpacity?: number;
-  /** Show the drafting grid under the room. */
+  /** grid stuff */
   showGrid?: boolean;
-  /** Show each floor's roof; hiding it reveals the rooms below. */
+  /** roof stuff */
   showRoof?: boolean;
   selectedId: string | null;
   onSelect: (kind: 'furniture' | 'opening', id: string) => void;
   onMoveFurniture: (id: string, x: number, y: number) => void;
   onMoveOpening: (id: string, offset: number) => void;
-  /** Orbit controls: spin continuously, step 30°, or reset the view. */
+  /** auto rotate stuff */
   autoRotate?: boolean;
   orbitCommand?: { id: number; delta: number } | null;
   resetKey?: number;
@@ -390,7 +390,7 @@ function RoomFloor({
   height: number;
   ghost?: boolean;
   opacity?: number;
-  /** Stair polygons from the floor below; the slab is cut over each one. */
+  /** voids stuff */
   voids?: Pt[][];
 }) {
   const shade = ghost ? opacity : 1;
@@ -1132,7 +1132,7 @@ function Scene({
         );
       })}
 
-      {/* Ground plane catches the pointer while a piece is being dragged. */}
+      {/* ground plane catches stuff */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[bounds.cx, activeIndex * step + 0.002, bounds.cz]}

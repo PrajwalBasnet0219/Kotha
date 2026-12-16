@@ -173,7 +173,7 @@
   color: var(--ink-38);
 }
 
-/* A dropdown keeps the control height and gains room for the chevron. */
+/* field stuff */
 .field select {
   padding-right: 36px;
   background-color: transparent;
@@ -594,7 +594,7 @@
   color: var(--ink-38);
 }
 
-/* Admin control sheet: ink-black sidebar, paper content. */
+/* shell admin stuff */
 .shell--admin {
   grid-template-columns: 248px 1fr;
 }
@@ -828,7 +828,7 @@
   transition: transform 0.6s var(--ease);
 }
 
-/* Real saved-sheet previews (market, library, showcase, profile). */
+/* blueprint thumbnail stuff */
 .blueprint-thumbnail {
   display: block;
   width: 100%;
@@ -923,7 +923,7 @@
   min-width: 0;
 }
 
-/* ---- studio plans sheet: reference layout, current fonts ---- */
+/* studio plans sheet stuff */
 .shell-wrap {
   display: flex;
   flex-direction: column;
@@ -1409,7 +1409,7 @@
   align-self: flex-start;
 }
 
-/* ---- heart: attention signal on a plan, never a purchase ---- */
+/* like stuff */
 
 .like {
   display: inline-flex;
@@ -2026,7 +2026,7 @@
   .shell {
     grid-template-columns: 1fr;
   }
-  /* Compact two-row header: brand + account on top, tabs scroll as one row. */
+  /* shell side stuff */
   .shell__side {
     position: static;
     height: fit-content;
@@ -2110,7 +2110,7 @@
   }
 }
 
-/* ---- route transition: a sheet is drawn, never a blocking loader ---- */
+/* route view stuff */
 
 .route-view {
   position: relative;
@@ -2185,7 +2185,7 @@
   }
 }
 
-/* ---- monochrome dotted waves behind the landing sheets ---- */
+/* landing waves stuff */
 
 .landing-waves {
   position: fixed;
@@ -2295,7 +2295,7 @@
   width: 120px;
 }
 
-/* Bottom-right pop-ups: appear on change, hold ~4.8s, then fade out. */
+/* notif popups stuff */
 .notif-popups {
   position: fixed;
   right: 18px;
@@ -2307,7 +2307,7 @@
   pointer-events: none;
 }
 
-/* Bottom-right drafting slips: the sheet draws itself, holds ~4.8s, fades. */
+/* notif popup stuff */
 .notif-popup {
   position: relative;
   overflow: hidden;
@@ -2754,7 +2754,7 @@
   line-height: 1.5;
 }
 
-/* The real review trace. Every step is emitted by the publishing functions. */
+/* publish flow trace stuff */
 .publish-flow__trace {
   width: 100%;
   padding: 8px 10px;
@@ -3136,7 +3136,7 @@
     bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
   }
 
-  /* Shell header trigger sits at the top on mobile, so open downward. */
+  /* shell side foot stuff */
   .shell__side-foot .account--up .account__menu {
     top: calc(env(safe-area-inset-top, 0px) + 84px);
     bottom: auto;
@@ -3151,7 +3151,7 @@
   }
 }
 
-/* ---- admin control sheet: reference layout, current fonts ---- */
+/* shell kicker stuff */
 .shell__kicker {
   letter-spacing: 0.22em;
 }
@@ -3349,7 +3349,7 @@
   }
 }
 
-/* ---- blueprint display headings + plan settings sheet ---- */
+/* shell title stuff */
 .shell__title {
   font-family: var(--font-display);
   text-transform: uppercase;
@@ -3417,7 +3417,7 @@
   width: 100%;
 }
 
-/* Compact plan settings: sticky panel that scrolls internally. */
+/* studio detail stuff */
 .studio-detail {
   min-width: 0;
 }
@@ -3444,7 +3444,7 @@
   padding: 6px 4px;
 }
 
-/* Friendly plan panel: two calm columns, readable text, roomy targets. */
+/* detail main stuff */
 .detail__main,
 .detail__side {
   display: flex;
@@ -3611,7 +3611,7 @@
   }
 }
 
-/* Plan details popup + screen-reader-only utility. */
+/* sr only stuff */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -3633,7 +3633,7 @@
   padding: 6px 0 0;
 }
 
-/* Keep plan actions pinned at the popup bottom (no scrollbar needed). */
+/* detail popup stuff */
 .detail--popup .detail__actions {
   padding-top: 12px;
   border-top: 1px solid var(--hair);
@@ -3663,7 +3663,7 @@
 
 
 
-/* Each plan tag swings on its own pin; the dashed rope crawls slowly. */
+/* rope node stuff */
 .rope-node {
   animation: rope-node-sway 3.8s ease-in-out infinite alternate;
   transform-box: fill-box;
@@ -3702,7 +3702,7 @@
   }
 }
 
-/* Plan cards: drawing-sheet crop marks + title-block cells. */
+/* plan card stuff */
 .plan-card {
   position: relative;
   overflow: visible;
@@ -3834,7 +3834,7 @@
   }
 }
 
-/* Slim custom scroll thumb for the plan popup (native bar stays hidden). */
+/* plan popup track stuff */
 .plan-popup__track {
   position: absolute;
   top: 12px;
@@ -3853,7 +3853,7 @@
   transition: opacity 0.2s;
 }
 
-/* Collaboration cards: sheet preview + normal-case text. */
+/* collaboration card stuff */
 .collaboration-card .mono {
   text-transform: none;
   letter-spacing: 0.01em;
@@ -3863,7 +3863,7 @@
   text-transform: none;
 }
 
-/* Sidebar toggle icons fill their square buttons. */
+/* shell side foot stuff */
 .shell__side-foot .theme-toggle {
   width: 44px;
   height: 44px;

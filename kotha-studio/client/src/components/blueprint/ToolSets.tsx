@@ -159,7 +159,7 @@ type ToolSetsProps = {
   onAuto: () => void;
   onReset: () => void;
   onClose: () => void;
-  /** Clients get a small, non-structural toolset. */
+  /** client mode stuff */
   clientMode?: boolean;
 };
 

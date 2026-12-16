@@ -40,7 +40,7 @@ beforeAll(async () => {
   ({ hashPassword } = await import('../src/services/password'));
   const { createApp } = await import('../src/app');
   app = createApp();
-  appOnAnotherInstance = createApp(); // same Mongo, independent in-memory app
+  appOnAnotherInstance = createApp(); // same mongo independent stuff
 });
 
 afterAll(async () => {

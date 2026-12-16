@@ -58,7 +58,7 @@ function useMaterials() {
   return materials;
 }
 
-/** A box wall panel that grows up from its own bottom edge. */
+/** wall panel stuff */
 function WallPanel({
   size,
   position,
@@ -93,7 +93,7 @@ function WallPanel({
   );
 }
 
-/** Anything that should arrive at a point in the build and drop into place. */
+/** piece stuff */
 function Piece({
   from,
   to,
@@ -121,7 +121,7 @@ function Piece({
   return <group ref={ref}>{children}</group>;
 }
 
-/** Fades a sub-assembly in by scaling it up from its anchor. */
+/** appear stuff */
 function Appear({
   from,
   to,

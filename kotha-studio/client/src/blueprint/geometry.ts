@@ -15,7 +15,7 @@ export const OPENING_CLEARANCE = 100;
 export const DOOR_CLEARANCE = 600;
 export const DEFAULT_WALL_THICKNESS = 120;
 
-/** Finish defaults. The editor lets a floor override either colour. */
+/** default wall color stuff */
 export const DEFAULT_WALL_COLOR = '#e8e4da';
 export const DEFAULT_FLOOR_COLOR = '#d9d4c9';
 
@@ -33,7 +33,7 @@ export const dist = (a: Pt, b: Pt) => Math.hypot(b.x - a.x, b.y - a.y);
 const midpoint = (a: Pt, b: Pt): Pt => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const straightDistance = (wall: Wall) => dist(wall.a, wall.b);
 
-/** Figma-style Bend handle: quadratic Bézier control; absent / centred means straight. */
+/** wall control point stuff */
 export function wallControlPoint(wall: Wall): Pt {
   return wall.curve ?? midpoint(wall.a, wall.b);
 }
@@ -139,7 +139,7 @@ export function wallLength(wall: Wall): number {
   return samples[samples.length - 1].length;
 }
 
-/** Tangent angle in plan radians; `offset` defaults to wall midpoint. */
+/** wall angle stuff */
 export function wallAngleAt(wall: Wall, offset = wallLength(wall) / 2): number {
   if (!isCurvedWall(wall)) return Math.atan2(wall.b.y - wall.a.y, wall.b.x - wall.a.x);
   const tangent = sampleAtOffset(wall, offset).tangent;
@@ -255,7 +255,7 @@ export function pointInPolygon(point: Pt, polygon: Pt[]): boolean {
   return inside;
 }
 
-/** Footprint corners of a rotated furniture item, in plan millimetres. */
+/** footprint corners stuff */
 export function footprintCorners(item: Pick<FurnitureItem, 'x' | 'y' | 'w' | 'd' | 'rotation'>): Pt[] {
   const rad = (item.rotation * Math.PI) / 180;
   const cos = Math.cos(rad);
@@ -296,7 +296,7 @@ function project(points: Pt[], axis: Pt): [number, number] {
   return [min, max];
 }
 
-/** Separating-axis test for two convex polygons. */
+/** polygons overlap stuff */
 export function polygonsOverlap(a: Pt[], b: Pt[]): boolean {
   for (const axis of [...axesOf(a), ...axesOf(b)]) {
     const [aMin, aMax] = project(a, axis);
@@ -316,7 +316,7 @@ export function segmentsIntersect(a: Pt, b: Pt, c: Pt, d: Pt): boolean {
   return o1 * o2 < 0 && o3 * o4 < 0;
 }
 
-/** A footprint is inside when its corners and edge midpoints all sit inside. */
+/** footprint inside room stuff */
 export function footprintInsideRoom(item: FurnitureItem, room: Room): boolean {
   const corners = footprintCorners(item);
   const samples = [...corners];
@@ -336,7 +336,7 @@ export function openingSpan(floor: Floor, opening: Opening) {
   return { wall, start, end };
 }
 
-/** Wall cuts incl. neighbour openings. */
+/** opening cut stuff */
 export type OpeningCut = { opening: Opening; start: number; end: number };
 
 export function openingsForWall(floor: Floor, wall: Wall): OpeningCut[] {
@@ -377,7 +377,7 @@ export function openingsForWall(floor: Floor, wall: Wall): OpeningCut[] {
   return cuts.sort((a, b) => a.start - b.start);
 }
 
-/** Solid stretches of a wall after every shared opening is removed. */
+/** wall segments stuff */
 export function wallSegmentsFor(floor: Floor, wall: Wall): Array<[number, number]> {
   const length = wallLength(wall);
   if (length === 0) return [];
@@ -403,7 +403,7 @@ export function wallSegmentsFor(floor: Floor, wall: Wall): Array<[number, number
   return subdivided;
 }
 
-/** True when `cover` lies on the same line as `wall` and spans all of it. */
+/** covers wall stuff */
 function coversWall(cover: Wall, wall: Wall): boolean {
   const coverLength = wallLength(cover);
   const length = wallLength(wall);
@@ -442,7 +442,7 @@ export function visibleWalls(floor: Floor): Wall[] {
   });
 }
 
-/** Unique wall runs, used by the material estimate so shared walls count once. */
+/** unique walls stuff */
 export function uniqueWalls(floor: Floor): Wall[] {
   const seen = new Set<string>();
   const out: Wall[] = [];
@@ -458,12 +458,12 @@ export function uniqueWalls(floor: Floor): Wall[] {
   return out;
 }
 
-/** True when every vertex of `inner` sits inside `outer`. */
+/** polygon inside stuff */
 export function polygonInsidePolygon(inner: Pt[], outer: Pt[]): boolean {
   return inner.length >= 3 && inner.every((point) => pointInPolygon(point, outer));
 }
 
-/** Stair polygons on a floor. The floor above must cut a void over each one. */
+/** stair voids stuff */
 export function stairVoids(floor: Floor): Pt[][] {
   return floor.rooms.filter((room) => room.kind === 'stair').map((room) => room.points);
 }
@@ -561,7 +561,7 @@ export function validateFurniture(
 
 export type Estimate = {
   floorArea: number;
-  /** Balcony area, counted outdoors and never added to indoor floor area. */
+  /** balcony area stuff */
   balconyArea: number;
   wallLength: number;
   wallVolume: number;

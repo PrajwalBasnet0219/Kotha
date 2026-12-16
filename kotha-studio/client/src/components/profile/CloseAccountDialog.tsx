@@ -7,13 +7,13 @@ type Props = {
   email: string;
   busy?: boolean;
   onCancel: () => void;
-  /** Called once the hold-to-confirm has completed. */
+  /** confirm stuff */
   onConfirm: () => void;
 };
 
 const HOLD_MS = 5000;
 
-/** Hold-for-5-seconds account removal; early release cancels. */
+/** close account dialog stuff */
 export function CloseAccountDialog({ open, email, busy = false, onCancel, onConfirm }: Props) {
   const [hold, setHold] = useState(0); // 0..1
   const theme = useTheme();

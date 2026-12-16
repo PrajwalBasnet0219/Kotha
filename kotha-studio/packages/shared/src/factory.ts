@@ -9,7 +9,7 @@ import type { RoomType } from './constants';
 let counter = 0;
 const uid = (prefix: string): string => `${prefix}_${(++counter).toString(36)}${Date.now().toString(36).slice(-4)}`;
 
-/** Reset the id counter. Only used by tests so fixtures are deterministic. */
+/** reset ids stuff */
 export const resetIds = (): void => {
   counter = 0;
 };
@@ -17,7 +17,7 @@ export const resetIds = (): void => {
 export interface RoomSpec {
   name: string;
   type: RoomType;
-  /** Width and depth in mm for a rectangle; ignored when polygon is given. */
+  /** width mm stuff */
   widthMm?: number;
   depthMm?: number;
   polygon?: Point[];
@@ -93,7 +93,7 @@ export function makeBlueprint(specs: RoomSpec[], opts: { calibrated?: boolean } 
   };
 }
 
-/** Put a door on a wall, centred, with the corner clearance already respected. */
+/** add door stuff */
 export function addDoor(
   blueprint: Blueprint,
   wallId: string,
@@ -144,7 +144,7 @@ export function addWindow(
   return opening;
 }
 
-/** The demo plan: a living room and a kitchen sharing one wall. */
+/** demo blueprint stuff */
 export function demoBlueprint(): Blueprint {
   const bp = makeBlueprint([
     { name: 'Living', type: 'living', widthMm: 4200, depthMm: 3600, origin: [0, 0] },

@@ -31,7 +31,7 @@ const frameFor = (kind: 'avatar' | 'banner') =>
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-/** Load an image element from a src. */
+/** load image stuff */
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -41,13 +41,13 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-/** The scale that makes the image cover the output frame at zoom 1. */
+/** cover scale stuff */
 function coverScale(img: HTMLImageElement, kind: 'avatar' | 'banner'): number {
   const out = frameFor(kind);
   return Math.max(out.w / img.naturalWidth, out.h / img.naturalHeight);
 }
 
-/** Keep photo covering the frame. */
+/** clamp frame stuff */
 function clampFrame(img: HTMLImageElement, kind: 'avatar' | 'banner', frame: Frame): Frame {
   const out = frameFor(kind);
   const scale = coverScale(img, kind) * frame.zoom;
@@ -62,7 +62,7 @@ function clampFrame(img: HTMLImageElement, kind: 'avatar' | 'banner', frame: Fra
   };
 }
 
-/** Draw the crop into a canvas and return a raster data URL. */
+/** render crop stuff */
 function renderCrop(img: HTMLImageElement, frame: Frame, kind: 'avatar' | 'banner'): string {
   const out = frameFor(kind);
   const canvas = document.createElement('canvas');
@@ -84,7 +84,7 @@ function renderCrop(img: HTMLImageElement, frame: Frame, kind: 'avatar' | 'banne
   return canvas.toDataURL('image/jpeg', 0.92);
 }
 
-/** Photo cropper. URL or upload, pan/zoom, apply. */
+/** image picker dialog stuff */
 export function ImagePickerDialog({ open, kind, value, onClose, onApply }: Props) {
   const [tab, setTab] = useState<'url' | 'upload'>('url');
   const [url, setUrl] = useState(value.startsWith('data:') ? '' : value);

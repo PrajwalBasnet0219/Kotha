@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useTheme } from '../../lib/theme';
 import { reducedMotion } from '../../lib/motion';
 
-/** Monochrome dotted-wave field inspired by React Bits Dotted Waves (Pro). */
+/** dotted waves stuff */
 export function DottedWaves() {
   const ref = useRef<HTMLCanvasElement>(null);
   const theme = useTheme();

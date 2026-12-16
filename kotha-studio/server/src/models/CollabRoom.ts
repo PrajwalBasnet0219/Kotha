@@ -38,7 +38,7 @@ const peerSchema = new Schema(
   { _id: false },
 );
 
-/** Shared scene + presence for Vercel serverless and multi-instance hosts. */
+/** collab room schema stuff */
 const collabRoomSchema = new Schema(
   {
     roomId: { type: String, required: true, unique: true, index: true, trim: true, maxlength: 120 },

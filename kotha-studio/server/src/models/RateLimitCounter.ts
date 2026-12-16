@@ -1,6 +1,6 @@
 import mongoose, { Schema, type InferSchemaType, type Model } from 'mongoose';
 
-/** Fixed-window counter shared by every Vercel instance. */
+/** rate limit counter stuff */
 const rateLimitCounterSchema = new Schema(
   {
     key: { type: String, required: true, unique: true, index: true, trim: true, maxlength: 500 },

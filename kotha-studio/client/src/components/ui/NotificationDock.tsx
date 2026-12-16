@@ -3,7 +3,7 @@ import { getUiSettings } from '../../lib/store';
 
 type Notice = { id: number | string; message: string; tone: 'ok' | 'error' | 'info' };
 
-/** Toast stuff. Explicit notices only. */
+/** notification dock stuff */
 export function NotificationDock() {
   const [notices, setNotices] = useState<Notice[]>([]);
   const [enabled, setEnabled] = useState(getUiSettings().notifications);

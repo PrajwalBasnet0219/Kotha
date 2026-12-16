@@ -31,7 +31,7 @@ let nextSyncRetryAt = 0;
 
 const SYNCED_IDS_KEY = 'kotha:synced-project-ids';
 
-/** Server-acknowledged ids; only these may be pruned by an authoritative pull. */
+/** read synced ids stuff */
 function readSyncedIds(): Set<string> {
   try {
     const raw = window.localStorage.getItem(SYNCED_IDS_KEY);
@@ -46,7 +46,7 @@ function writeSyncedIds(ids: Set<string>): void {
   try {
     window.localStorage.setItem(SYNCED_IDS_KEY, JSON.stringify([...ids]));
   } catch {
-    /* Best-effort; keeping local plans is safer. */
+    /* best stuff */
   }
 }
 
@@ -143,7 +143,7 @@ function incomingProject(project: ProjectRecord): Record<string, unknown> {
 }
 
 export interface MergeRemoteOptions {
-  /** Server snapshot covers all projects for this user/admin; prune local extras. */
+  /** authoritative stuff */
   authoritative?: boolean;
 }
 
@@ -174,7 +174,7 @@ function mergeRemote(
                 const parsed = localDoc.updatedAt ? Date.parse(localDoc.updatedAt) : NaN;
                 if (Number.isFinite(parsed)) localTime = parsed;
               } catch {
-                /* unreadable cache can be replaced */
+                /* unreadable cache replaced stuff */
               }
             }
             const remoteDoc = remote.blueprint as { updatedAt?: string };
@@ -184,7 +184,7 @@ function mergeRemote(
               window.dispatchEvent(new CustomEvent('kotha:remote-blueprint-changed', { detail: { projectId: id } }));
             }
           } catch {
-            /* project metadata can still render without cached drawing */
+            /* project metadata render stuff */
           }
         }
         const mine = Boolean(remote.ownerId && remote.ownerId === sessionUserId());
@@ -305,7 +305,7 @@ function currentUser(): UserRecord | null {
   return getDb().users.find((entry) => entry.id === id) ?? null;
 }
 
-/** Sync rooms/area from the saved drawing before push so cards don't show creation defaults. */
+/** refresh project totals stuff */
 function refreshProjectTotals(): void {
   const db = getDb();
   const updates = new Map<string, { rooms: number; area: number }>();
@@ -364,14 +364,14 @@ function activityToSend(): Activity[] {
   return db.activity.slice(0, 100).map((entry) => ({ ...entry, actorId: entry.actorId || actorId }));
 }
 
-/** Pull public market plans for anyone; include admin-owned profiles when present. */
+/** pull public market stuff */
 export async function refreshPublicMarket(): Promise<void> {
   const data = await request<{ projects?: ServerProject[]; users?: ServerUser[] }>('/studio/market');
   if (!data) return;
   mergeRemote(data.projects ?? [], data.users ?? []);
 }
 
-/** Add a starter plan once the server snapshot confirms the account has none; also removes duplicate empty starters left by older sign-ins. */
+/** ensure starter project stuff */
 function ensureStarterProject(): void {
   const userId = sessionUserId();
   if (!userId) return;
@@ -419,7 +419,7 @@ function ensureStarterProject(): void {
   scheduleStudioPush();
 }
 
-/** Pull a complete authorized snapshot without pushing stale local edits back. */
+/** pull complete authorized stuff */
 export async function pullStudioFromServer(): Promise<void> {
   const userId = sessionUserId();
   if (syncEtagUser !== userId) {
@@ -448,13 +448,13 @@ export async function pullStudioFromServer(): Promise<void> {
         ensureStarterProject();
       }
     } catch {
-      /* periodic + event refresh can retry; local data remains available */
+      /* periodic event refresh stuff */
     }
   } else await refreshPublicMarket();
   window.dispatchEvent(new CustomEvent('kotha:server-changed'));
 }
 
-/** Bidirectional sync for signed-in owners; admins receive every account's work. */
+/** bidirectional sync signed stuff */
 export async function pushStudioToServer(): Promise<void> {
   if (pushing) {
     queued = true;
@@ -530,7 +530,7 @@ export async function removeRemoteProject(projectId: string): Promise<void> {
       headers: { Authorization: `Bearer ${token}` },
     });
   } catch {
-    /* local removal still holds; next sync reconciles */
+    /* local removal holds stuff */
   }
 }
 
@@ -577,7 +577,7 @@ export async function fetchSharedPlan(projectId: string, share?: string | null):
       try {
         window.localStorage.setItem(`${BLUEPRINT_PREFIX}${projectId}`, JSON.stringify(body.data.blueprint));
       } catch {
-        /* server copy still renders in memory if local storage is full */
+        /* server copy renders stuff */
       }
     }
     return { ok: true, access: body?.data?.access };
@@ -586,7 +586,7 @@ export async function fetchSharedPlan(projectId: string, share?: string | null):
   }
 }
 
-/* ---- account settings sync (theme, notifications, music, layout) ---- */
+/* account settings stuff */
 
 type AccountSettings = {
   theme?: string;
@@ -639,12 +639,12 @@ function snapshotSettings(): AccountSettings {
     const chartMetric = window.localStorage.getItem('kotha:admin-chart-metric');
     if (chartMetric) out.adminChartMetric = chartMetric;
   } catch {
-    /* private mode: theme/notifications/music still sync */
+    /* private mode stuff */
   }
   return out;
 }
 
-/** Apply server preferences locally without echoing them back as edits. */
+/** apply account settings stuff */
 export function applyAccountSettings(raw: unknown): void {
   if (!raw || typeof raw !== 'object') return;
   const s = raw as AccountSettings;
@@ -770,7 +770,7 @@ export function startStudioSync(): () => void {
 
 export type ServerShare = { token: string; createdAt: string; expiresAt: string; revoked?: boolean };
 
-/** Ask the server to mint a share token. Returns null when offline. */
+/** ask server mint stuff */
 export async function createServerShare(projectId: string, days = 7): Promise<ServerShare | null> {
   const result = await authedRequest<{ share: ServerShare | null }>(
     `/studio/plans/${encodeURIComponent(projectId)}/share`,
@@ -793,7 +793,7 @@ export type InviteResult =
   | { ok: true; person: PlanInvitee; emailed: boolean; already: boolean }
   | { ok: false; error: string };
 
-/** Invite an existing account by email; the server requires an exact active match. */
+/** invite existing account stuff */
 export async function inviteToPlan(projectId: string, email: string): Promise<InviteResult> {
   // invite needs saved plan
   await pushStudioToServer();

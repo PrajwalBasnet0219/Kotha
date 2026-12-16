@@ -5,7 +5,7 @@ import { MiniPlan } from '../landing/MiniPlan';
 
 type Props = {
   user: UserRecord;
-  /** Show account actions and shortcuts (own profile only). */
+  /** own stuff */
   own?: boolean;
   onEdit?: () => void;
   onSecurity?: () => void;

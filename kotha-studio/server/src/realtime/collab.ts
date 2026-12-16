@@ -9,7 +9,7 @@ import { isOwner } from '../middleware/role';
 import { onSyncChanged } from './syncEvents';
 import { activeCollaboratorIds } from '../services/collaborators';
 
-/** Editor co-op rooms, one per plan. */
+/** cursor stuff */
 
 type Cursor = { x: number; y: number; floorId?: string; tool?: string };
 

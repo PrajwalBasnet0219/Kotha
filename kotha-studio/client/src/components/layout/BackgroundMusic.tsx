@@ -27,7 +27,7 @@ function readNumber(key: string, fallback: number): number {
   }
 }
 
-/** Background music stuff. Public pages only. */
+/** background music stuff */
 export function BackgroundMusic() {
   const location = useLocation();
   const enabled = MUSIC_ROUTES.test(location.pathname);
@@ -189,7 +189,7 @@ export function BackgroundMusic() {
     try {
       window.localStorage.setItem(VOLUME_KEY, String(level));
     } catch {
-      /* private mode: the session still works */
+      /* private mode stuff */
     }
     window.dispatchEvent(new CustomEvent('kotha:ui-preference'));
   }, [level]);

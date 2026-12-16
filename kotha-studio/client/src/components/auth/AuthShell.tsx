@@ -4,13 +4,13 @@ import { ThemeToggle } from '../ui/ThemeToggle';
 type AuthShellProps = {
   eyebrow: string;
   title: string;
-  /** Optional; omit when the form is self-explanatory. */
+  /** lede stuff */
   lede?: string;
   children: React.ReactNode;
   foot?: React.ReactNode;
 };
 
-/** Auth shell: cover art left, full-height form sheet right. */
+/** auth shell stuff */
 export function AuthShell({ eyebrow, title, lede, children, foot }: AuthShellProps) {
   return (
     <div className="auth">

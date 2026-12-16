@@ -3,7 +3,7 @@ import { safeImageSrc } from './safe';
 
 export type Role = 'client' | 'designer' | 'admin';
 
-/** Local project owner: this account may reach every dashboard. */
+/** owner emails stuff */
 export const OWNER_EMAILS = ['reikuozaki96@gmail.com'];
 export const OWNER_EMAIL = OWNER_EMAILS[0];
 export const isOwnerEmail = (email: string) =>
@@ -11,7 +11,7 @@ export const isOwnerEmail = (email: string) =>
 export type ProductState = 'published' | 'draft' | 'archived';
 export type ProjectState = 'draft' | 'in-review' | 'ready';
 
-/** Publishing lifecycle states from the studio's flow map. */
+/** lifecycle state stuff */
 export type LifecycleState =
   | 'draft'
   | 'submitted'
@@ -24,7 +24,7 @@ export type LifecycleState =
   | 'superseded';
 
 export type ProjectSeal = {
-  /** SHA-256 of the normalised geometry at submission. */
+  /** hash stuff */
   hash: string;
   at: string;
   by: string;
@@ -46,7 +46,7 @@ export type ProjectShare = {
   revoked?: boolean;
 };
 
-/** Public-facing detail a person can add to their account. Images sync as capped data URLs. */
+/** user profile stuff */
 export type UserProfile = {
   headline?: string;
   studio?: string;
@@ -57,16 +57,16 @@ export type UserProfile = {
   available?: boolean;
   website?: string;
   phone?: string;
-  /** Cover image URL or local data URL for the public designer profile. */
+  /** banner url stuff */
   bannerUrl?: string;
   bannerData?: string;
-  /** External image URL, entered by the designer. */
+  /** avatar url stuff */
   avatarUrl?: string;
-  /** Cropped photo data URL from a picked file; synced to the account. */
+  /** avatar data stuff */
   avatarData?: string;
 };
 
-/** The picture a profile should show, or null to fall back to a monogram. */
+/** profile image stuff */
 export function profileImage(profile?: UserProfile): string | null {
   return safeImageSrc(profile?.avatarData || profile?.avatarUrl);
 }
@@ -77,19 +77,19 @@ export type UserRecord = {
   email: string;
   role: Role;
   source: 'password';
-  /** Local digest for device-level accounts; server passwords use bcrypt. */
+  /** secret stuff */
   secret: string;
   createdAt: string;
   profile?: UserProfile;
-  /** Account preferences mirrored from the server (theme, music, layout). */
+  /** settings stuff */
   settings?: Record<string, unknown>;
-  /** Soft delete: the account is hidden from the studio but the email stays reserved. */
+  /** deleted stuff */
   deletedAt?: string;
-  /** Server verification status when known. */
+  /** verified stuff */
   isVerified?: boolean;
 };
 
-/** A tombstone blocks the same email from registering again after account deletion. */
+/** deleted account stuff */
 export type DeletedAccount = {
   email: string;
   deletedAt: string;
@@ -104,7 +104,7 @@ export type Product = {
   d: number;
   h: number;
   material: string;
-  /** Budget guide in NPR — the studio does not sell the piece. */
+  /** price stuff */
   price: number;
   state: ProductState;
   updatedAt: string;
@@ -121,38 +121,38 @@ export type ProjectRecord = {
   rooms: number;
   area: number;
   updatedAt: string;
-  /** User ids that marked the plan with a heart. Public attention, no payments. */
+  /** likes stuff */
   likes?: string[];
-  /** Marketplace listing, moderated by an admin before it goes public. */
+  /** listing stuff */
   listing?: {
     price: number;
     status: 'pending' | 'published' | 'rejected';
     note?: string;
-    /** Admin pricing guidance shown to the plan owner. */
+    /** pricing note stuff */
     pricingNote?: string;
     suggestedPrice?: number;
   };
-  /** True when only the public preview drawing is loaded (needs purchase). */
+  /** preview stuff */
   preview?: boolean;
-  /** Private-by-default publishing state. Older records fall back to `status`. */
+  /** lifecycle stuff */
   lifecycle?: LifecycleState;
-  /** The sealed version that went to review. */
+  /** seal stuff */
   seal?: ProjectSeal;
-  /** Append-only review history, newest first. */
+  /** reviews stuff */
   reviews?: ProjectReview[];
-  /** A copy of another published plan keeps a credit to the original author. */
+  /** copied stuff */
   copiedFrom?: { projectId: string; owner: string };
   publishedAt?: string;
-  /** Server-issued, expiring, revocable read-only link. */
+  /** share stuff */
   share?: ProjectShare;
-  /** Set when a newer version replaces this published plan. */
+  /** superseded stuff */
   supersededBy?: string;
-  /** First-time authors and similarity flags need the owner's sign-off. */
+  /** escalated stuff */
   escalated?: boolean;
-  /** Active invitation on someone else's plan (never inferred from client ids). */
+  /** invited stuff */
   invited?: boolean;
   invitedExpiresAt?: string;
-  /** Market/admin record mirrored from the shared server; never pushed back. */
+  /** remote stuff */
   remoteOnly?: boolean;
 };
 
@@ -176,7 +176,7 @@ export function lifecycleLabel(state: LifecycleState): string {
   return labels[state];
 }
 
-/** The simplified status used by older cards and filters. */
+/** status lifecycle stuff */
 export function statusForLifecycle(state: LifecycleState): ProjectState {
   if (state === 'published') return 'ready';
   if (state === 'submitted' || state === 'in-review' || state === 'approved') return 'in-review';
@@ -206,7 +206,7 @@ export function uid(prefix: string): string {
   return `${prefix}_${random}`;
 }
 
-/** Legacy local digest; upgraded to PBKDF2 on login (server passwords use bcrypt). */
+/** local hash stuff */
 export function localHash(value: string): string {
   let hash = 0x811c9dc5;
   const salted = `kotha::${value}`;
@@ -222,7 +222,7 @@ const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 const fromBase64 = (value: string) =>
   new Uint8Array(atob(value).split('').map((char) => char.charCodeAt(0)));
 
-/** Salted, 150k-iteration PBKDF2 for the device-level account store. */
+/** salted 150k stuff */
 export async function hashPassword(value: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey('raw', encoder.encode(value), 'PBKDF2', false, ['deriveBits']);
@@ -256,7 +256,7 @@ export async function verifyPassword(value: string, stored: string): Promise<boo
   }
 }
 
-/** Returns an error message, or null when the password is acceptable. */
+/** password issue stuff */
 export function passwordIssue(value: string): string | null {
   if (value.length < 12) return 'Use at least 12 characters.';
   if (!/[a-z]/.test(value) || !/[A-Z]/.test(value)) return 'Mix upper and lower case letters.';
@@ -266,9 +266,9 @@ export function passwordIssue(value: string): string | null {
   return null;
 }
 
-/** Nothing client-side can provision an admin; admin accounts are created server-side only. */
+/** category additions stuff */
 
-/** Pieces added after first release; merged into an existing local db without touching edits. */
+/** category additions stuff */
 const CATEGORY_ADDITIONS: Category[] = [
   { id: 'cat_structural', name: 'Structural' },
   { id: 'cat_bedroom', name: 'Bedroom' },
@@ -588,7 +588,7 @@ export function withActivity(db: Db, actor: string, action: string): Db {
   return { ...db, activity: [entry, ...db.activity].slice(0, 500) };
 }
 
-/** A heart is an attention signal, not a purchase or an order. */
+/** toggle like stuff */
 export function toggleLike(projectId: string, userId: string): void {
   mutate((current) => ({
     ...current,
@@ -692,7 +692,7 @@ export function pushNotice(message: string, tone: 'ok' | 'error' | 'info' = 'inf
   );
 }
 
-/** Clear local sessions and throttling counters on this device. */
+/** sign out stuff */
 export function signOutAll(): void {
   try {
     window.localStorage.removeItem('kotha:session');

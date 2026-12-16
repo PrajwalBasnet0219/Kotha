@@ -4,7 +4,7 @@ import { ScrollTrigger, gsap, reducedMotion } from './motion';
 let instance: Lenis | null = null;
 let wired = false;
 
-/** One Lenis for the whole document; GSAP's ticker drives it so ScrollTrigger stays in step. */
+/** init smooth scroll stuff */
 export function initSmoothScroll(): Lenis | null {
   if (typeof window === 'undefined' || reducedMotion()) return null;
   if (instance) return instance;

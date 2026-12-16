@@ -1,26 +1,26 @@
-/* Distortion waves: live DOM drawn to canvas, then bent by WebGL. */
+/* xhtml ns stuff */
 
 const XHTML_NS = "http://www.w3.org/1999/xhtml";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-/** What a custom capture is asked for. */
+/** capture request stuff */
 export interface CaptureRequest {
   /** The wave's element. */
   element: HTMLElement;
-  /** Which of the two views to draw. */
+  /** slot stuff */
   slot: "content" | "revealed";
-  /** The area to draw — the element's padding box — in CSS pixels. */
+  /** width stuff */
   width: number;
   height: number;
-  /** Pixels per CSS pixel for the picture. */
+  /** scale stuff */
   scale: number;
-  /** The colour behind the element, for a picture with no holes. */
+  /** background stuff */
   background: string;
-  /** Elements left out of the picture. */
+  /** ignore stuff */
   ignore: (el: Element) => boolean;
 }
 
-/** Draws the element some other way. Whatever WebGL can read will do. */
+/** capture function stuff */
 export type CaptureFunction = (request: CaptureRequest) => TexImageSource | Promise<TexImageSource>;
 
 export interface SnapshotOptions {
@@ -28,25 +28,25 @@ export interface SnapshotOptions {
   height: number;
   scale: number;
   background: string;
-  /** Elements to leave out, with all they hold. */
+  /** skip stuff */
   skip?: (el: Element) => boolean;
-  /** Declarations written over an element's computed ones. */
+  /** force stuff */
   force?: (el: Element) => Record<string, string> | undefined;
-  /** A canvas to draw into, kept from the last picture. */
+  /** canvas draw kept stuff */
   into?: HTMLCanvasElement;
 }
 
 export interface Snapshot {
   canvas: HTMLCanvasElement;
-  /** Milliseconds reading the tree, and loading and drawing the image. */
+  /** walk stuff */
   walk: number;
   raster: number;
   nodes: number;
-  /** Length of the SVG, in characters. */
+  /** size stuff */
   size: number;
 }
 
-/* Properties that do not change a still picture. */
+/* drop stuff */
 const DROP = new RegExp(
   "^(?:" +
     [
@@ -61,10 +61,10 @@ const DROP = new RegExp(
     ].join("|") +
     ")",
 );
-/* The flow-relative names of properties also listed by their physical ones. */
+/* logical stuff */
 const LOGICAL = /(?:^|-)(?:block|inline)(?:-|$)|^border-(?:start|end)-(?:start|end)-radius$/;
 
-/* Properties a child takes from its parent. */
+/* inherited stuff */
 const INHERITED = new Set(
   (
     "border-collapse border-spacing caption-side color color-scheme direction empty-cells " +
@@ -94,7 +94,7 @@ const INHERITED = new Set(
   ).split(" "),
 );
 
-/* Properties that follow the text colour unless told otherwise. */
+/* follows color stuff */
 const FOLLOWS_COLOR = new Set([
   "border-top-color", "border-right-color", "border-bottom-color", "border-left-color", "outline-color",
   "text-decoration-color", "column-rule-color", "-webkit-text-decoration-color",
@@ -105,7 +105,7 @@ const VOID_TAGS = new Set(["area", "br", "col", "embed", "hr", "img", "input", "
 const NAME = /^[A-Za-z_][\w.-]*$/;
 const SVG_ATTRIBUTE = /^(?:(?:xlink|xml):)?[A-Za-z_][\w.-]*$/;
 
-/* Attributes that change how an element draws, per tag ("*" for any). */
+/* attributes stuff */
 const ATTRIBUTES: Record<string, string[]> = {
   "*": ["dir", "lang"],
   input: ["type", "placeholder", "disabled", "min", "max", "step", "size", "multiple", "readonly"],
@@ -216,7 +216,7 @@ function setup(): boolean {
   return true;
 }
 
-/* Default style of a bare element. */
+/* base stuff */
 function base(tag: string, ns: string | null, type: string): Base {
   const svg = ns === SVG_NS;
   const key = svg ? "svg:" + tag : type ? tag + ":" + type : tag;
@@ -238,7 +238,7 @@ function base(tag: string, ns: string | null, type: string): Base {
   return made;
 }
 
-/* key → data URL, or null when it could not be had. */
+/* store stuff */
 const store = new Map<string, string | null>();
 const loading = new Map<string, Promise<void>>();
 const STORE_LIMIT = 400;
@@ -285,7 +285,7 @@ async function fetchData(url: string): Promise<string | null> {
   }
 }
 
-/* Big images shrunk to display size first. */
+/* big images shrunk stuff */
 async function resample(img: HTMLImageElement, src: string, w: number, h: number): Promise<string | null> {
   try {
     const c = document.createElement("canvas");
@@ -344,7 +344,7 @@ const rangeKey = (s: string) =>
 const faceKey = (family: string, style: string, weight: string, range: string) =>
   `${familyKey(family)}|${style.trim().toLowerCase() || "normal"}|${weightKey(weight)}|${rangeKey(range)}`;
 
-/* `a: b; c: d` into pairs, minding the quotes and brackets a `src` holds. */
+/* declarations stuff */
 function declarations(body: string): Record<string, string> {
   const out: Record<string, string> = {};
   let depth = 0;
@@ -464,7 +464,7 @@ function pickSource(src: string, base: string): { url: string; format: string } 
   return first;
 }
 
-/* Font rules the picture needs. */
+/* font rules picture stuff */
 async function fontCSS(families: Set<string>): Promise<string> {
   if (!families.size || !document.fonts) return "";
   const all = await collectFaces();
@@ -524,7 +524,7 @@ function want(w: Walk, key: string, loader: Loader): string | null {
 
 const URL_IN_CSS = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*?))\s*\)/g;
 
-/* `url(…)` in a value, turned into the data it points to. */
+/* embed ur ls stuff */
 function embedURLs(value: string, w: Walk): string {
   return value.replace(URL_IN_CSS, (whole, a?: string, b?: string, c?: string) => {
     const raw = a ?? b ?? c ?? "";
@@ -584,7 +584,7 @@ function declare(record: Record<string, string> | undefined): string {
   return css;
 }
 
-/* One pseudo-element, as a class rule: there is no other way to style one. */
+/* pseudo stuff */
 function pseudo(el: Element, which: "::before" | "::after", mine: string[], w: Walk): string {
   const ps = getComputedStyle(el, which);
   const content = ps.getPropertyValue("content");
@@ -784,12 +784,12 @@ function loadImage(svg: string): Promise<HTMLImageElement> {
   });
 }
 
-/** True for a colour that shows nothing. */
+/** clear stuff */
 function clear(color: string): boolean {
   return !color || color === "transparent" || /(?:,|\/)\s*0(?:\.0+)?%?\s*\)$/.test(color);
 }
 
-/** The colour behind an element: its nearest ancestor's that has one. */
+/** background stuff */
 export function backgroundOf(el: Element): string {
   for (let n = el.parentElement; n; n = n.parentElement) {
     const c = getComputedStyle(n).backgroundColor;
@@ -798,7 +798,7 @@ export function backgroundOf(el: Element): string {
   return "#fff";
 }
 
-/* WebKit needs a beat before first draw. */
+/* settles stuff */
 const SETTLES = typeof navigator !== "undefined" && /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg\//.test(navigator.userAgent);
 
 /* Zoom differences per browser. */
@@ -808,7 +808,7 @@ const ZOOMS =
   CSS.supports("zoom", "2") &&
   !(typeof navigator !== "undefined" && /Firefox\//.test(navigator.userAgent));
 
-/** Picture of an element at scale. */
+/** picture element scale stuff */
 export async function snapshot(root: HTMLElement, o: SnapshotOptions): Promise<Snapshot> {
   if (!setup()) throw new Error("distortion-waves: no document to read styles in");
   const t0 = performance.now();
@@ -864,7 +864,7 @@ export async function snapshot(root: HTMLElement, o: SnapshotOptions): Promise<S
   return { canvas, walk, raster: performance.now() - t1, nodes: w.nodes, size: svg.length };
 }
 
-/** Forget the fonts worked out so far — after the page loads another. */
+/** forget fonts stuff */
 export function forgetFonts() {
   facesStamp = "";
 }

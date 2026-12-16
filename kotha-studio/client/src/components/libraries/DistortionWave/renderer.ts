@@ -10,7 +10,7 @@ void main() {
   gl_Position = vec4(aPos, 0.0, 1.0);
 }`;
 
-/* Separable gaussian, one axis per pass; the input is already downsampled. */
+/* blur frag stuff */
 const BLUR_FRAG = `#version 300 es
 precision highp float;
 in vec2 vUv;
@@ -31,7 +31,7 @@ void main() {
   outColor = acc / wsum;
 }`;
 
-/* Plain copy, for the downsample (bilinear from a mipmapped source). */
+/* copy frag stuff */
 const COPY_FRAG = `#version 300 es
 precision highp float;
 in vec2 vUv;
@@ -121,7 +121,7 @@ Field fieldAt(vec2 p) {
   return o;
 }
 
-/* Layered blur copies, near to far. */
+/* layered blur copies stuff */
 vec3 side(sampler2D a, sampler2D b, sampler2D c, vec2 s, float tn, float tf) {
   vec2 uv = clamp(s, vec2(0.5), uSize - 0.5) / uSize;
   vec3 col = textureLod(a, uv, 0.0).rgb;
@@ -360,7 +360,7 @@ void main() {
   gl_PointSize = uPoint;
   vA = aDot.z;
 }`;
-/* aDot.z packs opacity (fraction) and size in pt (integer part / 10). */
+/* dot frag stuff */
 const DOT_FRAG = `#version 300 es
 precision highp float;
 in float vA;
@@ -409,7 +409,7 @@ interface Target {
   h: number;
 }
 
-/** One screen: sharp, and its near and far blurred copies. */
+/** screen stuff */
 interface Screen {
   sharp: WebGLTexture;
   near: Target | null;
@@ -418,7 +418,7 @@ interface Screen {
   h: number;
 }
 
-/** The samplers of the two screens: sharp, near blur and far blur of each. */
+/** screen uniforms stuff */
 const SCREEN_UNIFORMS = ["uC0", "uC1", "uC2", "uR0", "uR1", "uR2"];
 
 export interface DotBuffer {
@@ -427,28 +427,28 @@ export interface DotBuffer {
 }
 
 export interface RendererOptions {
-  /** Draw over a page: the canvas stays clear where the wave changes nothing. Default false. */
+  /** alpha stuff */
   alpha?: boolean;
 }
 
-/** Which of the two screens a picture is for. */
+/** screen slot stuff */
 export type ScreenSlot = "content" | "revealed";
 
 export interface FrameOptions {
-  /** Least share of every pixel the canvas owns, 0–1. Default 1 opaque, 0 over a page. */
+  /** floor stuff */
   floor?: number;
-  /** Scales the lens and blur, 0–1, to ease them in for a late screen. Default 1. */
+  /** gain stuff */
   gain?: number;
-  /** Circular corners as CSS draws them, rather than iOS continuous ones. Default false. */
+  /** round stuff */
   round?: boolean;
-  /** One screen on both sides of the wave. Default false. */
+  /** same stuff */
   same?: boolean;
 }
 
-/** Near copy's blur radius, pt, as the SwiftUI stage's. */
+/** near stuff */
 const NEAR = 7;
 
-/** A picture's size in its own pixels. */
+/** pixel size stuff */
 function pixelSize(source: TexImageSource): { w: number; h: number } {
   const s = source as unknown as Record<string, number>;
   return {
@@ -469,7 +469,7 @@ export class WaveRenderer {
   private blank: WebGLTexture | null = null;
   private sizePt = { w: 1, h: 1 };
   private farBlur = -1;
-  /* Reused every frame, so a wave allocates nothing as it plays. */
+  /* reused frame so stuff */
   private field = new Float32Array(19);
   private dotsSize = 0;
   private pal = new Float32Array(27);
@@ -506,17 +506,17 @@ export class WaveRenderer {
     this.dots = gl.createBuffer()!;
   }
 
-  /** True when the GL context is lost. */
+  /** true gl context stuff */
   get lost(): boolean {
     return !this.ok || this.gl.isContextLost();
   }
 
-  /** The largest picture a screen can hold, per side, in pixels. */
+  /** largest picture screen stuff */
   get maxTextureSize(): number {
     return this.ok ? (this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE) as number) : 0;
   }
 
-  /** Whether a screen has been given for this slot. */
+  /** whether screen given stuff */
   has(which: ScreenSlot): boolean {
     return !!this.screens[which];
   }
@@ -560,7 +560,7 @@ export class WaveRenderer {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
-  /** Blurred copy of a screen. */
+  /** blurred copy screen stuff */
   private blurred(sharp: WebGLTexture, w: number, h: number, sigmaPt: number, into: Target | null): Target {
     const gl = this.gl;
     const pxPerPt = w / this.sizePt.w;
@@ -598,7 +598,7 @@ export class WaveRenderer {
     return small;
   }
 
-  /** A scratch target per size, kept for the next blur. */
+  /** scratch target size stuff */
   private scratches = new Map<string, Target>();
   private scratch(w: number, h: number) {
     const key = `${w}x${h}`;
@@ -610,7 +610,7 @@ export class WaveRenderer {
     return t;
   }
 
-  /** Screen textures from a picture. */
+  /** screen stuff */
   setScreen(source: TexImageSource, widthPt: number, heightPt: number, blurPt: number, which: ScreenSlot = "content") {
     if (!this.ok) return;
     const gl = this.gl;
@@ -636,7 +636,7 @@ export class WaveRenderer {
     this.farBlur = blurPt;
   }
 
-  /** Wave area when no screen says it. */
+  /** size stuff */
   setSize(widthPt: number, heightPt: number) {
     this.sizePt.w = Math.max(widthPt, 1);
     this.sizePt.h = Math.max(heightPt, 1);
@@ -656,7 +656,7 @@ export class WaveRenderer {
     this.drop(s.far);
   }
 
-  /** Blits a picture region onto a screen. */
+  /** patch screen stuff */
   patchScreen(which: ScreenSlot, source: TexImageSource, x: number, y: number) {
     if (!this.ok) return;
     const s = this.screens[which];
@@ -670,7 +670,7 @@ export class WaveRenderer {
     gl.generateMipmap(gl.TEXTURE_2D);
   }
 
-  /** Remakes a screen's blurred copies from its sharp one, after patches. */
+  /** reblur stuff */
   reblur(which: ScreenSlot) {
     if (!this.ok) return;
     const s = this.screens[which];
@@ -679,7 +679,7 @@ export class WaveRenderer {
     s.far = this.blurred(s.sharp, s.w, s.h, Math.max(this.farBlur, NEAR), s.far);
   }
 
-  /** Remake the far copies when the style's blur radius moves. */
+  /** blur stuff */
   setBlur(blurPt: number) {
     if (!this.ok || blurPt === this.farBlur) return;
     this.farBlur = blurPt;
@@ -688,7 +688,7 @@ export class WaveRenderer {
     }
   }
 
-  /** Empties the canvas: over a page, the page alone shows. */
+  /** clear stuff */
   clear() {
     if (!this.ok) return;
     const gl = this.gl;
@@ -698,7 +698,7 @@ export class WaveRenderer {
     gl.clear(gl.COLOR_BUFFER_BIT);
   }
 
-  /** A single clear texel, bound where a screen is missing. */
+  /** single clear texel stuff */
   private blankTexture(): WebGLTexture {
     if (!this.blank) {
       const gl = this.gl;
@@ -829,7 +829,7 @@ export class WaveRenderer {
     this.clear();
   }
 
-  /* Frees GPU resources, keeps context. */
+  /* dispose stuff */
   dispose() {
     if (!this.ok) return;
     const gl = this.gl;

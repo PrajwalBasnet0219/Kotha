@@ -1,6 +1,6 @@
 import type { Floor, Pt, Roof } from './types';
 
-/** Balconies out of roof by default. */
+/** roof footprint points stuff */
 export function roofFootprintPoints(floor: Floor, roof: Roof): Pt[] {
   const includeBalcony = roof.includeBalcony ?? false;
   const balconies = floor.rooms.filter((room) => room.kind === 'balcony');

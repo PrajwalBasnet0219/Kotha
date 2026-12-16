@@ -1,9 +1,9 @@
 export type BadgeOptions = {
-  /** Local or remote image used as the designer's picture. */
+  /** avatar src stuff */
   avatarSrc?: string | null;
-  /** On the public profile, let the picture fill the whole card face. */
+  /** full photo stuff */
   fullPhoto?: boolean;
-  /** Small line of detail: years, location, availability… */
+  /** meta stuff */
   meta?: string;
 };
 

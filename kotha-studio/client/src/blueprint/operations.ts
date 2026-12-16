@@ -11,7 +11,7 @@ export type SelectionIds = {
   notes: Set<string>;
 };
 
-/** Split marquee ids by object-id prefix. */
+/** split selection stuff */
 export function splitSelection(ids: string[]): SelectionIds {
   const out: SelectionIds = {
     walls: new Set(),
@@ -196,7 +196,7 @@ export function mirrorSelection(floor: Floor, ids: SelectionIds, axis: 'h' | 'v'
   };
 }
 
-/** Duplicate selected walls as parallel runs, `distance` mm to the left normal. */
+/** offset selection stuff */
 export function offsetSelection(floor: Floor, ids: SelectionIds, distance: number): Floor {
   const walls = floor.walls
     .filter((w) => ids.walls.has(w.id))
@@ -226,7 +226,7 @@ function lineIntersection(a: Pt, b: Pt, c: Pt, d: Pt): { point: Pt; t: number; u
   return { point: { x: a.x + r.x * t, y: a.y + r.y * t }, t, u };
 }
 
-/** Trim or extend one wall end to the nearest crossing: trim shortens inside, extend pushes past. */
+/** trim extend wall stuff */
 export function trimOrExtendWall(
   floor: Floor,
   wallId: string,
@@ -297,7 +297,7 @@ export type Block = {
   id: string;
   name: string;
   createdAt: string;
-  /** Bounding box minimum, so blocks can be re-inserted at a clicked point. */
+  /** origin stuff */
   origin: Pt;
   walls: Wall[];
   rooms: Room[];
@@ -323,7 +323,7 @@ function writeBlocks(blocks: Block[]): void {
   try {
     window.localStorage.setItem(BLOCK_KEY, JSON.stringify(blocks));
   } catch {
-    /* local storage can be full or blocked; the in-memory action still works */
+    /* local storage full stuff */
   }
 }
 
@@ -411,7 +411,7 @@ export function insertBlock(floor: Floor, block: Block, at: Pt): CopyResult {
   };
 }
 
-/** Scale the selection about its own centre. Wall thickness is unchanged. */
+/** scale selection stuff */
 export function scaleSelection(floor: Floor, ids: SelectionIds, factor: number): Floor {
   const centre = selectionCentre(floor, ids);
   if (!centre || !Number.isFinite(factor) || factor <= 0) return floor;
@@ -438,7 +438,7 @@ export function scaleSelection(floor: Floor, ids: SelectionIds, factor: number):
   };
 }
 
-/** Rectangular array copy; rows and columns are capped at 20. */
+/** array selection stuff */
 export function arraySelection(
   floor: Floor,
   ids: SelectionIds,
@@ -462,7 +462,7 @@ export function arraySelection(
   return { floor: current, ids: created };
 }
 
-/** Split a wall at a fraction of its length; openings are reassigned. */
+/** split wall stuff */
 export function splitWall(floor: Floor, wallId: string, at = 0.5): { floor: Floor; ids: string[] } | null {
   const wall = floor.walls.find((w) => w.id === wallId);
   if (!wall) return null;
@@ -535,7 +535,7 @@ export function splitWall(floor: Floor, wallId: string, at = 0.5): { floor: Floo
   };
 }
 
-/** Remove duplicate walls, orphan openings and identical room labels. */
+/** overkill stuff */
 export function overkill(floor: Floor): { floor: Floor; removed: number } {
   const seenWalls = new Set<string>();
   const walls = floor.walls.filter((wall) => {

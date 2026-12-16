@@ -11,7 +11,7 @@ type State =
   | { phase: 'paid'; projectId: string; amountPaisa: number }
   | { phase: 'failed'; message: string };
 
-/** Khalti redirects here with `pidx`; only the server can confirm the payment. */
+/** purchase stuff */
 export function PurchaseReturn() {
   const [params] = useSearchParams();
   const { user } = useAuth();

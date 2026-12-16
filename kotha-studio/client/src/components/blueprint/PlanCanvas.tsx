@@ -62,30 +62,30 @@ type LayerState = {
 
 type PlanCanvasProps = {
   floor: Floor;
-  /** Floors below the active one, drawn as a faint silhouette for orientation. */
+  /** underlays stuff */
   underlays?: Floor[];
   tool: Tool;
   selected: Selection;
   layers: LayerState;
   activeProduct: Product | null;
-  /** A marquee can highlight several objects while one stays selected. */
+  /** highlight stuff */
   highlight?: string[];
-  /** Invalid items from publish checks, outlined in red briefly. */
+  /** error ids stuff */
   errorIds?: string[];
-  /** Published/shared view: notes and sketches stay editor-only. */
+  /** hide annotations stuff */
   hideAnnotations?: boolean;
   onSelect: (selection: Selection) => void;
   onHighlight: (ids: string[]) => void;
   onChange: (updater: (floor: Floor) => Floor) => void;
   onStatus: (message: string, tone?: 'ok' | 'error' | 'info') => void;
   onRequestTool?: (tool: Tool) => void;
-  /** A saved block waiting for a click on the sheet. */
+  /** place block stuff */
   onPlaceBlock?: (point: Pt) => void;
-  /** HTML drag-and-drop from the furniture catalogue. */
+  /** drop product stuff */
   onDropProduct?: (point: Pt, productId: string) => void;
-  /** Increment to ask the canvas to fit the plan. */
+  /** fit signal stuff */
   fitSignal?: number;
-  /** Other people in the co-op room, drawn in their own colours. */
+  /** cursors stuff */
   cursors?: RemoteCursor[];
   onCursorMove?: (point: Pt) => void;
 };
@@ -129,7 +129,7 @@ function roomForPoint(floor: Floor, p: Pt): Room | null {
   return floor.rooms.find((room) => pointInPolygon(p, room.points)) ?? null;
 }
 
-/** Snap to an existing wall endpoint, midpoint, crossing or perpendicular foot. */
+/** snap hit stuff */
 type SnapHit = { point: Pt; kind: 'end' | 'mid' | 'int' | 'perp' };
 
 function segmentCross(a: Pt, b: Pt, c: Pt, d: Pt): Pt | null {
@@ -205,7 +205,7 @@ function wallOnRoomBoundary(room: Room, wall: Wall): boolean {
   return pointOnRoomBoundary(room, wall.a) && pointOnRoomBoundary(room, wall.b);
 }
 
-/** Room-boundary walls not shared with another room or duplicated. */
+/** exclusive room wall stuff */
 function exclusiveRoomWallIds(floor: Floor, roomId: string): Set<string> {
   const room = floor.rooms.find((entry) => entry.id === roomId);
   const ids = new Set<string>();
@@ -241,7 +241,7 @@ function outwardNormal(wall: Wall, floor: Floor): Pt {
   return normal;
 }
 
-/** Plan symbol drawn in local millimetres, so the parent rotate() stays aligned. */
+/** furniture symbol stuff */
 function FurnitureSymbol({
   item,
   invalid,
@@ -354,7 +354,7 @@ function FurnitureSymbol({
   return <>{shape}</>;
 }
 
-/** Treads and an up arrow for a stair void. */
+/** stair symbol stuff */
 function StairSymbol({ points }: { points: Pt[] }) {
   const xs = points.map((p) => p.x);
   const ys = points.map((p) => p.y);
@@ -431,7 +431,7 @@ export function PlanCanvas({
   const [zoom, setZoom] = useState(0.12);
   const [draft, setDraft] = useState<Pt[]>([]);
   const [hover, setHover] = useState<Pt | null>(null);
-  /** Object under the pointer, outlined while Select is active. */
+  /** object pointer outlined stuff */
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [rectStart, setRectStart] = useState<Pt | null>(null);
   const [measureStart, setMeasureStart] = useState<Pt | null>(null);
@@ -573,7 +573,7 @@ export function PlanCanvas({
 
   const commitFloor = (updater: (current: Floor) => Floor) => onChange(updater);
 
-  /** Eraser removes whole freehand strokes; walls, furniture and notes are untouched. */
+  /** erase sketches stuff */
   const eraseSketchesAt = (p: Pt) => {
     const radius = 150;
     const hit = (floor.sketches ?? []).filter((sketch) => {
@@ -1817,7 +1817,7 @@ export function PlanCanvas({
             })
           : null}
 
-        {/* Scale figures: a top-view head and shoulders; height shows below. */}
+        {/* scale figures stuff */}
         {(floor.humans ?? []).map((human) => {
           const isSelected = selected?.kind === 'human' && selected.id === human.id;
           const isHovered = hoverId === human.id && tool === 'select';
@@ -1891,7 +1891,7 @@ export function PlanCanvas({
           );
         }) : null}
 
-        {/* Client sketches: ink on top of the sheet, never structural. */}
+        {/* client sketches stuff */}
         {!hideAnnotations ? (floor.sketches ?? []).map((sketch) => (
           <polyline
             key={sketch.id}
@@ -2024,7 +2024,7 @@ export function PlanCanvas({
           />
         ) : null}
 
-        {/* Must stay visible, or Select looks broken on an empty sheet. */}
+        {/* must stay visible stuff */}
         {drag?.kind === 'marquee' && drag.moved ? (
           <rect
             x={Math.min(drag.start.x, drag.current.x)}
@@ -2041,7 +2041,7 @@ export function PlanCanvas({
           />
         ) : null}
 
-        {/* Live co-op cursors with each person's colour and tool. */}
+        {/* live co stuff */}
         {cursors
           .filter((cursor) => !cursor.floorId || cursor.floorId === floor.id)
           .map((cursor) => {

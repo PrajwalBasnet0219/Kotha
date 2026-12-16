@@ -4,12 +4,12 @@ import { gsap, reducedMotion } from '../../lib/motion';
 type FloatWordProps = {
   text: string;
   className?: string;
-  /** Hold the reveal until the intro sheet lifts. */
+  /** play stuff */
   play?: boolean;
   delay?: number;
 };
 
-/** Hero wordmark. Letters float on small orbits. */
+/** shatter word stuff */
 export function ShatterWord({ text, className = '', play = true, delay = 0 }: FloatWordProps) {
   const ref = useRef<HTMLHeadingElement>(null);
 

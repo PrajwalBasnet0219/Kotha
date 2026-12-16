@@ -1,4 +1,4 @@
-/* Distortion waves over live DOM. */
+/* distortion waves live stuff */
 
 import {
   bezierEase,
@@ -26,45 +26,45 @@ import {
 import { WaveRenderer, type DotBuffer, type ScreenSlot } from "./renderer";
 import { backgroundOf, forgetFonts, snapshot, type CaptureFunction } from "./capture";
 
-/** Wave start: element, ref, or rect. */
+/** source like stuff */
 export type SourceLike = Element | { current: Element | null } | Rect | null | undefined;
 
-/** A palette by name, one colour as `#RRGGBB`, or the colours themselves. */
+/** palette like stuff */
 export type PaletteLike = PaletteName | Palette | (string & {});
 
-/** Wave options, lengths in points. */
+/** wave style input stuff */
 export type WaveStyleInput = Partial<Omit<WaveStyle, "type" | "palette" | "cornerRadius">> & { palette?: PaletteLike };
 
 export interface WaveOptions {
-  /** Shows first (0) or second (1) view. */
+  /** revealed stuff */
   revealed?: boolean;
-  /** The shape of the front. Default "vertical". */
+  /** type stuff */
   type?: WaveType;
-  /** Wave start point. Default: last press. */
+  /** source stuff */
   source?: SourceLike;
-  /** Touch point the wave leans toward. */
+  /** focus stuff */
   focus?: Point | null;
-  /** Numbers to change, over the type's defaults. */
+  /** wave style stuff */
   waveStyle?: WaveStyleInput;
-  /** The colours. Default: the type's own. */
+  /** palette stuff */
   palette?: PaletteLike;
   /** CSS pixels per point. */
   scale?: number | "auto";
   /** Edge colour radius. */
   cornerRadius?: number;
-  /** Holds the wave at this point of its run, 0–1, instead of playing. */
+  /** scrub stuff */
   scrub?: number | null;
-  /** Picture mode. False = colour only. */
+  /** capture stuff */
   capture?: boolean | CaptureFunction;
-  /** Keep picture fresh while wave is out. */
+  /** live stuff */
   live?: boolean | "animations";
-  /** Take first picture at idle. */
+  /** prewarm stuff */
   prewarm?: boolean;
-  /** Canvas pixels per CSS pixel. Default: the display's. */
+  /** resolution stuff */
   resolution?: number;
   /** Reduced motion: crossfade instead. */
   reducedMotion?: "system" | "always" | "never";
-  /** Called when a wave ends. */
+  /** finish stuff */
   onFinish?: (revealed: boolean) => void;
 }
 
@@ -74,44 +74,44 @@ export interface PlayOptions {
 }
 
 interface Geometry {
-  /** The padding box, in CSS pixels before any ancestor's transform. */
+  /** padding box css stuff */
   w: number;
   h: number;
-  /** The border box and the left and top borders. */
+  /** bw stuff */
   bw: number;
   bh: number;
   bl: number;
   bt: number;
-  /** How much the ancestors scale the element. */
+  /** anc stuff */
   anc: number;
-  /** CSS pixels per point, and the area in points. */
+  /** css pixels point stuff */
   k: number;
   vw: number;
   vh: number;
-  /** Canvas pixels per CSS pixel, and the canvas. */
+  /** bs stuff */
   bs: number;
   W: number;
   H: number;
-  /** The corner the edge colour follows, CSS pixels. */
+  /** radius stuff */
   radius: number;
-  /** The same as CSS for the canvas. */
+  /** radii stuff */
   radii: string;
 }
 
 interface Slot {
   canvas: HTMLCanvasElement | null;
-  /** The renderer holds a picture for this view. */
+  /** ready stuff */
   ready: boolean;
-  /** The view has changed since that picture. */
+  /** stale stuff */
   stale: boolean;
   busy: boolean;
-  /** Counts changes, so a picture knows if one came while it was taken. */
+  /** dirty stuff */
   dirty: number;
-  /** Milliseconds the last picture took, and when it landed and began. */
+  /** cost stuff */
   cost: number;
   last: number;
   began: number;
-  /** The last try threw; wait for a change before the next. */
+  /** broken stuff */
   broken: boolean;
   nodes: number;
   size: number;
@@ -123,7 +123,7 @@ interface Slot {
 interface Run {
   from: number;
   to: 0 | 1;
-  /** The frame time it started at, −1 until its first frame. */
+  /** t0 stuff */
   t0: number;
   dur: number;
   ease: (x: number) => number;
@@ -132,11 +132,11 @@ interface Run {
 const PHONE_AREA = 393 * 852;
 const COLLAPSE = bezierEase(0.22, 1, 0.36, 1);
 const LINEAR = (x: number) => x;
-/** Seconds for the picture of the revealed view to fade into the view. */
+/** handover stuff */
 const HANDOVER = 0.12;
-/** Milliseconds for the lens to ease in when its picture arrives late. */
+/** lens stuff */
 const LENS_IN = 150;
-/** Milliseconds of the reduced-motion crossfade. */
+/** fade stuff */
 const FADE = 300;
 const MAX_PIXELS = 9_000_000;
 const RELEASE_AFTER = 30_000;
@@ -152,7 +152,7 @@ const idle = (fn: () => void) => {
   else window.setTimeout(fn, 1);
 };
 
-/* Palette identity kept between renders. */
+/* hex palettes stuff */
 const HEX_PALETTES = new Map<string, Palette>();
 function paletteOf(given: PaletteLike | undefined, fallback: Palette): Palette {
   if (!given) return fallback;
@@ -179,7 +179,7 @@ function sameNumbers(a: WaveStyleInput | undefined, b: WaveStyleInput | undefine
   return true;
 }
 
-/* The views a wave needs a picture of, with one view and with two. */
+/* one view stuff */
 const ONE_VIEW: readonly ScreenSlot[] = ["content"];
 const TWO_VIEWS: readonly ScreenSlot[] = ["content", "revealed"];
 
@@ -203,13 +203,13 @@ export class WaveController {
 
   private canvas: HTMLCanvasElement | null = null;
   private renderer: WaveRenderer | null = null;
-  /** No WebGL 2 here: crossfade instead. */
+  /** no webgl 2 stuff */
   private failed = false;
   private positioned = false;
 
   private geom: Geometry | null = null;
   private geomDirty = true;
-  /** Counts changes of geometry: a picture taken for another is dropped. */
+  /** counts changes geometry stuff */
   private epoch = 0;
   private style: WaveStyle = defaultStyle("vertical");
   private styleDirty = true;
@@ -217,42 +217,42 @@ export class WaveController {
   private particles: Particle[] = [];
   private particlesKey = "";
   private dots: DotBuffer = { data: new Float32Array(0), count: 0 };
-  /* Kept across frames, no per-frame allocation. */
+  /* kept across frames stuff */
   private front = newFront();
   private probe = newFront();
   private spot: Spot = { x: 0, y: 0, a: 0 };
   private frame = { floor: 0, gain: 0, round: true, same: true };
-  /** Where each frame puts a live canvas over its part of the picture. */
+  /** where frame puts stuff */
   private patch: HTMLCanvasElement | null = null;
-  /** This renderer has drawn its unseen first frame. */
+  /** renderer drawn unseen stuff */
   private primed = false;
 
   private slots: Record<ScreenSlot, Slot> = { content: newSlot(), revealed: newSlot() };
-  /** Views whose picture must land before the lens comes on, this run. */
+  /** views whose picture stuff */
   private waiting: Record<ScreenSlot, boolean> = { content: false, revealed: false };
 
-  /** Progress, 0–1 of the wave's duration. */
+  /** progress 0 stuff */
   private p = 0;
   private run: Run | null = null;
   private runAt = 0;
   private raf = 0;
   private scrubbing = false;
-  /** This run is the plain crossfade. */
+  /** run plain crossfade stuff */
   private fading = false;
-  /** How this run brings the second view in, once it has had to choose. */
+  /** how run brings stuff */
   private mode: "lens" | "plain" | null = null;
-  /** When the lens came on; −Infinity if it was there from the start. */
+  /** lens came stuff */
   private lensAt: number | null = null;
   private lastProp: boolean | undefined = undefined;
   private shown = NaN;
 
-  /** Where this wave started, in the element's CSS pixels, then in points. */
+  /** where wave started stuff */
   private srcEl: Element | null = null;
   private srcCss: Rect = { x: 0, y: 0, w: 1, h: 1 };
   private focusCss: Point | null = null;
   private src: Rect = { x: 0, y: 0, w: 1, h: 1 };
   private focus: Point | null = null;
-  /** A wave has gone out from here and not come back. */
+  /** wave gone out stuff */
   private held = false;
   private playOpts: PlayOptions | null = null;
   private launchAt = 0;
@@ -271,7 +271,7 @@ export class WaveController {
 
   private lastGain = 0;
   private lastFloor = 0;
-  /** Milliseconds the last frame took to hand to the GPU. */
+  /** milliseconds last frame stuff */
   private lastDraw = 0;
 
   constructor(root: HTMLElement, content: HTMLElement, revealed: HTMLElement | null = null) {
@@ -290,7 +290,7 @@ export class WaveController {
     this.listen();
   }
 
-  /** Current options, cheap if unchanged. */
+  /** update stuff */
   update(next: WaveOptions) {
     if (this.destroyed) return;
     const prev = this.opts;
@@ -328,7 +328,7 @@ export class WaveController {
     if ((this.styleDirty || this.geomDirty) && !this.run && this.p > 0 && this.p < 1) this.invalidate();
   }
 
-  /** The second view's element, when it comes or goes. */
+  /** revealed layer stuff */
   setRevealedLayer(revealed: HTMLElement | null) {
     if (revealed === this.b) return;
     this.b = revealed;
@@ -338,7 +338,7 @@ export class WaveController {
     if (!this.run && !this.scrubbing) this.show(this.p >= 1 ? 1 : 0);
   }
 
-  /** Runs the wave from the start, whatever was showing. */
+  /** play stuff */
   play(options?: PlayOptions) {
     if (this.destroyed) return;
     this.halt();
@@ -350,14 +350,14 @@ export class WaveController {
     this.go(1);
   }
 
-  /** Runs it back to the first view. */
+  /** reverse stuff */
   reverse() {
     if (this.destroyed) return;
     this.scrubbing = false;
     this.go(0);
   }
 
-  /** Straight back to the first view, with no wave. */
+  /** reset stuff */
   reset() {
     if (this.destroyed) return;
     this.halt();
@@ -371,14 +371,14 @@ export class WaveController {
     this.rest();
   }
 
-  /** Takes the pictures now, so the next wave starts with its lens. */
+  /** prepare stuff */
   async prepare(): Promise<void> {
     if (this.destroyed || this.opts.capture === false || this.motionless() || !this.ensureRenderer()) return;
     this.flush();
     await Promise.all(this.needed().map((which) => (this.fresh(which) ? undefined : this.capture(which))));
   }
 
-  /** What the wave is doing, for a bench. */
+  /** what wave doing stuff */
   get debug() {
     const slot = (s: Slot) => ({ ready: s.ready, stale: s.stale, busy: s.busy, cost: s.cost, walk: s.walk, raster: s.raster, nodes: s.nodes, size: s.size, count: s.count });
     return {
@@ -482,7 +482,7 @@ export class WaveController {
     }
   }
 
-  /** A viewport rectangle in the element's own CSS pixels. */
+  /** viewport rectangle element's stuff */
   private local(r: { left: number; top: number; width: number; height: number }): Rect {
     const g = this.geom!;
     const box = this.root.getBoundingClientRect();
@@ -520,7 +520,7 @@ export class WaveController {
     }
   }
 
-  /** Where the wave starts, read as it leaves. */
+  /** where wave starts stuff */
   private aim(to: 0 | 1) {
     const o = this.opts;
     const given = this.playOpts?.source ?? o.source;
@@ -570,7 +570,7 @@ export class WaveController {
     this.focusCss = focus;
   }
 
-  /** The source in points, and the moments the run turns on. */
+  /** source points moments stuff */
   private retime() {
     const g = this.geom!;
     const s = this.style;
@@ -752,7 +752,7 @@ export class WaveController {
     this.invalidate();
   }
 
-  /** One frame of the wave at `this.p`. */
+  /** one frame wave stuff */
   private draw(ts: number) {
     const r = this.renderer!;
     if (this.geomDirty) this.measure();
@@ -835,7 +835,7 @@ export class WaveController {
     if (capturing) this.chase(ts, front, (gain > 0 && (front.energy > 0 || front.gravity > 0)) || floor > 0 || (two && lens && front.launched && p < this.clearAt + span));
   }
 
-  /** Copies live canvases onto the screen. */
+  /** copies live canvases stuff */
   private patchLive() {
     const r = this.renderer;
     const g = this.geom;
@@ -884,7 +884,7 @@ export class WaveController {
     if (revealed) r.reblur("revealed");
   }
 
-  /** Keeps the pictures up with the element while the wave is out. */
+  /** pictures up element stuff */
   private chase(ts: number, front: Front, using: boolean) {
     const live = this.opts.live ?? true;
     void front;
@@ -913,7 +913,7 @@ export class WaveController {
     return layer.getAnimations({ subtree: true }).some((a) => a.playState === "running");
   }
 
-  /** 0 = first view, 1 = second. */
+  /** 0 first view stuff */
   private show(k: number) {
     if (k === this.shown) return;
     this.shown = k;
@@ -1118,7 +1118,7 @@ export class WaveController {
     if (dots) dots.count = 0;
   }
 
-  /** Makes renderer, takes first pictures. */
+  /** renderer takes first stuff */
   private warm() {
     if (this.opts.capture === false) return;
     idle(() => {
@@ -1137,7 +1137,7 @@ export class WaveController {
     }
   }
 
-  /** Pictures refresh only while hovered or focused. */
+  /** pictures refresh while stuff */
   private scheduleRefresh(eager = false) {
     if (this.destroyed || this.run || this.scrubbing || this.opts.capture === false) return;
     if (!this.renderer || this.renderer.lost) return;
@@ -1207,7 +1207,7 @@ export class WaveController {
     if (any) this.scheduleRefresh();
   }
 
-  /** Counts the changes the observer has not yet reported. */
+  /** counts changes observer stuff */
   private flush() {
     const records = this.observer.takeRecords();
     if (records.length) this.onMutations(records);

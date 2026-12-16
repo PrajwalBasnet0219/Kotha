@@ -15,9 +15,9 @@ type Metrics = {
   b: number;
   cx: number;
   cy: number;
-  /** How much to shrink the objects on smaller stages. */
+  /** unit stuff */
   unit: number;
-  /** The wordmark's rectangle in stage coordinates, padded a little. */
+  /** word stuff */
   word: Box | null;
 };
 

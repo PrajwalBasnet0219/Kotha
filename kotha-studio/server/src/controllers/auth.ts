@@ -41,7 +41,7 @@ const startSession = (res: Response, session: authService.SessionPayload): void 
   res.cookie(REFRESH_COOKIE, session.refreshToken, refreshCookieOptions(session.refreshExpiresAt));
 };
 
-/** Public user plus the account's own profile/settings, for sign-in responses. */
+/** account extras stuff */
 const withAccountExtras = async (user: authService.PublicUser) => {
   const doc = (await User.findById(user.id).lean().catch(() => null)) as
     | { profile?: unknown; settings?: unknown }
@@ -84,7 +84,7 @@ export const otpVerify = asyncHandler(async (req, res) => {
   return ok(res, await sessionResponse(session));
 });
 
-/** Sign-up step 1: validate the details and email a 6-digit code. */
+/** signup request stuff */
 export const signupRequest = asyncHandler(async (req, res) => {
   const body = validated<SignupRequestBody>(req, 'body');
   const result = await authService.requestSignup({
@@ -97,7 +97,7 @@ export const signupRequest = asyncHandler(async (req, res) => {
   return ok(res, { expiresInSeconds: result.expiresInSeconds, verificationRequired: true });
 });
 
-/** Sign-up step 2: the account is only created after this succeeds. */
+/** signup verify stuff */
 export const signupVerify = asyncHandler(async (req, res) => {
   const body = validated<SignupVerifyBody>(req, 'body');
   const session = await authService.verifySignup(body);
@@ -134,7 +134,7 @@ export const refresh = asyncHandler(async (req, res) => {
   return ok(res, await sessionResponse(session));
 });
 
-/** Account removal is disabled while soft-lock is on. */
+/** soft lock accounts stuff */
 const SOFT_LOCK_ACCOUNTS_ENABLED = true;
 
 export const deleteMe = asyncHandler(async (req, res) => {
@@ -195,7 +195,7 @@ export const updateMyProfile = asyncHandler(async (req, res) => {  if (!req.user
   return ok(res, { user: { ...authService.toPublicUser(user), profile: (user as unknown as { profile?: unknown }).profile ?? {} } });
 });
 
-/** Account preferences synced across devices. Allow-listed keys only. */
+/** update my settings stuff */
 export const updateMySettings = asyncHandler(async (req, res) => {
   if (!req.user) throw unauthorized();
   const body = (req.body ?? {}) as Record<string, unknown>;

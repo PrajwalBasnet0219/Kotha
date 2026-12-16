@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-/** Hairline furniture on one 48-unit grid so the field shares a single pen weight. */
+/** frame stuff */
 function Frame({ children }: { children: ReactNode }) {
   return (
     <svg

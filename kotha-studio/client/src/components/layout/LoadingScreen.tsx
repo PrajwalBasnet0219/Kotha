@@ -4,16 +4,16 @@ import { gsap } from '../../lib/motion';
 type Props = {
   /** Shown under the rail. */
   label?: string;
-  /** `panel` fills its parent (used as a Suspense fallback). */
+  /** variant stuff */
   variant?: 'full' | 'panel';
-  /** Seconds the pen takes to cross the sheet. */
+  /** duration stuff */
   duration?: number;
-  /** `loop` keeps sweeping until the caller unmounts the screen. */
+  /** mode stuff */
   mode?: 'once' | 'loop';
   onDone?: () => void;
 };
 
-/** Loading screen: pen draws the progress rule. */
+/** loading screen stuff */
 export function LoadingScreen({
   label = 'Loading',
   variant = 'full',

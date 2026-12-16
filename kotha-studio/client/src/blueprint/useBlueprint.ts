@@ -12,7 +12,7 @@ function keyFor(projectId: string) {
 
 let blueprintStorageWarned = false;
 
-/** A full origin quota must be visible: the drawing would vanish on reload. */
+/** warn blueprint storage stuff */
 function warnBlueprintStorageFull(): void {
   if (blueprintStorageWarned) return;
   blueprintStorageWarned = true;
@@ -38,7 +38,7 @@ function blankFloor(index: number): Floor {
   };
 }
 
-/** A small, honest starter room so the sheet is never a dead canvas. */
+/** starter floor stuff */
 function starterFloor(): Floor {
   const defaults = readDesignDefaults();
   const room: Room = {
@@ -120,12 +120,12 @@ function load(projectId: string, name: string): BlueprintDoc {
   }
 }
 
-/** Read a saved plan without mounting the full editor. */
+/** read blueprint document stuff */
 export function readBlueprintDocument(projectId: string, projectName: string): BlueprintDoc {
   return load(projectId, projectName);
 }
 
-/** Write a plan from a lightweight surface such as the Studio panel. */
+/** write blueprint document stuff */
 export function writeBlueprintDocument(projectId: string, doc: BlueprintDoc): void {
   try {
     window.localStorage.setItem(
@@ -144,7 +144,7 @@ export function useBlueprint(projectId: string, projectName: string) {
   const future = useRef<BlueprintDoc[]>([]);
   const [, force] = useState(0);
 
-  /** Reload this sheet from local (server-synced) cache; resets history + floor. */
+  /** reload stuff */
   const reload = useCallback(() => {
     const loaded = load(projectId, projectName);
     setDoc(loaded);
@@ -185,7 +185,7 @@ export function useBlueprint(projectId: string, projectName: string) {
     return () => window.removeEventListener('storage', onStorage);
   }, [projectId]);
 
-  /** Reload remote content without resetting the user's floor + edit history. */
+  /** reload remote stuff */
   const reloadRemote = useCallback(() => {
     setDoc(load(projectId, projectName));
     force((n) => n + 1);
@@ -355,7 +355,7 @@ export function useBlueprint(projectId: string, projectName: string) {
     }));
   }, [floor, updateFloor]);
 
-  /** A co-op scene from another person. It does not enter the undo stack. */
+  /** apply remote stuff */
   const applyRemote = useCallback(
     (next: BlueprintDoc) => {
       setDoc(next);

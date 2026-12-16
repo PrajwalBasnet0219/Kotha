@@ -2,20 +2,20 @@ import { useEffect, type RefObject } from 'react';
 import { gsap, reducedMotion } from './motion';
 
 export interface StageDriftOptions {
-  /** Vertical offset (px) when the element enters from the bottom. */
+  /** vertical offset px stuff */
   from?: number;
-  /** Vertical offset (px) when the element leaves at the top. */
+  /** vertical offset px stuff */
   to?: number;
-  /** Starting rotation in degrees (0 keeps the sheet straight). */
+  /** rotate stuff */
   rotateFrom?: number;
-  /** Starting scale; 1 keeps the sheet at its natural size. */
+  /** scale stuff */
   scaleFrom?: number;
   start?: string;
   end?: string;
   scrub?: number | boolean;
 }
 
-/** Subtle scroll-linked drift for drawing stages; transforms only, skipped with reduced motion. */
+/** stage drift stuff */
 export function useStageDrift<T extends HTMLElement>(
   ref: RefObject<T | null>,
   options: StageDriftOptions = {},

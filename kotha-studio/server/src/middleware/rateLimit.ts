@@ -39,7 +39,7 @@ async function increment(key: string, expiresAt: Date) {
   }
 }
 
-/** Atomic shared fixed-window rate limiter for serverless/multi-instance hosts. */
+/** shared rate limit stuff */
 function sharedRateLimit(scope: string, options: SharedRateLimitOptions & typeof base): RequestHandler {
   const windowMs = Math.max(1, options.windowMs);
   const limit = Math.max(1, Math.floor(options.limit));
@@ -95,7 +95,7 @@ export const authLimiter = sharedRateLimit('auth', {
   handler: limitBody('Too many sign-in attempts. Try again in 15 minutes.'),
 });
 
-/** Sign-up + reset codes, counted per email + client address. */
+/** credential limiter stuff */
 export const credentialLimiter = sharedRateLimit('credential', {
   ...base,
   windowMs: 15 * 60 * 1000,
@@ -104,7 +104,7 @@ export const credentialLimiter = sharedRateLimit('credential', {
   handler: limitBody('Too many codes for this address. Wait a few minutes and try again.'),
 });
 
-/** Per-email cap independent of source IP; rotating IPs cannot reset it. */
+/** email limiter stuff */
 export const emailLimiter = sharedRateLimit('email', {
   ...base,
   windowMs: 15 * 60 * 1000,
@@ -113,7 +113,7 @@ export const emailLimiter = sharedRateLimit('email', {
   handler: limitBody('Too many requests for this address. Wait a few minutes and try again.'),
 });
 
-/** Studio sync runs often; cap writes per signed-in account / address. */
+/** sync limiter stuff */
 export const syncLimiter = sharedRateLimit('sync', {
   ...base,
   windowMs: 60 * 1000,
@@ -122,7 +122,7 @@ export const syncLimiter = sharedRateLimit('sync', {
   handler: limitBody('The studio is saving too quickly. Give it a moment.'),
 });
 
-/** Used by an admin route that may be polled more often than the rest. */
+/** admin limiter stuff */
 export const adminLimiter = sharedRateLimit('admin', {
   ...base,
   windowMs: 60 * 1000,
@@ -131,7 +131,7 @@ export const adminLimiter = sharedRateLimit('admin', {
   handler: limitBody('Too many admin requests. Try again shortly.'),
 });
 
-/** Co-op polling, scene and cursor pushes: generous, per signed-in account. */
+/** collab limiter stuff */
 export const collabLimiter = sharedRateLimit('collab', {
   ...base,
   windowMs: 60 * 1000,
@@ -140,7 +140,7 @@ export const collabLimiter = sharedRateLimit('collab', {
   handler: limitBody('Live editing is catching up. Give it a moment.'),
 });
 
-/** Plan invites send real email, so keep them tight per account. */
+/** invite limiter stuff */
 export const inviteLimiter = sharedRateLimit('invite', {
   ...base,
   windowMs: 60 * 60 * 1000,

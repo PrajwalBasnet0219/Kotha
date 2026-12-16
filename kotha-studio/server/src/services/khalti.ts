@@ -3,7 +3,7 @@ import { env, khaltiEnabled } from '../config/env';
 import { badGateway, serviceUnavailable } from '../utils/errors';
 import { logger } from '../config/logger';
 
-/** Khalti payment stuff. Secret stays server-side. */
+/** initiate response stuff */
 
 const initiateResponse = z
   .object({

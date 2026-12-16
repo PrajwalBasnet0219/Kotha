@@ -4,11 +4,11 @@ type RevealProps = {
   children: ReactNode;
   className?: string;
   delay?: number;
-  /** 'up' slides, 'rule' draws a horizontal hairline. */
+  /** variant stuff */
   variant?: 'up' | 'rule';
 };
 
-/** Cheap scroll reveal for anything that is not a heading. */
+/** reveal stuff */
 export function Reveal({ children, className = '', delay = 0, variant = 'up' }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
 

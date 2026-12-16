@@ -5,9 +5,9 @@ export type RGB = [number, number, number];
 
 export interface Palette {
   colors: RGB[];
-  /** The fringe riding ahead of the front. */
+  /** ahead stuff */
   ahead: RGB;
-  /** The fringe trailing behind it. */
+  /** behind stuff */
   behind: RGB;
 }
 
@@ -43,7 +43,7 @@ export const PALETTES: Record<PaletteName, Palette> = {
 
 const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
-/** One colour, lighter ahead of the front and deeper behind it (DistortionWavePalette.single). */
+/** single palette stuff */
 export function singlePalette(c: RGB): Palette {
   return {
     colors: [c, mix(c, [255, 255, 255], 0.25), c, mix(c, [0, 0, 0], 0.15)],
@@ -119,7 +119,7 @@ export interface WaveStyle {
   palette: Palette;
 }
 
-/** The tuned defaults for a type, as DistortionWaveStyle(type:). */
+/** default style stuff */
 export function defaultStyle(type: WaveType): WaveStyle {
   const base: WaveStyle = {
     type,
@@ -198,12 +198,12 @@ export function defaultStyle(type: WaveType): WaveStyle {
   };
 }
 
-/** Seconds for the whole of it: swell settled, edges cleared, last dot faded. */
+/** duration stuff */
 export function duration(s: WaveStyle): number {
   return s.anticipation + Math.max(s.travel * 0.6, s.linger + s.rimFade, s.linger + s.hairlineLinger + s.hairlineFade, s.particleLife);
 }
 
-/** CSS cubic-bezier(), solved by halving as the Swift easing does. */
+/** bezier ease stuff */
 export function bezierEase(x1: number, y1: number, x2: number, y2: number) {
   const b = (s: number, a: number, c: number) => {
     const r = 1 - s;
@@ -225,11 +225,11 @@ export function bezierEase(x1: number, y1: number, x2: number, y2: number) {
 
 const EASING = bezierEase(0.22, 1, 0.36, 1);
 
-/* The last front curve asked for, kept so frames make nothing new. */
+/* curve stuff */
 let curve = [0.22, 1, 0.36, 1];
 let curveFn = EASING;
 
-/** The front's travel curve: the style's own, or the default. */
+/** front easing stuff */
 function frontEasing(s: WaveStyle) {
   const a = s.easeX1 ?? 0.22;
   const b = s.easeY1 ?? 1;
@@ -287,7 +287,7 @@ export interface Front {
   hold: number;
 }
 
-/** A front to hand to `waveFront` as `out`, and keep for the next frame. */
+/** new front stuff */
 export function newFront(): Front {
   return {
     ox: 0,
@@ -326,7 +326,7 @@ const MAX_TILT = 0.45;
 const SETTLE_START = 0.2;
 const SETTLE_END = 0.55;
 
-/** Wave front at progress 0-1. */
+/** wave front stuff */
 export function waveFront(progress: number, source: Rect, width: number, height: number, style: WaveStyle, focus?: Point | null, out?: Front): Front {
   const dur = duration(style);
   const t = Math.min(Math.max(progress, 0), 1) * dur;
@@ -404,14 +404,14 @@ export function waveFront(progress: number, source: Rect, width: number, height:
   return f;
 }
 
-/** Edge lumps for this frame. */
+/** lumps stuff */
 export const LUMPS = 7;
 const LUMP_BUFFER = new Float32Array(LUMPS * 3);
 const lumpHash = (i: number, a: number, b: number) => {
   const v = Math.sin(i * a + b) * 43758.5453;
   return v - Math.floor(v);
 };
-/** Fills and returns a shared buffer: read it before the next call. */
+/** rim lumps stuff */
 export function rimLumps(time: number, width: number, height: number, cornerRadius: number, pulse: number): Float32Array {
   const ex = Math.max(width / 2 - cornerRadius, 0);
   const ey = Math.max(height / 2 - cornerRadius, 0);
@@ -481,14 +481,14 @@ export function makeParticles(style: WaveStyle): Particle[] {
   return out;
 }
 
-/** A particle's place and opacity. */
+/** spot stuff */
 export interface Spot {
   x: number;
   y: number;
   a: number;
 }
 
-/** A particle's place and opacity at this point of the wave; `out` avoids allocating. */
+/** particle stuff */
 export function particleAt(p: Particle, front: Front, source: Rect, style: WaveStyle, out: Spot = { x: 0, y: 0, a: 0 }): Spot {
   const twinkle = 0.5 + 0.5 * Math.sin(front.time * p.twinkleRate + p.phase);
   const glint = p.brightness * (0.7 + 0.3 * twinkle);

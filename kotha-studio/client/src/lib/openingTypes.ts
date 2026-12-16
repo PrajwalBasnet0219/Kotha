@@ -57,7 +57,7 @@ function write(types: CustomOpeningType[]): CustomOpeningType[] {
   return types;
 }
 
-/** Replace the saved types wholesale (used when applying synced settings). */
+/** replace opening types stuff */
 export function replaceOpeningTypes(types: CustomOpeningType[]): CustomOpeningType[] {
   return write(Array.isArray(types) ? types.filter((entry) => entry && entry.id && entry.kind) : []);
 }

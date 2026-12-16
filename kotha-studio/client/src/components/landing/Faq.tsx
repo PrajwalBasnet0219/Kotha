@@ -17,7 +17,7 @@ const QUESTIONS = [
   },
 ];
 
-/** Trust block: a short, accessible FAQ before the closing call to action. */
+/** faq stuff */
 export function Faq() {
   return (
     <section id="faq" className="faq" aria-labelledby="faq-title">

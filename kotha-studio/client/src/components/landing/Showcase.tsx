@@ -8,7 +8,7 @@ import { useTheme } from '../../lib/theme';
 import { fetchBlueprintThumbnailSrc } from './BlueprintThumbnail';
 import { refreshPublicMarket } from '../../lib/studioSync';
 
-/** Live market showcase. Published plans only. */
+/** showcase stuff */
 export function Showcase() {
   const db = useDb();
   const theme = useTheme();

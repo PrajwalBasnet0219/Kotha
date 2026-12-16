@@ -19,7 +19,7 @@ function round(value: number): number {
   return Math.round(value);
 }
 
-/** Room count + floor area from the drawing (m², excl. balconies/stairs), same basis as the editor. */
+/** totals doc stuff */
 function totalsFromDoc(doc: BlueprintDoc): { rooms: number; area: number } {
   let rooms = 0;
   let areaMm2 = 0;
@@ -33,7 +33,7 @@ function totalsFromDoc(doc: BlueprintDoc): { rooms: number; area: number } {
   return { rooms, area: areaMm2 / 1_000_000 };
 }
 
-/** Geometry-only fingerprint; ids, timestamps and colours stripped so re-submits match. */
+/** normalised stuff */
 function normalised(doc: BlueprintDoc): string {
   return JSON.stringify(
     doc.floors.map((floor) => ({
@@ -89,10 +89,10 @@ export type CheckResult = {
   area: number;
 };
 
-/** Reports a real step only after the studio has completed it. */
+/** publish progress stuff */
 export type PublishProgress = (step: string) => void;
 
-/** The automated gate from the publishing flow: no review, no publish. */
+/** automated gate publishing stuff */
 export async function runChecks(
   project: ProjectRecord,
   dbProjects: ProjectRecord[],
@@ -212,7 +212,7 @@ function stamp(project: ProjectRecord, actor: string, action: string, note?: str
   return { ...project, reviews: [entry, ...(project.reviews ?? [])].slice(0, 60) };
 }
 
-/** Strictly increasing updatedAt: equal ms stamps count as "not newer" and can be dropped. */
+/** next updated stuff */
 function nextUpdatedAt(previous?: string): string {
   const now = Date.now();
   const prev = previous ? Date.parse(previous) : NaN;
@@ -382,7 +382,7 @@ export function reviewProject(
   return { ok: true };
 }
 
-/** Admin `ready`: publish only through review, escalated sign-off, and approval. */
+/** admin publish project stuff */
 export function adminPublishProject(
   project: ProjectRecord,
   actor: string,
@@ -455,7 +455,7 @@ export function ownerSignOff(
   return { ok: true };
 }
 
-/** Share tokens from server stuff. */
+/** share tokens server stuff */
 export async function makeShare(project: ProjectRecord, days = 7): Promise<string> {
   const remote = await createServerShare(project.id, days);
   const now = Date.now();
@@ -486,7 +486,7 @@ export async function revokeShare(project: ProjectRecord): Promise<void> {
   }));
 }
 
-/** Copy a published plan into a fresh private draft, carrying the credit. */
+/** copy published stuff */
 export function copyPublished(project: ProjectRecord, actor: string, ownerId: string): string {
   const source = readDoc(project.id);
   const id = uid('prj');
@@ -519,7 +519,7 @@ export function copyPublished(project: ProjectRecord, actor: string, ownerId: st
         JSON.stringify({ ...source, projectId: id, name, updatedAt: new Date().toISOString() }),
       );
     } catch {
-      /* the copy still opens with a blank sheet */
+      /* copy opens blank stuff */
     }
   }
   mutate((current) => withActivity({ ...current, projects: [copy, ...current.projects] }, actor, `used “${project.name}” as a copy`));

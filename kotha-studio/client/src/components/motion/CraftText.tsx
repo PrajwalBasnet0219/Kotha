@@ -5,9 +5,9 @@ type CraftTextProps = {
   text: string;
   as?: ElementType;
   className?: string;
-  /** Animate on page load instead of waiting for the scroll position. */
+  /** animate page load stuff */
   on?: 'load' | 'scroll';
-  /** Hold the animation until the page is ready (used behind the intro). */
+  /** play stuff */
   play?: boolean;
   delay?: number;
   /** Seconds between characters. */

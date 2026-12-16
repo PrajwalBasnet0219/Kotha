@@ -1,4 +1,4 @@
-/** Verified product trust facts — no invented testimonials or customer logos. */
+/** points stuff */
 const POINTS = [
   {
     title: 'One accurate sheet',

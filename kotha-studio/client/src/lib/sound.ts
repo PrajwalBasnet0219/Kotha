@@ -1,4 +1,4 @@
-/** UI sounds off. Music only. */
+/** pref key stuff */
 
 const PREF_KEY = 'kotha:sound';
 
@@ -31,16 +31,16 @@ export function toggleSound(): boolean {
   return enabled;
 }
 
-/** Call from a trusted gesture; no-op now (no sound-effect engine). */
+/** unlock sound stuff */
 export function unlockSound(): Promise<boolean> {
   return Promise.resolve(false);
 }
 
-/** Fire one semantic cue. No-op: interface sound effects are removed. */
+/** play cue stuff */
 export function playCue(..._args: unknown[]): void {
 }
 
-/** Small helper kept for compatibility; every method is silent. */
+/** sound stuff */
 export const sound = {
   hover: () => undefined,
   press: () => undefined,

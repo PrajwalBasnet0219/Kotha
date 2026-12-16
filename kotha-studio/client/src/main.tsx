@@ -16,7 +16,7 @@ import './styles/app.css';
 import './styles/auth.css';
 import './styles/access.css';
 import './styles/select.css';
-import './styles/scrollbars.css'; // keep last so scrollbars stay hidden site-wide
+import './styles/scrollbars.css'; // init theme stuff
 
 initTheme();
 initSmoothScroll();

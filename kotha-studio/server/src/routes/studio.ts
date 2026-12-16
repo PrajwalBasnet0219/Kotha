@@ -17,7 +17,7 @@ import { forbidden, notFound, unauthorized } from '../utils/errors';
 
 export const studioRouter = Router();
 
-/** Server admin check: real admins plus the studio owner address. */
+/** admin user stuff */
 function isAdminUser(user: { role?: string; email?: string } | undefined): boolean {
   if (!user) return false;
   return user.role === 'admin' || isOwner(user.email);
@@ -48,7 +48,7 @@ const listingSchema = z
     price: z.coerce.number().min(0).default(0),
     status: z.enum(['pending', 'published', 'rejected']).default('pending'),
     note: z.string().max(500).nullish().default(''),
-    /** Admin pricing guidance, visible to the plan owner. */
+    /** pricing note stuff */
     pricingNote: z.string().max(500).nullish().default(''),
     suggestedPrice: z.coerce.number().min(0).optional(),
   })
@@ -132,7 +132,7 @@ const roofSchema = z
     overhang: finiteNumber,
     ridge: finiteNumber.optional(),
     lift: finiteNumber.optional(),
-    /** Include balcony rooms in roof footprint; default true. */
+    /** include balcony stuff */
     includeBalcony: z.boolean().optional(),
   })
   .passthrough();
@@ -153,7 +153,7 @@ const floorSchema = z
   })
   .passthrough();
 
-/** Full BlueprintDoc shape, plus a hard serialized UTF-8 byte cap. */
+/** blueprint schema stuff */
 const blueprintSchema = z
   .object({
     version: z.literal(1),
@@ -274,7 +274,7 @@ function cleanListing(
   };
 }
 
-/** A low-detail sheet for the public shelf: enough to draw a thumbnail. */
+/** preview blueprint stuff */
 function previewBlueprint(raw: unknown): Record<string, unknown> | null {
   const doc = raw as { floors?: unknown[] } | null;
   if (!doc || typeof doc !== 'object' || !Array.isArray(doc.floors)) return null;
@@ -384,7 +384,7 @@ async function syncPayload(
   return { projects, activity, users, role: reqUser?.role ?? 'client', userId };
 }
 
-/** Public market listings. No private share tokens or owner email leave the server. */
+/** public market listings stuff */
 studioRouter.get(
   '/market',
   asyncHandler(async (_req, res) => {
@@ -413,7 +413,7 @@ studioRouter.get(
   }),
 );
 
-/** Exact-email recipient lookup for live invites; returns no directory listing. */
+/** exact stuff */
 studioRouter.post(
   '/find-person',
   authenticate,
@@ -426,7 +426,7 @@ studioRouter.post(
   }),
 );
 
-/** Public profile: only accounts that are active; email is self/admin only. */
+/** public profile stuff */
 studioRouter.get(
   '/people/:id',
   optionalAuth,
@@ -437,7 +437,7 @@ studioRouter.get(
       const { Types } = await import('mongoose');
       if (Types.ObjectId.isValid(id)) user = await User.findOne({ _id: id, isActive: true }).lean();
     } catch {
-      /* invalid id simply means no match */
+      /* invalid id simply stuff */
     }
     if (!user) return ok(res, { user: null });
     const canSeeEmail = Boolean(
@@ -497,7 +497,7 @@ studioRouter.post(
       try {
       const projectId = String(incoming.id ?? incoming.projectId ?? '').trim();
       if (!projectId) continue;
-      if (removedIds.has(projectId)) continue; // a removal tombstone keeps a deleted plan from coming back
+      if (removedIds.has(projectId)) continue; // owner id stuff
       const ownerId = String(incoming.ownerId ?? '');
       const owner = incoming.owner ?? userName;
       if (!isAdmin && ownerId && ownerId !== userId) continue;
@@ -653,7 +653,7 @@ studioRouter.post(
   }),
 );
 
-/** Owner/admin only: issue a fresh, server-generated read-only share token. */
+/** owner/admin stuff */
 studioRouter.post(
   '/plans/:projectId/share',
   authenticate,
@@ -681,7 +681,7 @@ studioRouter.post(
   }),
 );
 
-/** Owner/admin: invite an existing account by email to edit this plan. */
+/** owner/admin stuff */
 studioRouter.post(
   '/plans/:projectId/invites',
   authenticate,
@@ -732,7 +732,7 @@ studioRouter.post(
   }),
 );
 
-/** Owner/admin: list who was invited to a plan. */
+/** owner/admin stuff */
 studioRouter.get(
   '/plans/:projectId/invites',
   authenticate,
@@ -757,7 +757,7 @@ studioRouter.get(
   }),
 );
 
-/** Owner/admin or the invited account itself: remove an invitation. */
+/** owner/admin invited account stuff */
 studioRouter.delete(
   '/plans/:projectId/invites/:userId',
   authenticate,
@@ -780,7 +780,7 @@ studioRouter.delete(
   }),
 );
 
-/** Owner/admin only: kill an existing share link immediately. */
+/** owner/admin stuff */
 studioRouter.post(
   '/plans/:projectId/share/revoke',
   authenticate,
@@ -918,7 +918,7 @@ studioRouter.delete(
   }),
 );
 
-/** Admins can inspect chart totals without inventing placeholder data. */
+/** admins inspect chart stuff */
 studioRouter.get(
   '/admin/overview',
   authenticate,

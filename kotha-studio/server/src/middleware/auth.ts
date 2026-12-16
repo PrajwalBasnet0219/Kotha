@@ -28,7 +28,7 @@ export const toAuthUser = (doc: {
     isActive: doc.isActive,
   }) as AuthUser;
 
-/** 401 when the access token is missing, expired or tampered with. */
+/** authenticate stuff */
 export const authenticate: RequestHandler = asyncHandler(async (req, _res, next) => {
   const token = bearer(req.header('authorization'));
   if (!token) throw unauthorized('TOKEN_MISSING', 'Authentication required');
@@ -47,7 +47,7 @@ export const authenticate: RequestHandler = asyncHandler(async (req, _res, next)
   next();
 });
 
-/** Attaches the user when a token is present, but never blocks the request. */
+/** optional auth stuff */
 export const optionalAuth: RequestHandler = asyncHandler(async (req, _res, next) => {
   const token = bearer(req.header('authorization'));
   if (!token) return next();
@@ -56,7 +56,7 @@ export const optionalAuth: RequestHandler = asyncHandler(async (req, _res, next)
     const user = await User.findById(payload.sub).lean();
     if (user && user.isActive) req.user = toAuthUser(user);
   } catch {
-    /* invalid token on a public route is ignored */
+    /* invalid token public stuff */
   }
   next();
 });

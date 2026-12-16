@@ -1,8 +1,8 @@
 import { reducedMotion } from './motion';
 
-/** Fired the moment the intro sheet starts to lift, so the hero can begin. */
+/** intro event stuff */
 export const INTRO_EVENT = 'kotha:intro-done';
 
-/** The intro is a motion piece; with reduced motion the page just starts. */
+/** intro play stuff */
 export const introWillPlay = (): boolean =>
   !reducedMotion() && typeof window !== 'undefined' && window.location.pathname === '/';

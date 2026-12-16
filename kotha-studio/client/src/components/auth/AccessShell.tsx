@@ -7,9 +7,9 @@ export type AccessRole = 'client' | 'designer';
 
 type AccessShellProps = {
   kind: AccessKind;
-  /** Signup only: role picked so far, previewed in the left panel. */
+  /** role stuff */
   role?: AccessRole;
-  /** Signup only: 1-based progress step shown above the form. */
+  /** step stuff */
   step?: 1 | 2 | 3;
   eyebrow: string;
   title: string;
@@ -59,7 +59,7 @@ const ROLE_POINTS: Record<AccessRole, Array<[string, string]>> = {
   ],
 };
 
-/** Plan on the left, the same room standing up on the right. */
+/** plan room stuff */
 function PlanToRoom() {
   return (
     <svg className="ax-art__figure" viewBox="0 0 420 190" fill="none" aria-hidden="true">

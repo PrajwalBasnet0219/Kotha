@@ -6,7 +6,7 @@ import { getLenis, startScroll, stopScroll } from '../../lib/smooth';
 const WORD = ['K', 'O', 'T', 'H', 'A'];
 const STUDIO = ['S', 'T', 'U', 'D', 'I', 'O'];
 
-/** Wordmark drafted letter by letter. */
+/** cell stuff */
 const CELL = 144;
 const BASELINE = 246;
 
@@ -71,7 +71,7 @@ function DraftWord() {
   );
 }
 
-/** Mini floor plan for the middle beat. */
+/** plan art stuff */
 function PlanArt() {
   return (
     <svg className="intro__plan" viewBox="0 0 640 320" fill="none" aria-hidden="true">

@@ -13,7 +13,7 @@ import '../styles/profile.css';
 
 type Tab = 'dashboard' | 'profile' | 'security';
 
-/** Permanent account removal + email re-use after server-confirmed deletion. */
+/** soft lock accounts stuff */
 const SOFT_LOCK_ACCOUNTS_ENABLED = true;
 
 export function Profile() {

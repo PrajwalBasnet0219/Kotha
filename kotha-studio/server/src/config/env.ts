@@ -4,7 +4,7 @@ import dotenv from 'dotenv';
 // env loading stuff
 dotenv.config({ path: ['.env', '../.env'] });
 
-/** Fail fast: the API refuses to boot with a missing or malformed environment. */
+/** schema stuff */
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
@@ -86,7 +86,7 @@ if (prod) {
   if (problems.length) failConfig(problems);
 }
 
-/** `true`/`false` or a hop count; Express accepts both. */
+/** resolve trust proxy stuff */
 function resolveTrustProxy(value: string): boolean | number | string {
   const clean = value.trim().toLowerCase();
   if (clean === 'true') return true;
@@ -116,7 +116,7 @@ export const emailVerificationRequired = env.EMAIL_VERIFICATION_REQUIRED;
 export const khaltiEnabled = Boolean(env.KHALTI_SECRET_KEY);
 
 
-/** Build the Mongo URI without printing secrets; fill placeholder credentials and default to dev. */
+/** resolve mongo uri stuff */
 function resolveMongoUri(data: {
   MONGO_URI?: string;
   MONGODB_URI?: string;

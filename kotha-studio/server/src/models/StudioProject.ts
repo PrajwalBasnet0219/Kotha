@@ -11,7 +11,7 @@ const listingSchema = new Schema(
   { _id: false },
 );
 
-/** Studio projects mirrored from the client. */
+/** studio project schema stuff */
 const studioProjectSchema = new Schema(
   {
     projectId: { type: String, required: true, unique: true, trim: true, index: true },
@@ -28,13 +28,13 @@ const studioProjectSchema = new Schema(
     listing: { type: listingSchema, default: null },
     reviews: { type: [Schema.Types.Mixed], default: [] },
     share: { type: Schema.Types.Mixed, default: null },
-    /** Account ids the owner invited by email to edit this plan. */
+    /** collaborators stuff */
     collaborators: { type: [String], default: [], index: true },
-    /** userId -> invitation expiry (29 days); expired invitations must be re-sent. */
+    /** collaborator expires stuff */
     collaboratorExpiresAt: { type: Schema.Types.Mixed, default: {}, required: true },
     publishedAt: { type: String, default: '' },
     copiedFrom: { type: Schema.Types.Mixed, default: null },
-    /** Full Kotha BlueprintDoc, stored verbatim; absent means keep existing. */
+    /** blueprint stuff */
     blueprint: { type: Schema.Types.Mixed, default: null },
   },
   { timestamps: false },

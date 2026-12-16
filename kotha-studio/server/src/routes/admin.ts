@@ -37,7 +37,7 @@ adminRouter.get(
 );
 
 
-/** Admin permanently removes an account; account content is not cascade-deleted. */
+/** admin permanently removes stuff */
 adminRouter.delete(
   '/users/:id',
   asyncHandler(async (req, res) => {
@@ -91,7 +91,7 @@ adminRouter.get(
   }),
 );
 
-/** Admin sets a new password; the code goes to the admin's own inbox. */
+/** admin new password stuff */
 adminRouter.post(
   '/users/password',
   validate({ body: z.object({ userId: z.string().min(1), newPassword: z.string().min(1) }) }),
@@ -103,7 +103,7 @@ adminRouter.post(
   }),
 );
 
-/** Step two: apply the pending password once the 6-digit email code matches. */
+/** step two stuff */
 adminRouter.post(
   '/users/password/verify',
   validate({ body: z.object({ userId: z.string().min(1), code: z.string().regex(/^\d{6}$/) }) }),

@@ -33,7 +33,7 @@ function readFloor(projectId: string, projectName = ''): Floor | null {
   }
 }
 
-/** The real saved first-floor geometry, already scaled to its bounding box. */
+/** build plan stuff */
 function buildPlan(projectId: string, projectName = ''): PlanPreview | null {
   const floor = readFloor(projectId, projectName);
   if (!floor) return null;
@@ -95,7 +95,7 @@ function buildPlan(projectId: string, projectName = ''): PlanPreview | null {
         />
       ))}
 
-      {/* walls with real gaps at every opening */}
+      {/* walls real gaps stuff */}
       {floor.walls.flatMap((wall) =>
         wallSegmentsFor(floor, wall).map(([from, to], index) => {
           const a = pointOnWall(wall, from);
@@ -112,7 +112,7 @@ function buildPlan(projectId: string, projectName = ''): PlanPreview | null {
         }),
       )}
 
-      {/* openings: door swings and window frames drawn from the real cuts */}
+      {/* openings stuff */}
       {floor.openings.map((opening) => {
         const span = openingSpan(floor, opening);
         if (!span) return null;
@@ -191,7 +191,7 @@ function buildPlan(projectId: string, projectName = ''): PlanPreview | null {
         );
       })}
 
-      {/* room names and real areas, sized to stay readable in a small card */}
+      {/* room names real stuff */}
       {floor.rooms.map((room) => {
         const area = Math.abs(polygonArea(room.points));
         if (area < 2_000_000) return null;
@@ -223,7 +223,7 @@ function buildPlan(projectId: string, projectName = ''): PlanPreview | null {
         );
       })}
 
-      {/* real overall dimensions in millimetres */}
+      {/* real overall dimensions stuff */}
       <g stroke="currentColor" strokeOpacity={0.42} strokeWidth={thin} fill="none">
         <line x1={minX} y1={maxY} x2={minX} y2={dimY} />
         <line x1={maxX} y1={maxY} x2={maxX} y2={dimY} />
@@ -288,7 +288,7 @@ function renderSvg(projectId: string, projectName = '') {
   );
 }
 
-/** Live, view-only preview of the saved blueprint for market and library cards. */
+/** blueprint thumbnail stuff */
 export function BlueprintThumbnail({ projectId, projectName = '' }: { projectId: string; projectName?: string }) {
   const [revision, setRevision] = useState(0);
 
@@ -315,7 +315,7 @@ export function BlueprintThumbnail({ projectId, projectName = '' }: { projectId:
   return svg;
 }
 
-/** SVG data URL for canvas stuff. */
+/** blueprint thumbnail src stuff */
 export function blueprintThumbnailSrc(
   projectId: string,
   projectName = '',
@@ -360,7 +360,7 @@ export function blueprintThumbnailSrc(
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
 }
 
-/** Fetch the saved sheet, then render its first-floor preview. */
+/** fetch saved sheet stuff */
 export async function fetchBlueprintThumbnailSrc(
   projectId: string,
   projectName = '',

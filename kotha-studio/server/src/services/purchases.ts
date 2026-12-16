@@ -1,13 +1,13 @@
 import { PlanPurchase } from '../models/PlanPurchase';
 
-/** The single source of truth for "does this account own this plan". */
+/** single source truth stuff */
 export async function hasPaidPlan(buyerId: string, projectId: string): Promise<boolean> {
   if (!buyerId || !projectId) return false;
   const found = await PlanPurchase.exists({ buyerId, projectId, status: 'paid' });
   return Boolean(found);
 }
 
-/** Batch variant used by the studio sync so one query covers the whole shelf. */
+/** batch variant studio stuff */
 export async function paidPlanIds(buyerId: string, projectIds: string[]): Promise<Set<string>> {
   if (!buyerId || projectIds.length === 0) return new Set();
   const rows = await PlanPurchase.find(

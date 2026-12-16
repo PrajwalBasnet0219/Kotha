@@ -5,7 +5,7 @@ export type CommandDef = {
   description: string;
 };
 
-/** CAD-style command catalogue; aliases mirror familiar AutoCAD keys. */
+/** commands stuff */
 export const COMMANDS: CommandDef[] = [
   { name: 'select', aliases: ['s', 'sel'], usage: 'select', description: 'Select and drag objects' },
   { name: 'wall', aliases: ['w', 'l', 'line'], usage: 'wall', description: 'Draw a wall run' },

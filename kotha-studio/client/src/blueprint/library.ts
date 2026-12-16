@@ -14,7 +14,7 @@ export function sheetKey(projectId: string): string {
   return `kotha:blueprint:${projectId}`;
 }
 
-/** Reads a saved sheet from this browser, if the editor has written one. */
+/** sheet summary stuff */
 export function sheetSummary(projectId: string): SheetSummary | null {
   try {
     const raw = window.localStorage.getItem(sheetKey(projectId));

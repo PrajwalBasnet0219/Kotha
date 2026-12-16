@@ -10,7 +10,7 @@
   align-items: center;
   justify-content: center;
   gap: clamp(20px, 4vh, 44px);
-  /* Sit inside the frame rather than on top of it. */
+  /* padding stuff */
   padding: calc(var(--plotter-pad) + 16px) var(--plotter-pad);
   background: var(--paper);
   overflow: hidden;

@@ -39,7 +39,7 @@ html select:disabled {
   opacity: 0.5;
 }
 
-/* The open list takes the sheet's paper and ink instead of the system's. */
+/* open list takes stuff */
 html select option,
 html select optgroup {
   background: var(--paper);

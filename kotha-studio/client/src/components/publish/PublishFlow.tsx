@@ -27,11 +27,11 @@ import {
 
 type Props = {
   project: ProjectRecord;
-  /** Render the rope timeline inline (inside the plan popup) instead of opening its own dialog. */
+  /** inline timeline stuff */
   inlineTimeline?: boolean;
-  /** Called after a copy is made so the studio can select the new draft. */
+  /** copy stuff */
   onCopy?: (id: string) => void;
-  /** Fires after the automated checks pass and the version is sealed. */
+  /** submitted stuff */
   onSubmitted?: () => void;
 };
 
@@ -56,7 +56,7 @@ const DECISION_COPY: Record<Decision, { label: string; done: string }> = {
   supersede: { label: 'Superseding the version', done: 'Version superseded' },
 };
 
-/** One paint so a real operation has a moment to show before it finishes. */
+/** next frame stuff */
 const nextFrame = () =>
   new Promise<void>((resolve) => {
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
@@ -631,7 +631,7 @@ function timelineCurrent(trace: Trace | null, project: ProjectRecord): number {
   return stepIndex(project);
 }
 
-/** Lifecycle stages hung along a sagging rope that sways gently. */
+/** rope timeline stuff */
 function RopeTimeline({ current, error }: { current: number; error: boolean }) {
   const P0 = { x: 58, y: 34 };
   const C = { x: 320, y: 104 };

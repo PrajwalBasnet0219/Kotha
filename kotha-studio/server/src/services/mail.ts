@@ -6,7 +6,7 @@ export interface OtpMailOptions {
   to: string;
   code: string;
   expiresInMinutes: number;
-  /** Changes only the wording; every message carries the same 6-digit code. */
+  /** purpose stuff */
   purpose?: 'signup' | 'reset' | 'admin' | 'signin';
 }
 
@@ -35,16 +35,16 @@ const copy = (purpose: OtpMailOptions['purpose']): { subject: string; line: stri
   }
 };
 
-/** Keep a blocked SMTP port from hanging the request forever. */
+/** smtp timeout ms stuff */
 const SMTP_TIMEOUT_MS = 9_000;
 
-/** Kept across requests so Gmail sees one connection, not a login per code. */
+/** smtp transport stuff */
 let smtpTransport: nodemailer.Transporter | null = null;
 
-/** Gmail app passwords are often pasted with spaces; strip them. */
+/** clean stuff */
 const clean = (value: string) => value.trim().replace(/\s+/g, '');
 
-/** Never log a password or a full app-password-shaped string. */
+/** describe error stuff */
 function describeError(err: unknown): string {
   if (!err || typeof err !== 'object') return String(err).slice(0, 300);
   const e = err as { code?: string; command?: string; response?: string; message?: string };
@@ -57,7 +57,7 @@ function body(options: OtpMailOptions, line: string) {
   return { text, html };
 }
 
-/** Message payload shared by OTP and invitation emails. */
+/** rendered stuff */
 type Rendered = { to: string; subject: string; text: string; html: string };
 
 async function sendViaSmtp(options: Rendered): Promise<void> {
@@ -99,7 +99,7 @@ export async function sendOtpEmail(options: OtpMailOptions): Promise<void> {
 const esc = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** Tells an existing account that a plan owner opened a plan's blueprint editor to them. */
+/** tells existing account stuff */
 export async function sendPlanInviteEmail(options: {
   to: string;
   inviterName: string;

@@ -5,9 +5,9 @@ import { isOwnerEmail, profileImage, roleLabel } from '../../lib/store';
 import { safeImageSrc } from '../../lib/safe';
 
 type AccountMenuProps = {
-  /** Open the panel upward — used inside the workspace sidebars. */
+  /** up stuff */
   up?: boolean;
-  /** Hide the name so the control can sit in a tight header. */
+  /** compact stuff */
   compact?: boolean;
 };
 

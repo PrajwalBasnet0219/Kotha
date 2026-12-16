@@ -39,7 +39,7 @@ export function ProfileCard({
   planCount = 0,
 }: {
   designer: UserRecord;
-  /** This designer's published plans, shown so directory filters make sense. */
+  /** market plans stuff */
   marketPlans?: Array<{ name: string; rooms: number; area: number }>;
   planCount?: number;
 }) {

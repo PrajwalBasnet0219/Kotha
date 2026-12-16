@@ -1,4 +1,4 @@
-/* Distortion waves: main export stuff. */
+/* distortion waves stuff */
 
 export { DistortionWave } from "./DistortionWave";
 export type { DistortionWaveHandle, DistortionWaveProps } from "./DistortionWave";

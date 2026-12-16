@@ -708,7 +708,7 @@
   }
 }
 
-/* ---- lanyard: the badge hangs, click unfolds the full profile ---- */
+/* profile hero badge stuff */
 
 .profile-hero__badge {
   flex: none;
@@ -817,7 +817,7 @@
   border-bottom: 0;
 }
 
-/* ---- profile board (client + designer) — drafting-sheet layout */
+/* board stuff */
 
 .board {
   display: grid;
@@ -1208,13 +1208,13 @@
   color: var(--ink-70);
 }
 
-/* Data values in tables read in normal case, not link-button caps. */
+/* board table stuff */
 .board-table .link-btn,
 .admin-table .link-btn {
   text-transform: none;
 }
 
-/* Cursor spotlight: soft glow follows the mouse inside board boxes. */
+/* board card stuff */
 .board-card[data-glow] {
   position: relative;
   overflow: hidden;
@@ -1836,7 +1836,7 @@
 .close-dialog__yes.is-holding,
 .close-dialog__yes:hover:not(:disabled),
 .close-dialog__yes:focus-visible {
-  /* SoftAurora + progressive red. --hold is 0..1 from the 5-second pointer hold. */
+  /* softaurora progressive red stuff */
   --hold: 0;
   position: relative;
   overflow: hidden;
@@ -2020,7 +2020,7 @@
 }
 @keyframes purchase-pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
 
-/* Mobile: pin the header settings menu inside the viewport. */
+/* mobile stuff */
 @media (max-width: 640px) {
   .profile-menu__panel {
     position: fixed;

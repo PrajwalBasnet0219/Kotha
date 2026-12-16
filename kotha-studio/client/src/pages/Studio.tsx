@@ -52,7 +52,7 @@ function planNote(project: { status: string; lifecycle?: string; listing?: { sta
   return 'Not submitted';
 }
 
-/** Real sheet facts from the saved drawing: floors + overall mm bounds. */
+/** plan facts stuff */
 function planFacts(projectId: string): { floors: number; w: number; h: number } | null {
   const doc = readDoc(projectId);
   if (!doc?.floors?.length) return null;

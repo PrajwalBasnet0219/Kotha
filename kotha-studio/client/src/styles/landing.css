@@ -578,7 +578,7 @@
   position: relative;
   width: 100%;
   max-width: 620px;
-  /* Theme-aware sheet: a hardcoded paper colour stayed white in dark mode. */
+  /* background stuff */
   background: var(--paper);
   border: 1px solid var(--hair);
   box-shadow: 0 30px 60px -40px rgba(20, 20, 20, 0.55);
@@ -640,7 +640,7 @@
 .mini-plan {
   width: 100%;
   height: auto;
-  /* MiniPlan strokes use currentColor so the drawing follows the theme ink. */
+  /* color stuff */
   color: var(--ink);
 }
 
@@ -1336,7 +1336,7 @@
   animation: showcase-expand-out 0.3s var(--ease) both;
 }
 
-/* Replays every time the carousel becomes visible again after expanding. */
+/* showcase carousel stuff */
 .showcase__carousel {
   animation: showcase-expand-in 0.45s var(--ease) both;
 }
@@ -1415,7 +1415,7 @@
   }
 }
 
-/* ---- scroll-driven drafting sections (sticky, no pin spacers) ---- */
+/* feature blueprint stuff */
 
 .feature--blueprint,
 .feature--room {
@@ -1449,7 +1449,7 @@
   }
 }
 
-/* The closing drafting note must never be clipped by the sticky room stage. */
+/* feature room stuff */
 .feature--room .feature__copy {
   padding-bottom: 40px;
 }
@@ -1476,7 +1476,7 @@
   border-top: 1px solid var(--hair);
 }
 
-/* Hairline progress for the scroll-driven sheet wall. */
+/* sheetwall progress stuff */
 .sheetwall__progress {
   position: absolute;
   left: -13px;
@@ -2410,7 +2410,7 @@
   }
 }
 
-/* Keep the section grid behind the real controls. */
+/* workspace stuff */
 .workspace > * {
   position: relative;
   z-index: 1;

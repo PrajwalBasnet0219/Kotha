@@ -11,7 +11,7 @@ const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'collaboration', label: 'Collaboration' },
 ];
 
-/** The real lifecycle written by the publishing functions, in order. */
+/** lifecycle stuff */
 const LIFECYCLE = [
   {
     key: 'draft',

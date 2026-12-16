@@ -10,7 +10,7 @@ type Props = {
   projectName: string;
 };
 
-/** Edits the saved blueprint document, so changes show on the sheet and in 3D. */
+/** studio design panel stuff */
 export function StudioDesignPanel({ projectId, projectName }: Props) {
   const [doc, setDoc] = useState<BlueprintDoc>(() => readBlueprintDocument(projectId, projectName));
   const [floorId, setFloorId] = useState('');

@@ -1,6 +1,6 @@
 const INK = '#1b1b19';
 
-/** A3 landscape sheet, 1100 × 760 drawing units. 1 unit ≈ 0.42 mm at print. */
+/** plan sheet stuff */
 export function PlanSheet() {
   return (
     <svg

@@ -9,7 +9,7 @@ const ALGORITHM = 'HS256' as const;
 
 export const REFRESH_COOKIE = 'kotha_refresh';
 
-/** Refresh cookies are scoped to the auth router so other endpoints never see them. */
+/** refresh cookie path stuff */
 export const REFRESH_COOKIE_PATH = '/api/v1/auth';
 
 export interface AccessClaims extends JwtPayload {

@@ -280,7 +280,7 @@ export function Admin() {
     );
   };
 
-  /** Market actions share the studio review path; nothing bypasses approval. */
+  /** publish listing stuff */
   const publishListing = (project: ProjectRecord) => {
     const result = adminPublishProject(project, actor);
     if (!result.ok) {
@@ -1199,7 +1199,7 @@ export function Admin() {
   );
 }
 
-/** Compact inline form for the admin's price opinion on a listing. */
+/** pricing guidance stuff */
 function PricingGuidance({
   project,
   onSave,

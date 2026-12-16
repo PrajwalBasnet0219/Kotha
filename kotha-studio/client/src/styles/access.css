@@ -34,7 +34,7 @@
   isolation: isolate;
 }
 
-/* Aurora art behind the grid. */
+/* ax art stuff */
 .ax-art .ax-art__aurora {
   position: absolute;
   inset: 0;
@@ -517,7 +517,7 @@
   color: var(--ink);
 }
 
-/* role cards (sign-up step 1) */
+/* ax roles stuff */
 
 .ax-roles {
   display: grid;

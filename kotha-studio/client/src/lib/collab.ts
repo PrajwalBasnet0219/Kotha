@@ -46,7 +46,7 @@ const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined)?.trim() |
 const POLL_MS = 1500;
 const CURSOR_MS = 250;
 
-/** One room per plan; the server decides access, so the id need not be secret. */
+/** room stuff */
 export function roomFor(projectId: string): string {
   return `plan-${projectId}`.slice(0, 120);
 }
@@ -66,7 +66,7 @@ async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T |
       const { refreshAccessToken } = await import('./studioSync');
       token = await refreshAccessToken();
     } catch {
-      /* request will report a session error */
+      /* request report session stuff */
     }
   }
   const headers = new Headers(options.headers ?? {});
@@ -107,7 +107,7 @@ type Options = {
   onRemote: (doc: BlueprintDoc) => void;
 };
 
-/** Live shared room via HTTP polling; versions stop stale polls overwriting newer scenes. */
+/** collab stuff */
 export function useCollab({ room, projectId, user, doc, enabled, onRemote }: Options) {
   const [status, setStatus] = useState<CollabStatus>('off');
   const [peers, setPeers] = useState<CollabPeer[]>([]);

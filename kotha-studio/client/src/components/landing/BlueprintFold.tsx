@@ -3,7 +3,7 @@ import { CraftText } from '../motion/CraftText';
 import { PlanSheet } from './PlanSheet';
 import { ScrollTrigger, gsap, reducedMotion } from '../../lib/motion';
 
-/** Sheet folded along a wall crease. */
+/** blueprint fold stuff */
 export function BlueprintFold() {
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
