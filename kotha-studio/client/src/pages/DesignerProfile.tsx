@@ -183,26 +183,20 @@ export function DesignerProfile() {
                   </div>
                 </div>
               </div>
-              <div className="profile-hero__actions">
-                {user?.id === designer.id ? (
-                  <Link className="btn btn--solid btn--sm" to="/profile">
-                    Edit your profile
-                  </Link>
-                ) : user ? (
-                  <Link className="btn btn--solid btn--sm" to="/studio">
-                    Open a plan
-                  </Link>
-                ) : (
-                  <Link className="btn btn--solid btn--sm" to="/signup">
-                    Start a plan
-                  </Link>
-                )}
-                {website ? (
-                  <a className="btn btn--sm" href={website} target="_blank" rel="noopener noreferrer">
-                    Website
-                  </a>
-                ) : null}
-              </div>
+              {user?.id === designer.id || website ? (
+                <div className="profile-hero__actions">
+                  {user?.id === designer.id ? (
+                    <Link className="btn btn--solid btn--sm" to="/profile">
+                      Edit your profile
+                    </Link>
+                  ) : null}
+                  {website ? (
+                    <a className="btn btn--sm" href={website} target="_blank" rel="noopener noreferrer">
+                      Website
+                    </a>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
             </div>
 
