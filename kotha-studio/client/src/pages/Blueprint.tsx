@@ -127,20 +127,40 @@ export function Blueprint() {
   // invite dropdown stuff
   useEffect(() => {
     const q = inviteEmail.trim();
-    if (q.length < 2 || /^\S+@\S+\.\S+$/.test(q)) {
+    if (q.length < 2) {
       setInviteSuggestions([]);
       return;
     }
+    const needle = q.toLowerCase();
+    const invitedIds = new Set(invitees.map((entry) => entry.id));
+    const localMatches = db.users
+      .filter(
+        (entry) =>
+          entry.id !== user?.id &&
+          entry.email &&
+          !invitedIds.has(entry.id) &&
+          (entry.name.toLowerCase().includes(needle) || entry.email.toLowerCase().includes(needle)),
+      )
+      .map((entry) => ({ id: entry.id, name: entry.name, email: entry.email }))
+      .slice(0, 8);
+    setInviteSuggestions(localMatches);
+    if (/^\S+@\S+\.\S+$/.test(q)) return;
     const run = ++inviteSearchRun.current;
     const timer = window.setTimeout(() => {
       void searchInvitePeople(q).then((people) => {
         if (inviteSearchRun.current !== run) return;
-        setInviteSuggestions(people.filter((person) => !invitees.some((entry) => entry.id === person.id)));
+        const merged = [...people];
+        for (const entry of localMatches) {
+          if (!merged.some((person) => person.id === entry.id)) merged.push(entry);
+        }
+        setInviteSuggestions(
+          merged.filter((person) => !invitees.some((entry) => entry.id === person.id)).slice(0, 8),
+        );
         setInviteActive(-1);
       });
     }, 180);
     return () => window.clearTimeout(timer);
-  }, [inviteEmail, invitees]);
+  }, [inviteEmail, invitees, db.users, user?.id]);
 
   const chooseInviteSuggestion = (person: PlanInvitee) => {
     setInviteEmail(person.email);

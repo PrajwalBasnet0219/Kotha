@@ -283,19 +283,11 @@
 .shell__side-foot {
   margin-top: auto;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   gap: 10px;
-  align-items: flex-start;
+  align-items: stretch;
   border-top: 1px solid var(--hair);
   padding-top: 18px;
-}
-
-.shell__side-foot::before {
-  content: 'Signed in as';
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.22em;
-  color: var(--ink-38);
 }
 
 /* shell admin stuff */
@@ -314,10 +306,6 @@
 }
 
 .shell--admin .shell__brand-sub,
-.shell--admin .shell__side-foot::before {
-  color: rgba(241, 240, 236, 0.55);
-}
-
 .shell--admin .shell__side-foot {
   border-top-color: rgba(241, 240, 236, 0.22);
 }
@@ -1841,11 +1829,13 @@
 }
 
 .shell__side-foot .account {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
 }
 
 .shell__side-foot .account__btn {
   width: 100%;
+  height: 100%;
   justify-content: flex-start;
 }
 
