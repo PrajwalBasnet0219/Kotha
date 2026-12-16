@@ -13,7 +13,6 @@ import {
   lifecycleLabel,
   lifecycleOf,
 } from '../lib/store';
-import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { AccountMenu } from '../components/layout/AccountMenu';
 import { LikeButton } from '../components/ui/LikeButton';
 import { PublishFlow } from '../components/publish/PublishFlow';
@@ -241,7 +240,6 @@ export function Studio() {
         </nav>
 
         <div className="shell__side-foot">
-          <ThemeToggle />
           <AccountMenu up />
         </div>
       </aside>

@@ -307,7 +307,7 @@
 .profile-hero {
   display: flex;
   align-items: flex-end;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 28px;
   padding-bottom: 32px;
   border-bottom: 1px solid var(--hair);
@@ -358,6 +358,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  margin-left: auto;
 }
 
 .profile-section {

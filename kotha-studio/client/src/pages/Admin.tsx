@@ -8,19 +8,24 @@ import {
   roleLabel,
   initials,
   formatDate,
+  profileImage,
   setListing,
   pushNotice,
   lifecycleOf,
   type ProjectRecord,
+  type UserRecord,
 } from '../lib/store';
 import { sheetSummary } from '../blueprint/library';
-import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { AccountMenu } from '../components/layout/AccountMenu';
 import { deleteAdminUser, deleteAdminActivity, fetchAdminUsers, adminPasswordRequest, adminPasswordVerify } from '../lib/adminUsers';
 import { removeRemoteProject } from '../lib/studioSync';
 import { CodeInput } from '../components/auth/CodeInput';
 import { PublishFlow } from '../components/publish/PublishFlow';
 import { adminPublishProject, reviewProject, submitForReview } from '../lib/publishing';
+import { makeBadgeImage } from '../components/profile/badge';
+import { fetchAdminUserPurchases, type AdminUserPurchase } from '../lib/adminUsers';
+import Lanyard from '../components/reactbits/Lanyard';
+import '../components/reactbits/Lanyard.css';
 
 type Tab = 'overview' | 'library' | 'projects' | 'people' | 'market' | 'activity';
 
@@ -34,6 +39,55 @@ const TAB_LABEL: Record<Tab, string> = {
   market: 'Market',
   activity: 'Activity',
 };
+
+/** lanyard badge stuff */
+function UserLanyardBadge({ user }: { user: UserRecord }) {
+  const profile = user.profile ?? {};
+  const avatar = profileImage(profile);
+  const [badge, setBadge] = useState({ front: '', back: '' });
+  useEffect(() => {
+    let alive = true;
+    const meta = [profile.years ? `${profile.years} yrs` : '', profile.location].filter(Boolean).join(' · ');
+    Promise.all([
+      makeBadgeImage(user.name, profile.headline ?? roleLabel(user.role), profile.location ?? '', false, {
+        avatarSrc: avatar,
+        fullPhoto: true,
+        meta,
+      }),
+      makeBadgeImage(user.name, profile.headline ?? roleLabel(user.role), profile.location ?? '', true, { meta }),
+    ]).then(([front, back]) => {
+      if (alive) setBadge({ front, back });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [avatar, profile.headline, profile.location, profile.years, user.name, user.role]);
+  return (
+    <div className="file-badge">
+      {badge.front && badge.back ? (
+        <Lanyard
+          frontImage={badge.front}
+          backImage={badge.back}
+          cardColor="#efece4"
+          orientation="portrait"
+          finish="matte"
+          strapColor="#1a1917"
+          strapLength={0.35}
+          metal="graphite"
+          gravity={0.8}
+          damping={0.72}
+          elasticity={0.45}
+          breeze={0}
+          intro={false}
+          size={0.78}
+          className="file-lanyard"
+        />
+      ) : (
+        <div className="file-badge__placeholder" aria-hidden="true" />
+      )}
+    </div>
+  );
+}
 
 function relDayLabel(iso: string): string {
   const then = new Date(iso);
@@ -80,8 +134,10 @@ export function Admin() {
   const [actFrom, setActFrom] = useState('');
   const [actTo, setActTo] = useState('');
   const [actBusy, setActBusy] = useState(false);
-  const [selectedUser, setSelectedUser] = useState<(typeof db.users)[number] | null>(null);
   const [reviewing, setReviewing] = useState<(typeof db.projects)[number] | null>(null);
+  const [selectedUser, setSelectedUser] = useState<(typeof db.users)[number] | null>(null);
+  const [ownedPlans, setOwnedPlans] = useState<AdminUserPurchase[]>([]);
+  const [ownedState, setOwnedState] = useState<'idle' | 'loading' | 'ready'>('idle');
   const [passwordTarget, setPasswordTarget] = useState<(typeof db.users)[number] | null>(null);
   const [newPassword, setNewPassword] = useState('');
   const [passwordCode, setPasswordCode] = useState('');
@@ -388,28 +444,113 @@ export function Admin() {
     rejected: db.projects.filter((pr) => pr.listing?.status === 'rejected').length,
   };
   const draftCount = Math.max(0, stats.projects - stats.ready - stats.inReview);
+  // chart range stuff
+  const [chartRange, setChartRange] = useState<'day' | 'month' | 'year'>('month');
+  const rangeMs = chartRange === 'day' ? 86_400_000 : chartRange === 'month' ? 30 * 86_400_000 : 365 * 86_400_000;
+  const rangeStart = Date.now() - rangeMs;
+  const inRange = (at?: string) => {
+    const time = at ? Date.parse(at) : NaN;
+    return !Number.isNaN(time) && time >= rangeStart;
+  };
+  const rangeProjects = db.projects.filter((project) => inRange(project.updatedAt));
+  const rangeReady = rangeProjects.filter((project) => project.status === 'ready').length;
+  const rangeInReview = rangeProjects.filter((project) => project.status === 'in-review').length;
+  const rangeDraft = Math.max(0, rangeProjects.length - rangeReady - rangeInReview);
+  const rangeUsers = allUsers.filter((entry) => inRange(entry.createdAt));
+  const rangeRoleCounts = {
+    clients: rangeUsers.filter((entry) => entry.role === 'client').length,
+    designers: rangeUsers.filter((entry) => entry.role === 'designer').length,
+    admins: rangeUsers.filter((entry) => entry.role === 'admin').length,
+  };
+  const rangeListings = {
+    pending: rangeProjects.filter((project) => project.listing?.status === 'pending').length,
+    published: rangeProjects.filter((project) => project.listing?.status === 'published').length,
+    rejected: rangeProjects.filter((project) => project.listing?.status === 'rejected').length,
+  };
+  const rangeListingTotal = rangeListings.pending + rangeListings.published + rangeListings.rejected;
+
   // market value stuff
-  const marketEvents = db.projects
-    .flatMap((project) => {
-      const price = project.listing?.price ?? 0;
+  const marketEvents: Array<{ at: string; delta: number; price: number }> = [];
+  for (const project of db.projects) {
+    const price = project.listing?.price ?? 0;
+    if (price <= 0) continue;
+    // up/down stuff
+    const reviews = [...(project.reviews ?? [])].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+    let live = false;
+    for (const review of reviews) {
+      const action = review.action ?? '';
+      if (/unpublished/i.test(action)) {
+        if (live) {
+          marketEvents.push({ at: review.at, delta: -price, price });
+          live = false;
+        }
+      } else if (/published/i.test(action)) {
+        if (!live) {
+          marketEvents.push({ at: review.at, delta: price, price });
+          live = true;
+        }
+      }
+    }
+    const publishedNow = project.listing?.status === 'published';
+    if (publishedNow && !live) {
       const at = project.publishedAt || project.updatedAt;
-      return project.listing?.status === 'published' && price > 0 && at && !Number.isNaN(Date.parse(at))
-        ? [{ at, price }]
-        : [];
-    })
-    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  let marketRunning = 0;
-  const marketPoints = marketEvents.map((entry) => {
-    marketRunning += entry.price;
-    return { ...entry, total: marketRunning };
-  });
+      if (at && !Number.isNaN(Date.parse(at))) marketEvents.push({ at, delta: price, price });
+    } else if (!publishedNow && live) {
+      const at = project.updatedAt;
+      if (at && !Number.isNaN(Date.parse(at))) marketEvents.push({ at, delta: -price, price });
+    }
+  }
+  marketEvents.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  let marketCarry = 0;
+  const marketWindowEvents: Array<{ at: string; delta: number; price: number }> = [];
+  for (const event of marketEvents) {
+    if (Date.parse(event.at) < rangeStart) marketCarry += event.delta;
+    else marketWindowEvents.push(event);
+  }
+  const marketPoints: Array<{ at: string; delta: number; price: number; total: number }> = [];
+  if (marketCarry !== 0 || marketWindowEvents.length) {
+    marketPoints.push({ at: new Date(rangeStart).toISOString(), delta: 0, price: 0, total: marketCarry });
+  }
+  let marketRunning = marketCarry;
+  for (const event of marketWindowEvents) {
+    marketRunning += event.delta;
+    marketPoints.push({ ...event, total: marketRunning });
+  }
   const marketTotal = marketPoints[marketPoints.length - 1]?.total ?? 0;
   const marketDelta = marketPoints.length > 1 ? marketTotal - (marketPoints[0]?.total ?? 0) : 0;
+  const rangeWord = chartRange === 'day' ? 'day' : chartRange === 'month' ? 'month' : 'year';
+  const marketMaxPrice = Math.max(0, ...marketPoints.map((point) => point.price));
   const marketChartPoints = marketPoints.map((point, index) => ({
     ...point,
-    x: marketPoints.length === 1 ? 160 : 14 + (index / (marketPoints.length - 1)) * 292,
+    x: marketPoints.length === 1 ? 160 : 14 + (index / (marketPoints.length - 1)) * 274,
     y: marketTotal > 0 ? 118 - (point.total / marketTotal) * 82 : 118,
+    barH: marketMaxPrice > 0 ? (point.price / marketMaxPrice) * 82 : 0,
   }));
+  const marketBarW =
+    marketChartPoints.length > 1
+      ? Math.max(3, Math.min(44, (274 / (marketChartPoints.length - 1)) * 0.55))
+      : 44;
+  const marketLinePath = marketChartPoints
+    .map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x.toFixed(1)},${point.y.toFixed(1)}`)
+    .join(' ');
+  // arrow head stuff
+  const marketHeadPoints = (() => {
+    const last = marketChartPoints[marketChartPoints.length - 1];
+    const prev = marketChartPoints[marketChartPoints.length - 2];
+    if (!last || !prev) return '';
+    const dx = last.x - prev.x;
+    const dy = last.y - prev.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len;
+    const uy = dy / len;
+    const tipX = last.x + ux * 10;
+    const tipY = last.y + uy * 10;
+    const baseX = last.x - ux * 3;
+    const baseY = last.y - uy * 3;
+    const perpX = -uy;
+    const perpY = ux;
+    return `${tipX.toFixed(1)},${tipY.toFixed(1)} ${(baseX + perpX * 6.5).toFixed(1)},${(baseY + perpY * 6.5).toFixed(1)} ${(baseX - perpX * 6.5).toFixed(1)},${(baseY - perpY * 6.5).toFixed(1)}`;
+  })();
   const todayEntries = db.activity.filter((entry) => relDayLabel(entry.at) === 'Today');
   const ledgerEntries = (todayEntries.length ? todayEntries : db.activity).slice(0, 6);
   const sheetById = new Map(library.map((entry) => [entry.project.id, entry.sheet]));
@@ -446,6 +587,28 @@ export function Admin() {
     </div>
   );
 
+  const selectedPlans = selectedUser
+    ? db.projects.filter((p) => p.ownerId === selectedUser.id || p.owner === selectedUser.name)
+    : [];
+
+  useEffect(() => {
+    if (!selectedUser) {
+      setOwnedPlans([]);
+      setOwnedState('idle');
+      return;
+    }
+    let alive = true;
+    setOwnedState('loading');
+    void fetchAdminUserPurchases(selectedUser.id).then((rows) => {
+      if (!alive) return;
+      setOwnedPlans(rows);
+      setOwnedState('ready');
+    });
+    return () => {
+      alive = false;
+    };
+  }, [selectedUser]);
+
   return (
     <div className="shell-wrap">
     <div className="shell shell--admin">
@@ -470,7 +633,6 @@ export function Admin() {
         </nav>
 
         <div className="shell__side-foot">
-          <ThemeToggle />
           <AccountMenu up />
         </div>
       </aside>
@@ -514,24 +676,41 @@ export function Admin() {
               </div>
             </div>
 
+            <div className="admin-range" role="group" aria-label="Chart range">
+              {(['day', 'month', 'year'] as const).map((range) => (
+                <button
+                  key={range}
+                  type="button"
+                  className={chartRange === range ? 'is-active' : ''}
+                  aria-pressed={chartRange === range}
+                  onClick={() => setChartRange(range)}
+                >
+                  {range === 'day' ? 'Day' : range === 'month' ? 'Month' : 'Year'}
+                </button>
+              ))}
+            </div>
+
             <div className="admin-overview-grid">
               <section className="admin-panel">
                 <p className="mono admin-panel__title">Plans by status</p>
                 <BarChart
-                  max={stats.projects}
+                  max={rangeProjects.length}
                   items={[
-                    { label: 'Draft', value: draftCount },
-                    { label: 'In review', value: stats.inReview },
-                    { label: 'Ready', value: stats.ready },
+                    { label: 'Draft', value: rangeDraft },
+                    { label: 'In review', value: rangeInReview },
+                    { label: 'Ready', value: rangeReady },
                   ]}
                 />
-                <p className="mono admin-panel__title admin-panel__title--gap">Accounts by role</p>
+              </section>
+
+              <section className="admin-panel">
+                <p className="mono admin-panel__title">Accounts by role</p>
                 <BarChart
-                  max={stats.users}
+                  max={rangeUsers.length}
                   items={[
-                    { label: 'Clients', value: stats.clients },
-                    { label: 'Designers', value: stats.designers },
-                    { label: 'Admins', value: stats.admins },
+                    { label: 'Clients', value: rangeRoleCounts.clients },
+                    { label: 'Designers', value: rangeRoleCounts.designers },
+                    { label: 'Admins', value: rangeRoleCounts.admins },
                   ]}
                 />
               </section>
@@ -539,22 +718,29 @@ export function Admin() {
               <section className="admin-panel">
                 <p className="mono admin-panel__title">Market listings</p>
                 <BarChart
-                  max={Math.max(1, stats.listings)}
+                  max={Math.max(1, rangeListingTotal)}
                   items={[
-                    { label: 'Pending', value: listingCounts.pending },
-                    { label: 'Published', value: listingCounts.published },
-                    { label: 'Rejected', value: listingCounts.rejected },
+                    { label: 'Pending', value: rangeListings.pending },
+                    { label: 'Published', value: rangeListings.published },
+                    { label: 'Rejected', value: rangeListings.rejected },
                   ]}
                 />
-                <p className="mono admin-panel__title admin-panel__title--gap">Market value</p>
+              </section>
+
+              <section className="admin-panel">
+                <p className="mono admin-panel__title">Market value</p>
                 {marketChartPoints.length ? (
                   <>
                     <p className="mono admin-market-delta">
                       {marketPoints.length > 1
-                        ? marketDelta >= 0
-                          ? `\u25B2 +${nprText(marketDelta)} since ${shortDate(marketPoints[0].at)}`
-                          : `\u25BC -${nprText(Math.abs(marketDelta))} since ${shortDate(marketPoints[0].at)}`
-                        : `First listing \u00B7 ${shortDate(marketPoints[0].at)}`}
+                        ? marketDelta > 0
+                          ? `\u25B2 +${nprText(marketDelta)} in the last ${rangeWord}`
+                          : marketDelta < 0
+                            ? `\u25BC -${nprText(Math.abs(marketDelta))} in the last ${rangeWord}`
+                            : `No change in the last ${rangeWord}`
+                        : marketPoints.length === 1
+                          ? `${nprText(marketTotal)} \u00B7 no change in the last ${rangeWord}`
+                          : `First listing \u00B7 ${shortDate(marketPoints[0].at)}`}
                     </p>
                     <svg
                       className="admin-market"
@@ -563,63 +749,45 @@ export function Admin() {
                       aria-label={`Market value ${nprText(marketTotal)} from ${marketPoints.length} published listings`}
                     >
                       <defs>
-                        <marker
-                          id="admin-market-arrow"
-                          viewBox="0 0 10 10"
-                          refX="8"
-                          refY="5"
-                          markerWidth="6.5"
-                          markerHeight="6.5"
-                          orient="auto-start-reverse"
-                        >
-                          <path className="admin-market__arrow" d="M0,0 L10,5 L0,10 z" />
-                        </marker>
+                        <filter id="admin-market-glow" x="-20%" y="-60%" width="140%" height="220%">
+                          <feGaussianBlur stdDeviation="1.3" result="blur" />
+                          <feMerge>
+                            <feMergeNode in="blur" />
+                            <feMergeNode in="SourceGraphic" />
+                          </feMerge>
+                        </filter>
                       </defs>
                       <line className="admin-market__axis" x1="8" y1="118" x2="312" y2="118" />
-                      {marketChartPoints.slice(1).map((point, index) => {
-                        const prev = marketChartPoints[index];
-                        return (
-                          <line
-                            key={`${point.at}-${index}`}
-                            className="admin-market__line"
-                            x1={prev.x}
-                            y1={prev.y}
-                            x2={point.x}
-                            y2={point.y}
-                            markerEnd="url(#admin-market-arrow)"
-                          />
-                        );
-                      })}
                       {marketChartPoints.map((point, index) => (
-                        <circle
-                          key={`${point.at}-dot-${index}`}
-                          className="admin-market__dot"
-                          cx={point.x}
-                          cy={point.y}
-                          r="3"
+                        <rect
+                          key={`${point.at}-bar-${index}`}
+                          className="admin-market__bar"
+                          x={point.x - marketBarW / 2}
+                          y={118 - point.barH}
+                          width={marketBarW}
+                          height={point.barH}
                         />
                       ))}
                       {marketChartPoints.length > 1 ? (
-                        <>
-                          <text
-                            x={Math.max(36, Math.min(284, marketChartPoints[0].x))}
-                            y={marketChartPoints[0].y - 10}
-                            textAnchor="middle"
-                          >
-                            {nprText(marketChartPoints[0].total)}
-                          </text>
-                          <text
-                            x={Math.max(36, Math.min(284, marketChartPoints[0].x))}
-                            y={134}
-                            textAnchor="middle"
-                          >
-                            {shortDate(marketChartPoints[0].at)}
-                          </text>
-                        </>
+                        <g filter="url(#admin-market-glow)">
+                          <path className="admin-market__arrowline" d={marketLinePath} />
+                          <polygon className="admin-market__head" points={marketHeadPoints} />
+                        </g>
+                      ) : (
+                        <circle className="admin-market__dot" cx={marketChartPoints[0].x} cy={marketChartPoints[0].y} r="4" />
+                      )}
+                      {marketChartPoints.length > 1 ? (
+                        <text
+                          x={Math.max(36, Math.min(284, marketChartPoints[0].x))}
+                          y={134}
+                          textAnchor="middle"
+                        >
+                          {shortDate(marketChartPoints[0].at)}
+                        </text>
                       ) : null}
                       <text
-                        x={Math.max(36, Math.min(284, marketChartPoints[marketChartPoints.length - 1].x))}
-                        y={marketChartPoints[marketChartPoints.length - 1].y - 10}
+                        x={marketChartPoints.length === 1 ? 160 : 288}
+                        y={Math.max(16, marketChartPoints[marketChartPoints.length - 1].y - 20)}
                         textAnchor="middle"
                       >
                         {nprText(marketTotal)}
@@ -633,7 +801,7 @@ export function Admin() {
                       </text>
                     </svg>
                     <p className="mono admin-market-note">
-                      Total guide price of published plans, added as each goes live.
+                      Published guide prices over time — up when a plan goes live, down when it comes off.
                     </p>
                   </>
                 ) : (
@@ -1223,43 +1391,109 @@ export function Admin() {
       {selectedUser ? (
         <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="user-detail-title">
           <button type="button" className="dialog__scrim" aria-label="Close" onClick={() => setSelectedUser(null)} />
-          <div className="dialog__card">
-            <h2 id="user-detail-title" className="dialog__title dialog__title--small">
-              {selectedUser.name}
-            </h2>
-            <p className="dialog__lede">{selectedUser.email}</p>
-            <p className="mono"><strong>Role:</strong> {roleLabel(selectedUser.role)}</p>
-            <p className="mono"><strong>Source:</strong> {selectedUser.source}</p>
-            <p className="mono"><strong>Joined:</strong> {formatDate(selectedUser.createdAt)}</p>
-            <p className="mono"><strong>Verified:</strong> {selectedUser.isVerified ? 'Yes' : 'No'}</p>
-            <p className="mono">
-              <strong>Projects:</strong>{' '}
-              {db.projects.filter((p) => p.ownerId === selectedUser.id || p.owner === selectedUser.name).length}
-            </p>
-            <p className="mono"><strong>Profile ID:</strong> {selectedUser.id}</p>
-
-            {(() => {
-              const plans = db.projects.filter((p) => p.ownerId === selectedUser.id || p.owner === selectedUser.name);
-              if (plans.length === 0) return <p className="form__error">No plans for this account yet.</p>;
-              return (
-                <ul className="activity-list">
-                  {plans.map((p) => (
-                    <li key={p.id}>
-                      <p className="activity-list__action">{p.name}</p>
-                      <p className="mono">{p.status} · {formatDate(p.updatedAt)}</p>
-                    </li>
-                  ))}
-                </ul>
-              );
-            })()}
-
-            <div className="dialog__done">
-              <Link className="btn btn--sm" to={`/people/${selectedUser.id}`} onClick={() => setSelectedUser(null)}>
-                Open profile
-              </Link>
-              <button type="button" className="btn" onClick={() => setSelectedUser(null)}>
-                Close
+          <div className="dialog__card dialog__card--file">
+            <header className="file-window__bar">
+              <span className="mono file-window__tab">Account record</span>
+              <span className="mono file-window__path">people / {selectedUser.id}</span>
+              <button
+                type="button"
+                className="file-window__x"
+                aria-label="Close"
+                onClick={() => setSelectedUser(null)}
+              >
+                ✕
               </button>
+            </header>
+
+            <div className="file-window__body">
+              <span className="file-window__corner file-window__corner--tl" aria-hidden="true" />
+              <span className="file-window__corner file-window__corner--br" aria-hidden="true" />
+
+              <div className="file-window__grid">
+                <div className="file-window__badge">
+                  <UserLanyardBadge user={selectedUser} />
+                </div>
+
+                <div className="file-window__sheet">
+                  <div className="file-window__head">
+                    <div>
+                      <p className="mono file-window__kicker">Sheet 01 · account</p>
+                      <h2 id="user-detail-title" className="file-window__name">
+                        {selectedUser.name}
+                      </h2>
+                      <p className="file-window__email">{selectedUser.email}</p>
+                    </div>
+                    <span className={`file-stamp ${selectedUser.isVerified ? 'is-on' : ''}`}>
+                      {selectedUser.isVerified ? 'Verified' : 'Unverified'}
+                    </span>
+                  </div>
+
+                  <dl className="file-spec">
+                    <div>
+                      <dt>Role</dt>
+                      <dd>{roleLabel(selectedUser.role)}</dd>
+                    </div>
+                    <div>
+                      <dt>Source</dt>
+                      <dd>{selectedUser.source}</dd>
+                    </div>
+                    <div>
+                      <dt>Joined</dt>
+                      <dd>{formatDate(selectedUser.createdAt)}</dd>
+                    </div>
+                    <div>
+                      <dt>Plans</dt>
+                      <dd>{selectedPlans.length}</dd>
+                    </div>
+                  </dl>
+
+                  {selectedPlans.length === 0 ? (
+                    <p className="file-window__empty">No plans filed under this account yet.</p>
+                  ) : (
+                    <ul className="file-list">
+                      {selectedPlans.map((p) => (
+                        <li key={p.id}>
+                          <span>{p.name}</span>
+                          <span className="mono">
+                            {p.status} · {formatDate(p.updatedAt)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <p className="file-window__sub">Purchased plans</p>
+                  {ownedState === 'loading' ? (
+                    <p className="file-window__empty">Checking the purchase ledger…</p>
+                  ) : ownedPlans.length === 0 ? (
+                    <p className="file-window__empty">No purchases on record.</p>
+                  ) : (
+                    <ul className="file-list file-list--bought">
+                      {ownedPlans.map((p) => (
+                        <li key={p.id}>
+                          <span>{p.name}</span>
+                          <span className="mono">
+                            {p.amountPaisa > 0 ? `NPR ${Math.round(p.amountPaisa / 100).toLocaleString('en-IN')}` : 'free'}
+                            {p.paidAt ? ` · ${formatDate(String(p.paidAt))}` : ''}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+
+              <footer className="file-window__foot">
+                <span className="mono file-window__stamp">Drawn by Kotha admin desk</span>
+                <div className="file-window__actions">
+                  <Link className="btn btn--sm" to={`/people/${selectedUser.id}`} onClick={() => setSelectedUser(null)}>
+                    Open profile
+                  </Link>
+                  <button type="button" className="btn btn--sm" onClick={() => setSelectedUser(null)}>
+                    Close
+                  </button>
+                </div>
+              </footer>
             </div>
           </div>
         </div>

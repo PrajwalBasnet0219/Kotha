@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { SignupRequest, StudioActivity, User } from '../models';
+import { SignupRequest, StudioActivity, User, PlanPurchase, StudioProject } from '../models';
 import * as authService from '../services/auth';
 import { authenticate } from '../middleware/auth';
 import { adminLimiter } from '../middleware/rateLimit';
@@ -36,6 +36,28 @@ adminRouter.get(
   }),
 );
 
+
+/** paid plans of one user */
+adminRouter.get(
+  '/users/:id/purchases',
+  asyncHandler(async (req, res) => {
+    const buyerId = req.params.id;
+    const purchases = await PlanPurchase.find({ buyerId, status: 'paid' }).sort({ paidAt: -1 }).lean();
+    const ids = purchases.map((entry) => String(entry.projectId));
+    const plans = ids.length ? await StudioProject.find({ projectId: { $in: ids } }).lean() : [];
+    const byId = new Map(plans.map((plan) => [String(plan.projectId), plan]));
+    return ok(
+      res,
+      purchases.map((entry) => ({
+        id: String(entry._id),
+        projectId: String(entry.projectId),
+        name: byId.get(String(entry.projectId))?.name ?? 'Removed plan',
+        amountPaisa: Number(entry.amountPaisa ?? 0),
+        paidAt: entry.paidAt ?? null,
+      })),
+    );
+  }),
+);
 
 /** admin permanently removes stuff */
 adminRouter.delete(

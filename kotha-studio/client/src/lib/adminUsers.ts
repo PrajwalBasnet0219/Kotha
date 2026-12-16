@@ -203,3 +203,36 @@ export async function deleteAdminUser(userId: string): Promise<{ ok: boolean; er
     return { ok: false, error: 'Could not reach the server.' };
   }
 }
+
+export type AdminUserPurchase = {
+  id: string;
+  projectId: string;
+  name: string;
+  amountPaisa: number;
+  paidAt: string | null;
+};
+
+/** admin purchase ledger stuff */
+export async function fetchAdminUserPurchases(userId: string): Promise<AdminUserPurchase[]> {
+  try {
+    const attempt = async (token: string) => {
+      const response = await fetch(`${API_BASE}/admin/users/${encodeURIComponent(userId)}/purchases`, {
+        credentials: 'include',
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+      if (!response.ok) return { ok: false as const, status: response.status, rows: [] as AdminUserPurchase[] };
+      const body = (await response.json()) as { data?: AdminUserPurchase[] };
+      return { ok: true as const, status: 200, rows: body.data ?? [] };
+    };
+
+    const token = readAccessToken() || (await refreshAccessToken());
+    let result = await attempt(token);
+    if (!result.ok && result.status === 401) {
+      const refreshed = await refreshAccessToken();
+      if (refreshed) result = await attempt(refreshed);
+    }
+    return result.rows;
+  } catch {
+    return [];
+  }
+}
