@@ -388,6 +388,28 @@ export function Admin() {
     rejected: db.projects.filter((pr) => pr.listing?.status === 'rejected').length,
   };
   const draftCount = Math.max(0, stats.projects - stats.ready - stats.inReview);
+  // market value stuff
+  const marketEvents = db.projects
+    .flatMap((project) => {
+      const price = project.listing?.price ?? 0;
+      const at = project.publishedAt || project.updatedAt;
+      return project.listing?.status === 'published' && price > 0 && at && !Number.isNaN(Date.parse(at))
+        ? [{ at, price }]
+        : [];
+    })
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  let marketRunning = 0;
+  const marketPoints = marketEvents.map((entry) => {
+    marketRunning += entry.price;
+    return { ...entry, total: marketRunning };
+  });
+  const marketTotal = marketPoints[marketPoints.length - 1]?.total ?? 0;
+  const marketDelta = marketPoints.length > 1 ? marketTotal - (marketPoints[0]?.total ?? 0) : 0;
+  const marketChartPoints = marketPoints.map((point, index) => ({
+    ...point,
+    x: marketPoints.length === 1 ? 160 : 14 + (index / (marketPoints.length - 1)) * 292,
+    y: marketTotal > 0 ? 118 - (point.total / marketTotal) * 82 : 118,
+  }));
   const todayEntries = db.activity.filter((entry) => relDayLabel(entry.at) === 'Today');
   const ledgerEntries = (todayEntries.length ? todayEntries : db.activity).slice(0, 6);
   const sheetById = new Map(library.map((entry) => [entry.project.id, entry.sheet]));
@@ -398,14 +420,30 @@ export function Admin() {
     ready: stats.ready,
   };
 
-  const BarRow = ({ label, value, max }: { label: string; value: number; max: number }) => (
-    <li className="admin-bar-row">
-      <span>{label}</span>
-      <span className="admin-bar-row__track">
-        <span className="admin-bar-row__fill" style={{ width: `${max > 0 ? Math.round((value / max) * 100) : 0}%` }} />
-      </span>
-      <span className="mono admin-bar-row__num">{value}</span>
-    </li>
+  // admin chart stuff
+  const nprText = (value: number) => `NPR ${Math.round(value).toLocaleString()}`;
+  const shortDate = (at: string) =>
+    new Date(at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+
+  const BarChart = ({ items, max }: { items: Array<{ label: string; value: number }>; max: number }) => (
+    <div
+      className="admin-chart"
+      role="img"
+      aria-label={items.map((item) => `${item.label}: ${item.value}`).join(', ')}
+    >
+      {items.map((item) => (
+        <div className="admin-chart__col" key={item.label}>
+          <span className="mono admin-chart__num">{item.value}</span>
+          <span className="admin-chart__plot">
+            <span
+              className="admin-chart__bar"
+              style={{ height: `${max > 0 ? Math.round((item.value / max) * 100) : 0}%` }}
+            />
+          </span>
+          <span className="admin-chart__label">{item.label}</span>
+        </div>
+      ))}
+    </div>
   );
 
   return (
@@ -479,26 +517,128 @@ export function Admin() {
             <div className="admin-overview-grid">
               <section className="admin-panel">
                 <p className="mono admin-panel__title">Plans by status</p>
-                <ul className="admin-bar-list">
-                  <BarRow label="Draft" value={draftCount} max={stats.projects} />
-                  <BarRow label="In review" value={stats.inReview} max={stats.projects} />
-                  <BarRow label="Ready" value={stats.ready} max={stats.projects} />
-                </ul>
+                <BarChart
+                  max={stats.projects}
+                  items={[
+                    { label: 'Draft', value: draftCount },
+                    { label: 'In review', value: stats.inReview },
+                    { label: 'Ready', value: stats.ready },
+                  ]}
+                />
                 <p className="mono admin-panel__title admin-panel__title--gap">Accounts by role</p>
-                <ul className="admin-bar-list">
-                  <BarRow label="Clients" value={stats.clients} max={stats.users} />
-                  <BarRow label="Designers" value={stats.designers} max={stats.users} />
-                  <BarRow label="Admins" value={stats.admins} max={stats.users} />
-                </ul>
+                <BarChart
+                  max={stats.users}
+                  items={[
+                    { label: 'Clients', value: stats.clients },
+                    { label: 'Designers', value: stats.designers },
+                    { label: 'Admins', value: stats.admins },
+                  ]}
+                />
               </section>
 
               <section className="admin-panel">
                 <p className="mono admin-panel__title">Market listings</p>
-                <ul className="admin-bar-list">
-                  <BarRow label="Pending" value={listingCounts.pending} max={Math.max(1, stats.listings)} />
-                  <BarRow label="Published" value={listingCounts.published} max={Math.max(1, stats.listings)} />
-                  <BarRow label="Rejected" value={listingCounts.rejected} max={Math.max(1, stats.listings)} />
-                </ul>
+                <BarChart
+                  max={Math.max(1, stats.listings)}
+                  items={[
+                    { label: 'Pending', value: listingCounts.pending },
+                    { label: 'Published', value: listingCounts.published },
+                    { label: 'Rejected', value: listingCounts.rejected },
+                  ]}
+                />
+                <p className="mono admin-panel__title admin-panel__title--gap">Market value</p>
+                {marketChartPoints.length ? (
+                  <>
+                    <p className="mono admin-market-delta">
+                      {marketPoints.length > 1
+                        ? marketDelta >= 0
+                          ? `\u25B2 +${nprText(marketDelta)} since ${shortDate(marketPoints[0].at)}`
+                          : `\u25BC -${nprText(Math.abs(marketDelta))} since ${shortDate(marketPoints[0].at)}`
+                        : `First listing \u00B7 ${shortDate(marketPoints[0].at)}`}
+                    </p>
+                    <svg
+                      className="admin-market"
+                      viewBox="0 0 320 150"
+                      role="img"
+                      aria-label={`Market value ${nprText(marketTotal)} from ${marketPoints.length} published listings`}
+                    >
+                      <defs>
+                        <marker
+                          id="admin-market-arrow"
+                          viewBox="0 0 10 10"
+                          refX="8"
+                          refY="5"
+                          markerWidth="6.5"
+                          markerHeight="6.5"
+                          orient="auto-start-reverse"
+                        >
+                          <path className="admin-market__arrow" d="M0,0 L10,5 L0,10 z" />
+                        </marker>
+                      </defs>
+                      <line className="admin-market__axis" x1="8" y1="118" x2="312" y2="118" />
+                      {marketChartPoints.slice(1).map((point, index) => {
+                        const prev = marketChartPoints[index];
+                        return (
+                          <line
+                            key={`${point.at}-${index}`}
+                            className="admin-market__line"
+                            x1={prev.x}
+                            y1={prev.y}
+                            x2={point.x}
+                            y2={point.y}
+                            markerEnd="url(#admin-market-arrow)"
+                          />
+                        );
+                      })}
+                      {marketChartPoints.map((point, index) => (
+                        <circle
+                          key={`${point.at}-dot-${index}`}
+                          className="admin-market__dot"
+                          cx={point.x}
+                          cy={point.y}
+                          r="3"
+                        />
+                      ))}
+                      {marketChartPoints.length > 1 ? (
+                        <>
+                          <text
+                            x={Math.max(36, Math.min(284, marketChartPoints[0].x))}
+                            y={marketChartPoints[0].y - 10}
+                            textAnchor="middle"
+                          >
+                            {nprText(marketChartPoints[0].total)}
+                          </text>
+                          <text
+                            x={Math.max(36, Math.min(284, marketChartPoints[0].x))}
+                            y={134}
+                            textAnchor="middle"
+                          >
+                            {shortDate(marketChartPoints[0].at)}
+                          </text>
+                        </>
+                      ) : null}
+                      <text
+                        x={Math.max(36, Math.min(284, marketChartPoints[marketChartPoints.length - 1].x))}
+                        y={marketChartPoints[marketChartPoints.length - 1].y - 10}
+                        textAnchor="middle"
+                      >
+                        {nprText(marketTotal)}
+                      </text>
+                      <text
+                        x={Math.max(36, Math.min(284, marketChartPoints[marketChartPoints.length - 1].x))}
+                        y={134}
+                        textAnchor="middle"
+                      >
+                        {shortDate(marketChartPoints[marketChartPoints.length - 1].at)}
+                      </text>
+                    </svg>
+                    <p className="mono admin-market-note">
+                      Total guide price of published plans, added as each goes live.
+                    </p>
+                  </>
+                ) : (
+                  <p className="mono empty-inline">No published value yet.</p>
+                )}
               </section>
 
             </div>
