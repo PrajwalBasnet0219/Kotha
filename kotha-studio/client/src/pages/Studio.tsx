@@ -563,12 +563,15 @@ export function Studio() {
               <div className="plan-grid">
                 {collaborationProjects.map((project) => (
                   <article key={project.id} className="plan-card collaboration-card">
+                    <div className="plan-card__thumb">
+                      <BlueprintThumbnail projectId={project.id} projectName={project.name} />
+                      <span className={`plan-card__status plan-card__status--${planBucket(project)}`}>
+                        {planChip(planBucket(project))}
+                      </span>
+                    </div>
                     <div className="plan-card__body">
                       <div className="plan-card__row">
                         <h3>{project.name}</h3>
-                        <span className={`plan-card__status plan-card__status--${project.status}`}>
-                          {lifecycleLabel(lifecycleOf(project))}
-                        </span>
                       </div>
                       <p className="mono">Owner · {project.owner}</p>
                       <p className="mono">
@@ -645,7 +648,6 @@ export function Studio() {
                         projectId={purchase.projectId}
                         projectName={purchase.name || 'Market plan'}
                       />
-                      <span className="plan-card__status plan-card__status--ready">Owned</span>
                     </div>
                     <div className="plan-card__body">
                       <h3>{purchase.name || 'Market plan'}</h3>

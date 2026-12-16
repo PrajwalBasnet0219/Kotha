@@ -3866,3 +3866,27 @@
   background: var(--ink-38);
   transition: opacity 0.2s;
 }
+
+/* Collaboration cards: sheet preview + normal-case text. */
+.collaboration-card .mono {
+  text-transform: none;
+  letter-spacing: 0.01em;
+}
+
+.collaboration-card .btn {
+  text-transform: none;
+}
+
+/* Sidebar toggle icons fill their square buttons. */
+.shell__side-foot .theme-toggle {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  justify-content: center;
+  flex: none;
+}
+
+.shell__side-foot .theme-toggle__icon {
+  width: 18px;
+  height: 18px;
+}
