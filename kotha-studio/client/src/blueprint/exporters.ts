@@ -105,7 +105,7 @@ export function materialCsv(doc: BlueprintDoc, floor: Floor): string {
     ['Project', doc.name],
     ['Floor', floor.name],
     ['Wall height (mm)', String(doc.wallHeight)],
-    ['Estimate — not a quote'],
+    ['Estimate'],
     [],
     ['Item', 'Unit', 'This floor', 'Whole building'],
     ['Floor area', 'm2', e.floorArea.toFixed(2), t.floorArea.toFixed(2)],

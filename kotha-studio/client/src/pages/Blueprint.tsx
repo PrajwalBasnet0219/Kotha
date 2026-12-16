@@ -2029,7 +2029,7 @@ export function Blueprint() {
           <div className="bp-modal__panel">
             <header className="bp-modal__head">
               <div>
-                <p className="mono bp-modal__eyebrow">Estimate · not a quote</p>
+                <p className="mono bp-modal__eyebrow">Estimate</p>
                 <h2 id="bp-summary-title">Construction materials</h2>
                 <p className="mono bp-modal__floor">
                   {floor.name} · {doc.floors.length} floor{doc.floors.length === 1 ? '' : 's'}
