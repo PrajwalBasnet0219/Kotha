@@ -466,88 +466,6 @@ export function Admin() {
   };
   const rangeListingTotal = rangeListings.pending + rangeListings.published + rangeListings.rejected;
 
-  // market value stuff
-  const marketEvents: Array<{ at: string; delta: number; price: number }> = [];
-  for (const project of db.projects) {
-    const price = project.listing?.price ?? 0;
-    if (price <= 0) continue;
-    // up/down stuff
-    const reviews = [...(project.reviews ?? [])].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-    let live = false;
-    for (const review of reviews) {
-      const action = review.action ?? '';
-      if (/unpublished/i.test(action)) {
-        if (live) {
-          marketEvents.push({ at: review.at, delta: -price, price });
-          live = false;
-        }
-      } else if (/published/i.test(action)) {
-        if (!live) {
-          marketEvents.push({ at: review.at, delta: price, price });
-          live = true;
-        }
-      }
-    }
-    const publishedNow = project.listing?.status === 'published';
-    if (publishedNow && !live) {
-      const at = project.publishedAt || project.updatedAt;
-      if (at && !Number.isNaN(Date.parse(at))) marketEvents.push({ at, delta: price, price });
-    } else if (!publishedNow && live) {
-      const at = project.updatedAt;
-      if (at && !Number.isNaN(Date.parse(at))) marketEvents.push({ at, delta: -price, price });
-    }
-  }
-  marketEvents.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  let marketCarry = 0;
-  const marketWindowEvents: Array<{ at: string; delta: number; price: number }> = [];
-  for (const event of marketEvents) {
-    if (Date.parse(event.at) < rangeStart) marketCarry += event.delta;
-    else marketWindowEvents.push(event);
-  }
-  const marketPoints: Array<{ at: string; delta: number; price: number; total: number }> = [];
-  if (marketCarry !== 0 || marketWindowEvents.length) {
-    marketPoints.push({ at: new Date(rangeStart).toISOString(), delta: 0, price: 0, total: marketCarry });
-  }
-  let marketRunning = marketCarry;
-  for (const event of marketWindowEvents) {
-    marketRunning += event.delta;
-    marketPoints.push({ ...event, total: marketRunning });
-  }
-  const marketTotal = marketPoints[marketPoints.length - 1]?.total ?? 0;
-  const marketDelta = marketPoints.length > 1 ? marketTotal - (marketPoints[0]?.total ?? 0) : 0;
-  const rangeWord = chartRange === 'day' ? 'day' : chartRange === 'month' ? 'month' : 'year';
-  const marketMaxPrice = Math.max(0, ...marketPoints.map((point) => point.price));
-  const marketChartPoints = marketPoints.map((point, index) => ({
-    ...point,
-    x: marketPoints.length === 1 ? 160 : 14 + (index / (marketPoints.length - 1)) * 274,
-    y: marketTotal > 0 ? 118 - (point.total / marketTotal) * 82 : 118,
-    barH: marketMaxPrice > 0 ? (point.price / marketMaxPrice) * 82 : 0,
-  }));
-  const marketBarW =
-    marketChartPoints.length > 1
-      ? Math.max(3, Math.min(44, (274 / (marketChartPoints.length - 1)) * 0.55))
-      : 44;
-  const marketLinePath = marketChartPoints
-    .map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x.toFixed(1)},${point.y.toFixed(1)}`)
-    .join(' ');
-  // arrow head stuff
-  const marketHeadPoints = (() => {
-    const last = marketChartPoints[marketChartPoints.length - 1];
-    const prev = marketChartPoints[marketChartPoints.length - 2];
-    if (!last || !prev) return '';
-    const dx = last.x - prev.x;
-    const dy = last.y - prev.y;
-    const len = Math.hypot(dx, dy) || 1;
-    const ux = dx / len;
-    const uy = dy / len;
-    const tipX = last.x + ux * 10;
-    const tipY = last.y + uy * 10;
-    const baseX = last.x - ux * 3;
-    const baseY = last.y - uy * 3;
-    const perpX = -uy;
-    const perpY = ux;
-    return `${tipX.toFixed(1)},${tipY.toFixed(1)} ${(baseX + perpX * 6.5).toFixed(1)},${(baseY + perpY * 6.5).toFixed(1)} ${(baseX - perpX * 6.5).toFixed(1)},${(baseY - perpY * 6.5).toFixed(1)}`;
-  })();
   const todayEntries = db.activity.filter((entry) => relDayLabel(entry.at) === 'Today');
   const ledgerEntries = (todayEntries.length ? todayEntries : db.activity).slice(0, 6);
   const sheetById = new Map(library.map((entry) => [entry.project.id, entry.sheet]));
@@ -559,9 +477,6 @@ export function Admin() {
   };
 
   // admin chart stuff
-  const nprText = (value: number) => `NPR ${Math.round(value).toLocaleString()}`;
-  const shortDate = (at: string) =>
-    new Date(at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
 
   const BarChart = ({ items, max }: { items: Array<{ label: string; value: number }>; max: number }) => (
     <div
@@ -724,89 +639,7 @@ export function Admin() {
                 />
               </section>
 
-              <section className="admin-panel">
-                <p className="mono admin-panel__title">Market value</p>
-                {marketChartPoints.length ? (
-                  <>
-                    <p className="mono admin-market-delta">
-                      {marketPoints.length > 1
-                        ? marketDelta > 0
-                          ? `\u25B2 +${nprText(marketDelta)} in the last ${rangeWord}`
-                          : marketDelta < 0
-                            ? `\u25BC -${nprText(Math.abs(marketDelta))} in the last ${rangeWord}`
-                            : `No change in the last ${rangeWord}`
-                        : marketPoints.length === 1
-                          ? `${nprText(marketTotal)} \u00B7 no change in the last ${rangeWord}`
-                          : `First listing \u00B7 ${shortDate(marketPoints[0].at)}`}
-                    </p>
-                    <svg
-                      className="admin-market"
-                      viewBox="0 0 320 150"
-                      role="img"
-                      aria-label={`Market value ${nprText(marketTotal)} from ${marketPoints.length} published listings`}
-                    >
-                      <defs>
-                        <filter id="admin-market-glow" x="-20%" y="-60%" width="140%" height="220%">
-                          <feGaussianBlur stdDeviation="1.3" result="blur" />
-                          <feMerge>
-                            <feMergeNode in="blur" />
-                            <feMergeNode in="SourceGraphic" />
-                          </feMerge>
-                        </filter>
-                      </defs>
-                      <line className="admin-market__axis" x1="8" y1="118" x2="312" y2="118" />
-                      {marketChartPoints.map((point, index) => (
-                        <rect
-                          key={`${point.at}-bar-${index}`}
-                          className="admin-market__bar"
-                          x={point.x - marketBarW / 2}
-                          y={118 - point.barH}
-                          width={marketBarW}
-                          height={point.barH}
-                        />
-                      ))}
-                      {marketChartPoints.length > 1 ? (
-                        <g filter="url(#admin-market-glow)">
-                          <path className="admin-market__arrowline" d={marketLinePath} />
-                          <polygon className="admin-market__head" points={marketHeadPoints} />
-                        </g>
-                      ) : (
-                        <circle className="admin-market__dot" cx={marketChartPoints[0].x} cy={marketChartPoints[0].y} r="4" />
-                      )}
-                      {marketChartPoints.length > 1 ? (
-                        <text
-                          x={Math.max(36, Math.min(284, marketChartPoints[0].x))}
-                          y={134}
-                          textAnchor="middle"
-                        >
-                          {shortDate(marketChartPoints[0].at)}
-                        </text>
-                      ) : null}
-                      <text
-                        x={marketChartPoints.length === 1 ? 160 : 288}
-                        y={Math.max(16, marketChartPoints[marketChartPoints.length - 1].y - 20)}
-                        textAnchor="middle"
-                      >
-                        {nprText(marketTotal)}
-                      </text>
-                      <text
-                        x={Math.max(36, Math.min(284, marketChartPoints[marketChartPoints.length - 1].x))}
-                        y={134}
-                        textAnchor="middle"
-                      >
-                        {shortDate(marketChartPoints[marketChartPoints.length - 1].at)}
-                      </text>
-                    </svg>
-                    <p className="mono admin-market-note">
-                      Published guide prices over time — up when a plan goes live, down when it comes off.
-                    </p>
-                  </>
-                ) : (
-                  <p className="mono empty-inline">No published value yet.</p>
-                )}
-              </section>
-
-            </div>
+                        </div>
 
             <section className="studio-ledger admin-ledger" aria-label="Today ledger">
               <p className="mono studio-ledger__title">
@@ -1411,9 +1244,6 @@ export function Admin() {
                     <h2 id="user-detail-title" className="person-window__name">{selectedUser.name}</h2>
                     <p className="person-window__email">{selectedUser.email}</p>
                   </div>
-                  <span className={`person-window__status ${selectedUser.isVerified ? 'is-on' : ''}`}>
-                    {selectedUser.isVerified ? 'Verified' : 'Unverified'}
-                  </span>
                 </div>
 
                 <dl className="person-window__spec">

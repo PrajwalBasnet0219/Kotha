@@ -2374,61 +2374,6 @@
   text-align: center;
 }
 
-.admin-market-delta {
-  margin: 10px 0 0;
-  font-size: 12px;
-  color: var(--ink-70);
-}
-
-.admin-market {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin-top: 8px;
-}
-
-.admin-market__bar {
-  fill: var(--paper-3);
-  stroke: var(--ink);
-  stroke-width: 1.5;
-}
-
-.admin-market__arrowline {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 4;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-
-.admin-market__head {
-  fill: var(--ink);
-  stroke: var(--paper);
-  stroke-width: 1;
-  stroke-linejoin: round;
-}
-
-.admin-market__dot {
-  fill: var(--ink);
-}
-
-.admin-market__axis {
-  stroke: var(--hair);
-  stroke-width: 1;
-}
-
-.admin-market text {
-  fill: var(--ink-55);
-  font-family: var(--font-mono);
-  font-size: 10px;
-}
-
-.admin-market-note {
-  margin: 6px 0 0;
-  font-size: 11px;
-  color: var(--ink-38);
-}
-
 /* chart range stuff */
 .admin-range {
   display: flex;

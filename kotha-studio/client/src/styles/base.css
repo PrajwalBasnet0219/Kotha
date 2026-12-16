@@ -915,21 +915,6 @@ button:hover {
   overflow-wrap: anywhere;
 }
 
-.person-window__status {
-  flex: none;
-  padding: 5px 10px;
-  border: 1px solid var(--hair-strong, var(--ink-38));
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  color: var(--ink-55);
-}
-
-.person-window__status.is-on {
-  color: var(--ink);
-  border-color: var(--ink);
-}
-
 .person-window__spec {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

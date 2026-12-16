@@ -68,7 +68,6 @@ export function Settings() {
         </nav>
 
         <div className="shell__side-foot">
-          <ThemeToggle />
           <AccountMenu up />
         </div>
       </aside>
