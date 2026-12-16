@@ -6,6 +6,7 @@ import { readBlueprintDocument } from '../blueprint/useBlueprint';
 import { fetchSharedPlan } from '../lib/studioSync';
 import { startPlanPurchase } from '../lib/market';
 import { copyPublished } from '../lib/publishing';
+import { download, materialCsv, planSvg, printPlan } from '../blueprint/exporters';
 import { PlanCanvas, type Selection } from '../components/blueprint/PlanCanvas';
 import { Scene3D } from '../components/blueprint/Scene3D';
 import '../styles/blueprint.css';
@@ -41,6 +42,9 @@ export function SharedPlan() {
   const [autoRotate, setAutoRotate] = useState(false);
   const [orbitCommand, setOrbitCommand] = useState<{ id: number; delta: number } | null>(null);
   const [resetKey, setResetKey] = useState(0);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exportPaper, setExportPaper] = useState('A4');
+  const [exportScale, setExportScale] = useState(50);
 
   const shareValid = Boolean(
     token && share && share.token === token && !share.revoked && new Date(share.expiresAt).getTime() > Date.now(),
@@ -171,6 +175,76 @@ export function SharedPlan() {
             >
               Copy sheet
             </button>
+          ) : null}
+          {saved && floor && !project.preview ? (
+            <div className="sp-export">
+              <button
+                type="button"
+                className="btn btn--sm"
+                aria-expanded={exportOpen}
+                onClick={() => setExportOpen((v) => !v)}
+              >
+                Export ↓
+              </button>
+              {exportOpen ? (
+                <div className="sp-export__panel">
+                  <label className="bp-field">
+                    <span className="mono">Paper</span>
+                    <select value={exportPaper} onChange={(event) => setExportPaper(event.target.value)}>
+                      <option value="A4">A4</option>
+                      <option value="A3">A3</option>
+                      <option value="A2">A2</option>
+                      <option value="Letter">Letter</option>
+                    </select>
+                  </label>
+                  <label className="bp-field">
+                    <span className="mono">Scale 1:</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={1000}
+                      step={5}
+                      value={exportScale}
+                      onChange={(event) => setExportScale(Math.max(1, Number(event.target.value) || 50))}
+                    />
+                  </label>
+                  <div className="sp-export__actions">
+                    <button
+                      type="button"
+                      className="btn btn--solid btn--sm"
+                      onClick={() => printPlan(saved, floor, exportScale, exportPaper)}
+                    >
+                      Print / PDF
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--sm"
+                      onClick={() =>
+                        download(`${project.id}.svg`, planSvg(saved, floor, exportScale), 'image/svg+xml')
+                      }
+                    >
+                      SVG
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--sm"
+                      onClick={() => download(`${project.id}.csv`, materialCsv(saved, floor), 'text/csv')}
+                    >
+                      CSV
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--sm"
+                      onClick={() =>
+                        download(`${project.id}.json`, JSON.stringify(saved, null, 2), 'application/json')
+                      }
+                    >
+                      JSON
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
           ) : null}
           <Link className="btn btn--sm" to={closeTo}>{closeLabel}</Link>
         </div>

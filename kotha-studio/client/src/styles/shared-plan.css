@@ -348,3 +348,33 @@
 @media (prefers-reduced-motion: reduce) {
   .sp-view-toggle button { transition: none; }
 }
+
+/* Export menu on opened plans. */
+.sp-export {
+  position: relative;
+}
+
+.sp-export__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 40;
+  width: 250px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  padding: 14px;
+  box-shadow: 0 24px 50px -24px rgba(0, 0, 0, 0.45);
+}
+
+.sp-export__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.sp-export__actions .btn--solid {
+  grid-column: 1 / -1;
+}
