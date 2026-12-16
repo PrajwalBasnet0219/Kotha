@@ -72,14 +72,15 @@ function UserLanyardBadge({ user }: { user: UserRecord }) {
           orientation="portrait"
           finish="matte"
           strapColor="#1a1917"
-          strapLength={0.35}
+          strapLength={0.42}
           metal="graphite"
-          gravity={0.8}
-          damping={0.72}
-          elasticity={0.45}
+          gravity={0.72}
+          damping={0.88}
+          elasticity={0.18}
           breeze={0}
           intro={false}
-          size={0.78}
+          size={0.82}
+          anchor="center"
           className="file-lanyard"
         />
       ) : (
@@ -1391,109 +1392,90 @@ export function Admin() {
       {selectedUser ? (
         <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="user-detail-title">
           <button type="button" className="dialog__scrim" aria-label="Close" onClick={() => setSelectedUser(null)} />
-          <div className="dialog__card dialog__card--file">
-            <header className="file-window__bar">
-              <span className="mono file-window__tab">Account record</span>
-              <span className="mono file-window__path">people / {selectedUser.id}</span>
-              <button
-                type="button"
-                className="file-window__x"
-                aria-label="Close"
-                onClick={() => setSelectedUser(null)}
-              >
-                ✕
+          <div className="dialog__card person-window">
+            <div className="person-window__bar">
+              <div className="person-window__bar-left">
+                <span className="mono person-window__eyebrow">Account record</span>
+                <span className="mono person-window__id">{selectedUser.id}</span>
+              </div>
+              <button type="button" className="person-window__close" aria-label="Close" onClick={() => setSelectedUser(null)}>
+                Close
               </button>
-            </header>
+            </div>
 
-            <div className="file-window__body">
-              <span className="file-window__corner file-window__corner--tl" aria-hidden="true" />
-              <span className="file-window__corner file-window__corner--br" aria-hidden="true" />
-
-              <div className="file-window__grid">
-                <div className="file-window__badge">
-                  <UserLanyardBadge user={selectedUser} />
-                </div>
-
-                <div className="file-window__sheet">
-                  <div className="file-window__head">
-                    <div>
-                      <p className="mono file-window__kicker">Sheet 01 · account</p>
-                      <h2 id="user-detail-title" className="file-window__name">
-                        {selectedUser.name}
-                      </h2>
-                      <p className="file-window__email">{selectedUser.email}</p>
-                    </div>
-                    <span className={`file-stamp ${selectedUser.isVerified ? 'is-on' : ''}`}>
-                      {selectedUser.isVerified ? 'Verified' : 'Unverified'}
-                    </span>
-                  </div>
-
-                  <dl className="file-spec">
-                    <div>
-                      <dt>Role</dt>
-                      <dd>{roleLabel(selectedUser.role)}</dd>
-                    </div>
-                    <div>
-                      <dt>Source</dt>
-                      <dd>{selectedUser.source}</dd>
-                    </div>
-                    <div>
-                      <dt>Joined</dt>
-                      <dd>{formatDate(selectedUser.createdAt)}</dd>
-                    </div>
-                    <div>
-                      <dt>Plans</dt>
-                      <dd>{selectedPlans.length}</dd>
-                    </div>
-                  </dl>
-
-                  {selectedPlans.length === 0 ? (
-                    <p className="file-window__empty">No plans filed under this account yet.</p>
-                  ) : (
-                    <ul className="file-list">
-                      {selectedPlans.map((p) => (
-                        <li key={p.id}>
-                          <span>{p.name}</span>
-                          <span className="mono">
-                            {p.status} · {formatDate(p.updatedAt)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
-                  <p className="file-window__sub">Purchased plans</p>
-                  {ownedState === 'loading' ? (
-                    <p className="file-window__empty">Checking the purchase ledger…</p>
-                  ) : ownedPlans.length === 0 ? (
-                    <p className="file-window__empty">No purchases on record.</p>
-                  ) : (
-                    <ul className="file-list file-list--bought">
-                      {ownedPlans.map((p) => (
-                        <li key={p.id}>
-                          <span>{p.name}</span>
-                          <span className="mono">
-                            {p.amountPaisa > 0 ? `NPR ${Math.round(p.amountPaisa / 100).toLocaleString('en-IN')}` : 'free'}
-                            {p.paidAt ? ` · ${formatDate(String(p.paidAt))}` : ''}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
+            <div className="person-window__body">
+              <div className="person-window__lanyard">
+                <UserLanyardBadge user={selectedUser} />
               </div>
 
-              <footer className="file-window__foot">
-                <span className="mono file-window__stamp">Drawn by Kotha admin desk</span>
-                <div className="file-window__actions">
+              <div className="person-window__detail">
+                <div className="person-window__head">
+                  <div>
+                    <p className="mono person-window__kicker">Person file</p>
+                    <h2 id="user-detail-title" className="person-window__name">{selectedUser.name}</h2>
+                    <p className="person-window__email">{selectedUser.email}</p>
+                  </div>
+                  <span className={`person-window__status ${selectedUser.isVerified ? 'is-on' : ''}`}>
+                    {selectedUser.isVerified ? 'Verified' : 'Unverified'}
+                  </span>
+                </div>
+
+                <dl className="person-window__spec">
+                  <div><dt>Role</dt><dd>{roleLabel(selectedUser.role)}</dd></div>
+                  <div><dt>Source</dt><dd>{selectedUser.source}</dd></div>
+                  <div><dt>Joined</dt><dd>{formatDate(selectedUser.createdAt)}</dd></div>
+                  <div><dt>Plans made</dt><dd>{selectedPlans.length}</dd></div>
+                  <div><dt>Plans owned</dt><dd>{ownedState === 'loading' ? '…' : ownedPlans.length}</dd></div>
+                </dl>
+
+                <div className="person-window__columns">
+                  <div className="person-window__section">
+                    <p className="mono person-window__label">Plans made</p>
+                    {selectedPlans.length === 0 ? (
+                      <p className="person-window__empty">No plans filed under this account.</p>
+                    ) : (
+                      <ul className="person-window__list">
+                        {selectedPlans.map((p) => (
+                          <li key={p.id}>
+                            <span className="person-window__list-name">{p.name}</span>
+                            <span className="mono person-window__list-meta">{p.status} · {formatDate(p.updatedAt)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+
+                  <div className="person-window__section">
+                    <p className="mono person-window__label">Purchased plans</p>
+                    {ownedState === 'loading' ? (
+                      <p className="person-window__empty">Loading purchases…</p>
+                    ) : ownedPlans.length === 0 ? (
+                      <p className="person-window__empty">No purchases on record.</p>
+                    ) : (
+                      <ul className="person-window__list">
+                        {ownedPlans.map((p) => (
+                          <li key={p.id}>
+                            <span className="person-window__list-name">{p.name}</span>
+                            <span className="mono person-window__list-meta">
+                              {p.amountPaisa > 0 ? `NPR ${Math.round(p.amountPaisa / 100).toLocaleString('en-IN')}` : 'Free'}
+                              {p.paidAt ? ` · ${formatDate(String(p.paidAt))}` : ''}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </div>
+
+                <div className="person-window__actions">
                   <Link className="btn btn--sm" to={`/people/${selectedUser.id}`} onClick={() => setSelectedUser(null)}>
-                    Open profile
+                    Open full profile
                   </Link>
                   <button type="button" className="btn btn--sm" onClick={() => setSelectedUser(null)}>
                     Close
                   </button>
                 </div>
-              </footer>
+              </div>
             </div>
           </div>
         </div>
